@@ -49,6 +49,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 ### Fixed
 
+- A body that says it is compressed and is not answers 400 instead of 500
 - Phone numbers that begin with 055, in use since 2020, are accepted
 - `npm run clean-uploads -- --delete` with a wrong `DATABASE_PATH` no longer deletes every photo
 - A command that starts together with the server after an update no longer fails because both change the database

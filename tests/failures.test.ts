@@ -51,6 +51,14 @@ describe('a body', () => {
     expect([res.status, res.body.error.code]).toEqual([400, 'INVALID_BODY']);
   });
 
+  it('that says it is compressed and is not is refused', async () => {
+    const res = await request(ctx.app)
+      .post(`${API}/auth/login`)
+      .set({ 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' })
+      .send('{}');
+    expect([res.status, res.body.error.code]).toEqual([400, 'INVALID_BODY']);
+  });
+
   it.each(table(withBody))('of the wrong type is refused by %s', async (_name, route) => {
     for (const body of ['[]', '[null]', '{"items": 1, "email": {}, "productId": []}']) {
       const { status } = await call(route).type('json').send(body);
