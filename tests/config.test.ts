@@ -14,6 +14,12 @@ describe('config', () => {
     expect(() => loadConfig(env)).toThrow(/JWT_SECRET/);
   });
 
+  it('takes an empty setting as one that is not there', () => {
+    const empty = { SHIPPING_FEE: '', RETURN_DAYS: ' ', COMPLETE_ORDERS_AFTER_DAYS: '', PORT: '' };
+    expect(loadConfig({ JWT_SECRET, ...empty })).toEqual(loadConfig({ JWT_SECRET }));
+    expect(loadConfig({ JWT_SECRET, SHIPPING_FEE: '0' }).shippingFee).toBe(0);
+  });
+
   it('names every wrong setting without repeating its value', () => {
     const start = () => loadConfig({ JWT_SECRET: 'my-weak-secret', PORT: '99999' });
     expect(start).toThrow(/PORT[\s\S]*JWT_SECRET/);
