@@ -634,7 +634,7 @@ No real payment takes place anywhere in this project.
 | `status`, `group` | As in `GET /orders` |
 | `q` | Part of the order code, recipient name or phone; the name with or without accents |
 | `customer` | `registered` for customers with an account, `guest` for those without, or the id of one customer |
-| `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, compared with `createdAt` |
+| `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, from 2000 to 2100, compared with `createdAt` |
 | `sort` | `newest` (default), `oldest`, `highest_total` |
 | `page`, `limit` | See Pagination |
 
@@ -678,7 +678,7 @@ No real payment takes place anywhere in this project.
 - `kind` and `value`: `percent` with 1 to 100, or `amount` with dong
 - `maxAmount`, optional and only for `percent`: the most the code takes off
 - `minSubtotal`, default 0: what the goods have to cost at least
-- `startsOn`, `endsOn`, optional: days in Vietnam, `YYYY-MM-DD`, both included
+- `startsOn`, `endsOn`, optional: days in Vietnam, `YYYY-MM-DD`, both included, from 2000 to 2100
 - `maxUses`, optional: how many orders may use it, all customers together. There is no limit per customer, because a guest cannot be told apart from another
 - `isActive`, default `true`
 
@@ -741,7 +741,7 @@ Revenue is the `total` of `completed` orders, shipping fee included, counted on 
 
 `lowStock` holds up to 10 ProductSummary with 5 or fewer in stock, the fewest first, and `lowStockTotal` how many there are in all. The full list is `GET /products?maxStock=5&sort=stock_asc`.
 
-**SalesReport**, for the query `?from=2026-12-01&to=2026-12-31`. Both days are required and included, and a report spans at most 366 days.
+**SalesReport**, for the query `?from=2026-12-01&to=2026-12-31`. Both days are required and included, from 2000 to 2100, and a report spans at most 366 days.
 
 ```json
 {

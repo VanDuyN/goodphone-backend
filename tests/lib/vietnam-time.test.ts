@@ -15,3 +15,10 @@ it('counts days across months and leap years', () => {
 it('refuses days that do not exist', () => {
   expect(daySchema.safeParse('2027-02-29').success).toBe(false);
 });
+
+it('refuses years that the calculations cannot carry', () => {
+  for (const day of ['0000-01-01', '1999-12-31', '2101-01-01', '9999-12-31']) {
+    expect(daySchema.safeParse(day).success, day).toBe(false);
+  }
+  expect(daySchema.safeParse('2100-12-31').success).toBe(true);
+});

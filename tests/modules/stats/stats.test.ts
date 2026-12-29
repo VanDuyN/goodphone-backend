@@ -83,6 +83,8 @@ describe('admin statistics', () => {
     for (const query of [
       '',
       'from=2026-03-01',
+      'from=yesterday&to=2026-03-01',
+      'from=9999-12-31&to=9999-12-31',
       'from=2026-03-02&to=2026-03-01',
       'from=2025-01-01&to=2026-01-02',
     ]) {
