@@ -43,6 +43,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Failure paths: broken JSON, large body, huge page, two admins at once | These are the requests a real network sends               | xong `test/failure-paths` |
 | Random runs of the order rules | Tests written by hand only cover the orders of events that somebody thought of. Now hundreds of random ones, returns included, and after each the stock, the sales and the discount uses have to add up | xong `test/random-orders` |
 | Random input to every route | A value nobody thought of must be refused, not answered with a 500. Now over a thousand random requests, made from the schemas and mixed with rubbish, reach every route but closing the account and changing its password | xong `test/random-input` |
+| The server and its commands started as real processes | The tests called the code inside; nothing noticed when the program itself did not start, stop cleanly or report a taken port | xong `test/real-processes` |
 | Coverage measured, with a lower limit in CI | A new part without tests should not go unnoticed | xong `test/coverage` |
 
 ## Hiệu năng
@@ -72,6 +73,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Clean-up of photos that nothing uses             | An interrupted upload leaves its file for ever                                             | xong `feat/maintenance` |
 | Real payment gateway                             | Card payment is a marked mock. Needs a merchant contract from the owner                    | chưa làm |
 | Push notifications for order status              | Needs a Firebase project and its key from the owner                                        | chưa làm |
+| Moving the data of the old Firestore into this database | Phones and orders of the first version of the app are not here. Plan: a command that reads an export of the products and creates them; accounts have to register again, because the old passwords were stored as plain text | chưa làm: only worth it if the owner says that the old data matters, and it needs an export of it |
 | Mails about an order: received, on its way, cancelled by the shop | Without push notifications a customer only learns of it by opening the app | xong `feat/order-mails` |
 | Mails about orders kept until they are sent | A restart or a mail server that was down for a minute lost them. Now a table that is written with the order, and tries for a day | xong `feat/mail-queue` |
 | More than one photo per product | Buyers of a phone want to see its back and sides | xong `feat/product-photos` |
