@@ -1,6 +1,9 @@
 import Database from 'better-sqlite3';
-import { expect, it } from 'vitest';
-import { migrate } from '../../src/db/index.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, it, vi } from 'vitest';
+import { migrate, openDatabase } from '../../src/db/index.js';
 import { migrations } from '../../src/db/migrations.js';
 import { toSearchText } from '../../src/lib/search.js';
 
@@ -82,4 +85,24 @@ it('keeps the mails that were waiting, and still drops them with their account',
   ]);
   db.exec('DELETE FROM users');
   expect(db.prepare('SELECT COUNT(*) FROM mails').pluck().get()).toBe(0);
+});
+
+it('leaves alone what another process did while it waited for the lock', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'goodphone-'));
+  const file = join(folder, 'shop.db');
+  const db = new Database(file);
+  try {
+    const transaction = db.transaction.bind(db);
+    // The other one gets in between looking at the list of migrations and taking the lock.
+    vi.spyOn(db, 'transaction').mockImplementationOnce((work) => {
+      openDatabase(file).close();
+      return transaction(work);
+    });
+    migrate(db);
+    const applied = db.prepare('SELECT id FROM schema_migrations ORDER BY id').pluck().all();
+    expect(applied).toEqual(migrations.map(({ id }) => id));
+  } finally {
+    db.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

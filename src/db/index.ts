@@ -46,19 +46,16 @@ export function migrate(db: Db): void {
     name TEXT NOT NULL,
     applied_at TEXT NOT NULL
   )`);
-  const applied = new Set(
-    db
-      .prepare<[], { id: number }>('SELECT id FROM schema_migrations')
-      .all()
-      .map((row) => row.id),
-  );
+  const isApplied = db.prepare('SELECT 1 FROM schema_migrations WHERE id = ?');
   const record = db.prepare(
     'INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)',
   );
 
   for (const migration of migrations) {
-    if (applied.has(migration.id)) continue;
+    if (isApplied.get(migration.id)) continue;
     db.transaction(() => {
+      // Another process, such as a backup beside the server, may have got here first.
+      if (isApplied.get(migration.id)) return;
       db.exec(migration.sql);
       record.run(migration.id, migration.name, new Date().toISOString());
     }).immediate();

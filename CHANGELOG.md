@@ -49,6 +49,8 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 ### Fixed
 
+- A command that starts together with the server after an update no longer fails because both change the database
+- An empty number filter, such as `?maxPrice=`, is no filter. It was read as 0, which left an empty list
 - A setting left empty, such as `SHIPPING_FEE=`, gets its default. A number used to become 0, so delivery was free
 - Loading the sample data no longer leaves mails about the sample orders, which the server sent at its next start
 - A phone that never received the answer to a refresh is no longer signed out when it tries again within 30 seconds
