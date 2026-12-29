@@ -5,6 +5,7 @@ import { pageQuery } from '../../lib/pagination.js';
 import { phoneSchema } from '../../lib/phone.js';
 import { placeSchema } from '../addresses/index.js';
 import { daySchema } from '../../lib/vietnam-time.js';
+import { RETURN_STATUSES } from './return-rules.js';
 import { ORDER_ACTIONS, ORDER_STATUSES } from './status.js';
 
 export const PAYMENT_METHODS = ['cod', 'mock_card'] as const;
@@ -75,6 +76,10 @@ export const lookupOrderSchema = z.object({
 
 export const cancelByLookupSchema = lookupOrderSchema.extend(cancelOrderSchema.shape);
 
+export const requestReturnSchema = cancelOrderSchema;
+export const rejectReturnSchema = cancelOrderSchema;
+export const refundReturnSchema = z.object({ restock: z.boolean() });
+
 export const listOrdersSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   group: z.enum(['active', 'completed', 'cancelled']).optional(),
@@ -85,6 +90,7 @@ export const listAllOrdersSchema = listOrdersSchema.extend({
   q: z.string().trim().max(100).optional(),
   /** `guest`, `registered`, or the id of one customer. */
   customer: z.string().trim().min(1).max(50).optional(),
+  returnStatus: z.enum(RETURN_STATUSES).optional(),
   from: daySchema.optional(),
   to: daySchema.optional(),
   sort: z.enum(['newest', 'oldest', 'highest_total']).default('newest'),
@@ -136,6 +142,17 @@ export const orderSummarySchema = z
       reference: z.string().nullable(),
     }),
     allowedActions: z.array(z.enum(ORDER_ACTIONS)),
+    return: z
+      .object({
+        status: z.enum(RETURN_STATUSES),
+        reason: z.string(),
+        answer: z.string().nullable(),
+        requestedAt: z.iso.datetime(),
+        decidedAt: moment,
+        refundedAt: moment,
+      })
+      .nullable()
+      .meta({ description: 'Null when nobody asked to send the order back' }),
     createdAt: z.iso.datetime(),
     confirmedAt: moment,
     shippedAt: moment,

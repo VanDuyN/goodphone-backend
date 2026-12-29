@@ -128,6 +128,13 @@ export const orders = sqliteTable('orders', {
   /** The last correction of recipient, phone, address or note. */
   delivery_changed_at: text(),
   delivery_changed_by: text({ enum: ['customer', 'admin'] }),
+  return_status: text({ enum: ['requested', 'accepted', 'rejected', 'refunded'] }),
+  return_reason: text(),
+  /** Why the shop said no. */
+  return_answer: text(),
+  return_requested_at: text(),
+  return_decided_at: text(),
+  refunded_at: text(),
 });
 
 export const orderItems = sqliteTable(

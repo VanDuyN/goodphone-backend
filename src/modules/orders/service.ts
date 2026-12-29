@@ -7,6 +7,7 @@ import type { DiscountService } from '../discounts/index.js';
 import type { ProductService } from '../products/index.js';
 import { toOrderCsv } from './export.js';
 import { toAdminFields, toOrder, toOrderSummary } from './presenter.js';
+import { canRequestReturn, returnActions } from './return-rules.js';
 import type {
   OrderEventRow,
   OrderItemRow,
@@ -44,12 +45,19 @@ const DAY_MS = 86_400_000;
 const invalidChange = (status: OrderStatus) =>
   conflict('INVALID_STATUS_CHANGE', `Not possible while the order is ${status}`);
 
+const adminActionsFor = (row: OrderRow) => [
+  ...adminActions(row.status),
+  ...returnActions(row.return_status),
+];
+
 export class OrderService {
   constructor(
     private readonly orders: OrderRepository,
     private readonly products: ProductService,
     private readonly discounts: DiscountService,
     private readonly transact: Transact,
+    /** How long after the delivery a customer may ask to send an order back. */
+    private readonly returnDays: number,
     /** Called after an order was placed, moved on or cancelled, in the transaction that saves it. */
     private readonly onChange: (order: OrderRow) => void,
   ) {}
@@ -67,7 +75,7 @@ export class OrderService {
   listForCustomer(user: UserRow, query: ListOrdersQuery) {
     const { rows, total } = this.orders.listOfUser(user.id, query);
     return toPage(
-      rows.map((row) => toOrderSummary(row, customerActions(row.status))),
+      rows.map((row) => toOrderSummary(row, this.customerActions(row))),
       total,
       query,
     );
@@ -75,7 +83,7 @@ export class OrderService {
 
   getForCustomer(user: UserRow, id: string) {
     const row = this.requireOwn(user, id);
-    return this.view(row, customerActions(row.status));
+    return this.view(row, this.customerActions(row));
   }
 
   lookup(input: LookupOrderInput) {
@@ -119,7 +127,7 @@ export class OrderService {
     const { rows, total } = this.orders.listAll(query);
     return toPage(
       rows.map((row) => ({
-        ...toOrderSummary(row, adminActions(row.status)),
+        ...toOrderSummary(row, adminActionsFor(row)),
         ...toAdminFields(row),
       })),
       total,
@@ -141,7 +149,7 @@ export class OrderService {
   getForAdmin(id: string): AdminOrder {
     const row = this.require(id);
     return {
-      ...this.view(row, adminActions(row.status)),
+      ...this.view(row, adminActionsFor(row)),
       ...toAdminFields(row),
       deliveryChange:
         row.delivery_changed_at && row.delivery_changed_by
@@ -278,6 +286,11 @@ export class OrderService {
       created_at: now,
     });
     this.onChange(order);
+  }
+
+  private customerActions(row: OrderRow): OrderAction[] {
+    const actions = customerActions(row.status);
+    return canRequestReturn(row, this.returnDays) ? [...actions, 'request_return'] : actions;
   }
 
   private view(row: OrderSummaryRow, allowedActions: OrderAction[]) {

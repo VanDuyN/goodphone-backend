@@ -17,6 +17,9 @@ import {
   orderSummarySchema,
   quoteResultSchema,
   quoteSchema,
+  refundReturnSchema,
+  rejectReturnSchema,
+  requestReturnSchema,
 } from './schemas.js';
 
 export const orderDocs: ModuleDocs = {
@@ -116,6 +119,15 @@ export const orderDocs: ModuleDocs = {
     answer: orderSchema,
     errors: ['NOT_FOUND', 'INVALID_STATUS_CHANGE'],
   },
+  requestReturn: {
+    method: 'post',
+    path: '/orders/:id/return',
+    access: 'user',
+    summary: 'Ask to send my order back',
+    body: requestReturnSchema,
+    answer: orderSchema,
+    errors: ['NOT_FOUND', 'RETURN_NOT_POSSIBLE'],
+  },
   listAllOrders: {
     method: 'get',
     path: '/admin/orders',
@@ -167,5 +179,31 @@ export const orderDocs: ModuleDocs = {
     body: changeDeliverySchema,
     answer: adminOrderSchema,
     errors: ['NOT_FOUND', 'INVALID_STATUS_CHANGE'],
+  },
+  acceptReturn: {
+    method: 'post',
+    path: '/admin/orders/:id/return/accept',
+    access: 'admin',
+    summary: 'Agree to take an order back',
+    answer: adminOrderSchema,
+    errors: ['NOT_FOUND', 'RETURN_NOT_POSSIBLE'],
+  },
+  rejectReturn: {
+    method: 'post',
+    path: '/admin/orders/:id/return/reject',
+    access: 'admin',
+    summary: 'Refuse to take an order back',
+    body: rejectReturnSchema,
+    answer: adminOrderSchema,
+    errors: ['NOT_FOUND', 'RETURN_NOT_POSSIBLE'],
+  },
+  refundReturn: {
+    method: 'post',
+    path: '/admin/orders/:id/return/refund',
+    access: 'admin',
+    summary: 'Note that the order came back and the money was returned',
+    body: refundReturnSchema,
+    answer: adminOrderSchema,
+    errors: ['NOT_FOUND', 'RETURN_NOT_POSSIBLE'],
   },
 };

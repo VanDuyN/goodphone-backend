@@ -5,8 +5,10 @@ import type { OrderRow } from './repository.js';
 
 const money = new Intl.NumberFormat('vi-VN');
 
+type Content = Pick<Mail, 'subject' | 'text'>;
+
 /** The app is in Vietnamese, so its mails are too. Steps that need no mail give undefined. */
-function describe(order: OrderRow): { subject: string; text: string } | undefined {
+function describe(order: OrderRow): Content | undefined {
   if (order.status === 'pending') {
     return {
       subject: `Đã nhận đơn hàng ${order.code}`,
@@ -32,9 +34,32 @@ Lý do: ${order.cancel_reason ?? ''}`,
   return undefined;
 }
 
+function describeReturn(order: OrderRow): Content | undefined {
+  if (order.return_status === 'accepted') {
+    return {
+      subject: `Cửa hàng nhận trả đơn hàng ${order.code}`,
+      text: `Cửa hàng đồng ý nhận lại đơn hàng ${order.code}.
+Sau khi nhận được máy, cửa hàng sẽ hoàn ${money.format(order.total)} đ.`,
+    };
+  }
+  if (order.return_status === 'rejected') {
+    return {
+      subject: `Yêu cầu trả đơn hàng ${order.code} không được chấp nhận`,
+      text: `Cửa hàng không nhận trả đơn hàng ${order.code}.
+Lý do: ${order.return_answer ?? ''}`,
+    };
+  }
+  if (order.return_status === 'refunded') {
+    return {
+      subject: `Đã hoàn tiền đơn hàng ${order.code}`,
+      text: `Cửa hàng đã nhận lại máy của đơn hàng ${order.code} và hoàn ${money.format(order.total)} đ.`,
+    };
+  }
+  return undefined;
+}
+
 /** The address and phone number stay out: nobody has checked that the mailbox is the customer's. */
-export function createOrderMail(order: OrderRow, user: UserRow): Mail | undefined {
-  const content = describe(order);
+export function createOrderMail(content: Content | undefined, user: UserRow): Mail | undefined {
   return (
     content && {
       to: user.email,
@@ -52,8 +77,17 @@ export class OrderMailer {
   ) {}
 
   send(order: OrderRow) {
+    this.queueMail(order, describe(order));
+  }
+
+  /** Tells the customer what became of the request to send the order back. */
+  sendReturn(order: OrderRow) {
+    this.queueMail(order, describeReturn(order));
+  }
+
+  private queueMail(order: OrderRow, content: Content | undefined) {
     const user = order.user_id === null ? undefined : this.auth.findById(order.user_id);
-    const mail = user && createOrderMail(order, user);
+    const mail = user && createOrderMail(content, user);
     if (mail) this.queue.add(user.id, mail);
   }
 }

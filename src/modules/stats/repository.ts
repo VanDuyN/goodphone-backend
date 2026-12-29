@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, ne, sql } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
 import { orderItems, orders, products } from '../../db/schema.js';
 import type { OrderStatus } from '../orders/index.js';
@@ -19,6 +19,8 @@ export interface ProductSales {
 const completedBetween = (since: string, before?: string) =>
   and(
     eq(orders.status, 'completed'),
+    // What was sent back was not sold.
+    ne(orders.payment_status, 'refunded'),
     gte(orders.completed_at, since),
     before ? lt(orders.completed_at, before) : undefined,
   );

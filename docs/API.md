@@ -42,7 +42,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED`, `ACCOUNT_BLOCKED` (only at sign-in) |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `IN_STOCK`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE`, `DISCOUNT_NOT_VALID`, `DISCOUNT_BELOW_MINIMUM`, `DISCOUNT_EXISTS` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `IN_STOCK`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `RETURN_NOT_POSSIBLE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE`, `DISCOUNT_NOT_VALID`, `DISCOUNT_BELOW_MINIMUM`, `DISCOUNT_EXISTS` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -171,7 +171,7 @@ The email is the sign-in name, so changing it takes two steps:
 `POST /me/delete` takes `{ "password" }` and deletes the account for good, with its cart, addresses, favourites, stock alerts and reviews. Finished orders stay for the shop's sales figures, but without the account, recipient, phone, street, note and the customer's reason for cancelling: those become empty strings. The email can be registered again.
 
 - wrong password → 401 `INVALID_CREDENTIALS`
-- an order that is not yet `completed` or `cancelled` → 409 `ORDERS_IN_PROGRESS`
+- an order that is not yet `completed` or `cancelled`, or whose return is still open → 409 `ORDERS_IN_PROGRESS`
 - an admin account → 403 `FORBIDDEN`
 
 ## Products and brands
@@ -454,6 +454,7 @@ For the button "tell me when it is back" on a sold-out phone. The server looks e
 | `POST /orders/:id/cancel` | user | 200 Order |
 | `PATCH /orders/:id/delivery` | user | 200 Order |
 | `POST /orders/:id/confirm-received` | user | 200 Order |
+| `POST /orders/:id/return` | user | 200 Order |
 
 As in the app, a visitor can order without an account. Send the token when there is one: that is what ties the order to the customer. A token that is present but expired gives 401 instead of quietly creating a guest order.
 
@@ -543,6 +544,7 @@ The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the c
   "total": 18010000,
   "payment": { "method": "cod", "status": "unpaid", "reference": null },
   "allowedActions": ["cancel", "change_delivery"],
+  "return": null,
   "createdAt": "2026-12-29T16:45:00.000Z",
   "confirmedAt": null,
   "shippedAt": null,
@@ -583,9 +585,9 @@ stateDiagram-v2
 
 Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered` step, because a guest cannot confirm the delivery; its `deliveredAt` equals its `completedAt`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
 
-A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, and when the shop cancels it. Guests get none, and a server without `SMTP_URL` sends none.
+A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, when the shop cancels it, and when it answers a return or gives the money back. Guests get none, and a server without `SMTP_URL` sends none.
 
-`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `change_delivery`, `confirm_received`. For an admin: `cancel`, `change_delivery`, `advance`. For a guest, in the answers to `POST /orders` and `lookup`: `cancel_by_lookup`. `lookup` of an order that belongs to an account offers nothing.
+`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `change_delivery`, `confirm_received`, `request_return`. For an admin: `cancel`, `change_delivery`, `advance`, `accept_return`, `reject_return`, `refund_return`. For a guest, in the answers to `POST /orders` and `lookup`: `cancel_by_lookup`. `lookup` of an order that belongs to an account offers nothing.
 
 `GET /orders` returns the caller's own orders, newest first. Filters: `status` (one status), or `group` for the tabs of the app: `active` (everything not finished), `completed`, `cancelled`. Plus `page`, `limit`.
 
@@ -610,6 +612,30 @@ No real payment takes place anywhere in this project.
 | `cod` | `unpaid`, then `paid` when the order is `completed` |
 | `mock_card` | A stand-in for a card gateway. It never fails, takes no card data, and is `paid` at once with a `reference` that starts with `MOCK-`. Cancelling sets `refunded` |
 
+### Returns
+
+A customer with an account can ask to send a whole order back, once, within seven days of `deliveredAt` (setting `RETURN_DAYS`; 0 turns returns off). `POST /orders/:id/return` takes `{ "reason" }`, 10 to 500 characters. The order must be `delivered` or `completed`; a `delivered` one becomes `completed`, because asking to send it back says that it arrived. The order then stays `completed`, and `return` in Order tells how far the return is:
+
+```json
+{
+  "status": "requested",
+  "reason": "The screen flickers all day",
+  "answer": null,
+  "requestedAt": "2026-12-30T01:00:00.000Z",
+  "decidedAt": null,
+  "refundedAt": null
+}
+```
+
+| `return.status` | Meaning | Moves to |
+|---|---|---|
+| `requested` | The shop has to answer | `accepted`, `rejected` |
+| `accepted` | The customer sends the phones back | `refunded` |
+| `rejected` | The shop said no, with the reason in `answer` | final |
+| `refunded` | The phones came back and the money was returned | final |
+
+A request too late, a second one, or a step that does not fit → 409 `RETURN_NOT_POSSIBLE`. A guest has to call the shop.
+
 ## Admin orders
 
 | Method and path | Access | Success |
@@ -620,6 +646,9 @@ No real payment takes place anywhere in this project.
 | `POST /admin/orders/:id/advance` | admin | 200 AdminOrder |
 | `POST /admin/orders/:id/cancel` | admin | 200 AdminOrder |
 | `PATCH /admin/orders/:id/delivery` | admin | 200 AdminOrder |
+| `POST /admin/orders/:id/return/accept` | admin | 200 AdminOrder |
+| `POST /admin/orders/:id/return/reject` | admin | 200 AdminOrder |
+| `POST /admin/orders/:id/return/refund` | admin | 200 AdminOrder |
 
 `AdminOrder` and `AdminOrderSummary` are Order and OrderSummary plus:
 
@@ -652,6 +681,7 @@ No real payment takes place anywhere in this project.
 | `status`, `group` | As in `GET /orders` |
 | `q` | Part of the order code, recipient name or phone; the name with or without accents |
 | `customer` | `registered` for customers with an account, `guest` for those without, or the id of one customer |
+| `returnStatus` | `requested`, `accepted`, `rejected` or `refunded`: orders whose return is there |
 | `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, from 2000 to 2100, compared with `createdAt` |
 | `sort` | `newest` (default), `oldest`, `highest_total` |
 | `page`, `limit` | See Pagination |
@@ -661,6 +691,8 @@ No real payment takes place anywhere in this project.
 `POST /admin/orders/:id/advance` takes `{ "from": "pending" }`, the status shown on the screen, and moves the order one step. If the order is no longer in that status, because someone else moved it or the button was pressed twice → 409 `INVALID_STATUS_CHANGE`, and nothing changes. An admin may also advance `delivered` to `completed` when a customer never confirms.
 
 `POST /admin/orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters. Allowed in every status except `completed` and `cancelled`.
+
+`POST /admin/orders/:id/return/accept` has no body. `POST /admin/orders/:id/return/reject` takes `{ "reason" }`, 10 to 500 characters, which the customer reads. `POST /admin/orders/:id/return/refund` takes `{ "restock": true }`, or `false` for phones that cannot be sold again; it sets the payment to `refunded` and lowers `sold`. The server moves no money: the shop pays it back itself and then calls this.
 
 ## Admin discounts
 
@@ -755,7 +787,7 @@ Blocking signs the customer out everywhere: the next request with an old token g
 }
 ```
 
-Revenue is the `total` of `completed` orders, shipping fee included, counted on the day the order was completed. Days and months are those of Vietnam (UTC+7). `salesByDay` always has seven entries, oldest first, today last; days without sales are 0.
+Revenue is the `total` of `completed` orders whose money was not given back, shipping fee included, counted on the day the order was completed. Days and months are those of Vietnam (UTC+7). `salesByDay` always has seven entries, oldest first, today last; days without sales are 0.
 
 `lowStock` holds up to 10 ProductSummary with 5 or fewer in stock, the fewest first, and `lowStockTotal` how many there are in all. The full list is `GET /products?maxStock=5&sort=stock_asc`.
 

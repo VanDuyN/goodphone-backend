@@ -179,6 +179,15 @@ json 403 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test
 call 200 POST "$API/admin/customers/$CUSTOMER/unblock"
 json 200 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-2\"}"
 TOKEN=$(field accessToken)
+json 200 POST "$API/orders/$ORDER/return" '{"reason":"The screen flickers"}'
+CUSTOMER_TOKEN=$TOKEN
+TOKEN=$ADMIN_TOKEN
+call 200 GET "$API/admin/orders?returnStatus=requested"
+json 409 POST "$API/admin/orders/$ORDER/return/refund" '{"restock":true}'
+json 409 POST "$API/admin/orders/$GUEST_ORDER/return/reject" '{"reason":"Nobody asked for this"}'
+call 200 POST "$API/admin/orders/$ORDER/return/accept"
+json 200 POST "$API/admin/orders/$ORDER/return/refund" '{"restock":true}'
+TOKEN=$CUSTOMER_TOKEN
 json 204 POST "$API/me/delete" '{"password":"smoke-test-2"}'
 call 401 GET "$API/me"
 TOKEN=
