@@ -1,0 +1,48 @@
+import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
+import { z } from 'zod';
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  JWT_SECRET: z.string().default(''),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  DATABASE_PATH: z.string().min(1).default('./data/goodphone.db'),
+  UPLOAD_DIR: z.string().min(1).default('./uploads'),
+  SHIPPING_FEE: z.coerce.number().int().nonnegative().default(30_000),
+});
+
+export interface Config {
+  env: 'development' | 'test' | 'production';
+  port: number;
+  jwtSecret: string;
+  /** True when no JWT_SECRET was given and a throwaway one is in use. */
+  jwtSecretIsEphemeral: boolean;
+  accessTokenTtlSeconds: number;
+  refreshTokenTtlDays: number;
+  databasePath: string;
+  uploadDir: string;
+  shippingFee: number;
+}
+
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
+  const env = schema.parse(source);
+  const hasSecret = env.JWT_SECRET.length > 0;
+
+  if (env.NODE_ENV === 'production' && env.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET must be set to at least 32 characters in production');
+  }
+
+  return {
+    env: env.NODE_ENV,
+    port: env.PORT,
+    jwtSecret: hasSecret ? env.JWT_SECRET : randomBytes(48).toString('hex'),
+    jwtSecretIsEphemeral: !hasSecret,
+    accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+    refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+    databasePath: env.DATABASE_PATH === ':memory:' ? ':memory:' : resolve(env.DATABASE_PATH),
+    uploadDir: resolve(env.UPLOAD_DIR),
+    shippingFee: env.SHIPPING_FEE,
+  };
+}
