@@ -1,18 +1,12 @@
-import type { Db } from '../../db/index.js';
-import { notFound } from '../../lib/errors.js';
 import { toPage, type PageRequest } from '../../lib/pagination.js';
-import { ProductRepository } from '../products/repository.js';
-import { toProductSummary } from '../products/presenter.js';
-import { FavouriteRepository } from './repository.js';
+import { toProductSummary, type ProductService } from '../products/index.js';
+import type { FavouriteRepository } from './repository.js';
 
 export class FavouriteService {
-  private readonly favourites: FavouriteRepository;
-  private readonly products: ProductRepository;
-
-  constructor(db: Db) {
-    this.favourites = new FavouriteRepository(db);
-    this.products = new ProductRepository(db);
-  }
+  constructor(
+    private readonly favourites: FavouriteRepository,
+    private readonly products: ProductService,
+  ) {}
 
   list(userId: string, page: PageRequest) {
     const { rows, total } = this.favourites.list(userId, page);
@@ -24,7 +18,7 @@ export class FavouriteService {
   }
 
   add(userId: string, productId: string) {
-    if (!this.products.findById(productId)) throw notFound('Product');
+    this.products.require(productId);
     this.favourites.add(userId, productId, new Date().toISOString());
   }
 

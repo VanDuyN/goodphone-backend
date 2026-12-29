@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
@@ -45,7 +46,13 @@ export interface Config {
   shippingFee: number;
 }
 
-export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
+/** The environment, with `.env` filled in underneath. Nothing else reads `process.env`. */
+export function readEnvironment(): NodeJS.ProcessEnv {
+  if (existsSync('.env')) process.loadEnvFile('.env');
+  return process.env;
+}
+
+export function loadConfig(source: NodeJS.ProcessEnv): Config {
   const env = schema.parse(source);
   const hasSecret = env.JWT_SECRET.length > 0;
 

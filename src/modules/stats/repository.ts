@@ -1,5 +1,5 @@
 import type { Db } from '../../db/index.js';
-import type { OrderStatus } from '../orders/status.js';
+import type { OrderStatus } from '../orders/index.js';
 
 export interface DaySales {
   day: string;

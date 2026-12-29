@@ -6,6 +6,22 @@ import { migrations } from './migrations.js';
 
 export type Db = Database.Database;
 
+/**
+ * Runs work that must happen completely or not at all. It takes the write lock at the start, so what
+ * the work reads cannot change before it writes. Inside another transaction it becomes part of it.
+ */
+export type Transact = <T>(work: () => T) => T;
+
+export const createTransact =
+  (db: Db): Transact =>
+  (work) =>
+    db.transaction(work).immediate();
+
+/** Throws when the database cannot answer. */
+export function pingDatabase(db: Db): void {
+  db.prepare('SELECT 1').get();
+}
+
 export function openDatabase(path: string): Db {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);

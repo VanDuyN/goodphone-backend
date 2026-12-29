@@ -21,21 +21,10 @@ export const loginSchema = z.object({
 
 export const refreshSchema = z.object({ refreshToken: tokenSchema });
 
-export const updateProfileSchema = z
-  .object({ firstName: nameSchema, lastName: nameSchema, phone: phoneSchema })
-  .partial()
-  .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: 'Send at least one field to change',
-  });
-
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1).max(200),
-  newPassword: newPasswordSchema,
-});
-
-export const deleteAccountSchema = z.object({ password: z.string().min(1).max(200) });
-
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
-export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type ProfileFields = Pick<RegisterInput, 'firstName' | 'lastName' | 'phone'>;
+export interface PasswordChange {
+  currentPassword: string;
+  newPassword: string;
+}

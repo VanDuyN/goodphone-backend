@@ -1,9 +1,7 @@
-import type { Db } from '../../db/index.js';
 import { addDays, dayOf, startOfDay } from '../../lib/vietnam-time.js';
-import { ORDER_STATUSES } from '../orders/status.js';
-import { ProductRepository } from '../products/repository.js';
-import { toProductSummary } from '../products/presenter.js';
-import { StatsRepository, type DaySales } from './repository.js';
+import { ORDER_STATUSES } from '../orders/index.js';
+import type { ProductService } from '../products/index.js';
+import type { DaySales, StatsRepository } from './repository.js';
 
 export const LOW_STOCK = 5;
 const LOW_STOCK_LIMIT = 10;
@@ -12,13 +10,10 @@ const CHART_DAYS = 7;
 const revenueOf = (days: DaySales[]) => days.reduce((sum, day) => sum + day.revenue, 0);
 
 export class StatsService {
-  private readonly stats: StatsRepository;
-  private readonly products: ProductRepository;
-
-  constructor(db: Db) {
-    this.stats = new StatsRepository(db);
-    this.products = new ProductRepository(db);
-  }
+  constructor(
+    private readonly stats: StatsRepository,
+    private readonly products: ProductService,
+  ) {}
 
   overview(now = new Date()) {
     const today = dayOf(now);
@@ -45,8 +40,8 @@ export class StatsService {
         const day = addDays(chartStart, index);
         return sales.find((entry) => entry.day === day) ?? { day, orders: 0, revenue: 0 };
       }),
-      lowStock: lowStock.rows.map(toProductSummary),
-      lowStockTotal: lowStock.total,
+      lowStock: lowStock.items,
+      lowStockTotal: lowStock.pagination.total,
     };
   }
 }

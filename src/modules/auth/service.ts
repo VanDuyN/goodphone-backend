@@ -1,42 +1,39 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { Config } from '../../config.js';
-import type { Db } from '../../db/index.js';
-import { ApiError, conflict, unauthorized } from '../../lib/errors.js';
+import type { Transact } from '../../db/index.js';
+import { conflict, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
-import { OrderRepository } from '../orders/repository.js';
-import { ReviewRepository } from '../reviews/repository.js';
 import { toUser } from './presenter.js';
-import { UserRepository, type UserRow } from './repository.js';
-import type {
-  ChangePasswordInput,
-  LoginInput,
-  RegisterInput,
-  UpdateProfileInput,
-} from './schemas.js';
+import type { Role, UserRepository, UserRow } from './repository.js';
+import type { PasswordChange, LoginInput, RegisterInput, ProfileFields } from './schemas.js';
 
 const ISSUER = 'goodphone-backend';
 const ALGORITHM = 'HS256';
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
+type TokenSettings = Pick<Config, 'jwtSecret' | 'accessTokenTtlSeconds' | 'refreshTokenTtlDays'>;
+
 export class AuthService {
-  private readonly users: UserRepository;
-  private readonly orders: OrderRepository;
-  private readonly reviews: ReviewRepository;
   private decoyHash: Promise<string> | undefined;
 
   constructor(
-    private readonly db: Db,
-    private readonly config: Config,
-  ) {
-    this.users = new UserRepository(db);
-    this.orders = new OrderRepository(db);
-    this.reviews = new ReviewRepository(db);
-  }
+    private readonly users: UserRepository,
+    private readonly transact: Transact,
+    private readonly settings: TokenSettings,
+  ) {}
 
   async register(input: RegisterInput) {
     if (this.users.findByEmail(input.email)) throw this.emailTaken();
+    // Two registrations can pass the check above while hashing; the unique index decides.
+    const user = await this.createAccount(input, 'customer');
+    if (!user) throw this.emailTaken();
+    return this.openSession(user);
+  }
+
+  /** Returns undefined, and changes nothing, when the email is already registered. */
+  async createAccount(input: RegisterInput, role: Role): Promise<UserRow | undefined> {
     const now = new Date().toISOString();
     const user: UserRow = {
       id: randomUUID(),
@@ -45,14 +42,16 @@ export class AuthService {
       first_name: input.firstName,
       last_name: input.lastName,
       phone: input.phone,
-      role: 'customer',
+      role,
       token_version: 0,
       created_at: now,
       updated_at: now,
     };
-    // Two registrations can pass the check above while hashing; the unique index decides.
-    if (!this.users.insert(user)) throw this.emailTaken();
-    return this.openSession(user);
+    return this.users.insert(user) ? user : undefined;
+  }
+
+  findByEmail(email: string): UserRow | undefined {
+    return this.users.findByEmail(email);
   }
 
   async login(input: LoginInput) {
@@ -71,21 +70,19 @@ export class AuthService {
     const hash = hashToken(refreshToken);
     const now = new Date().toISOString();
 
-    const session = this.db
-      .transaction(() => {
-        const stored = this.users.findRefreshToken(hash);
-        if (!stored || stored.expires_at <= now) return undefined;
-        if (stored.used_at) {
-          // A used token coming back means two parties hold it. End the whole sign-in.
-          this.users.deleteRefreshFamily(stored.family_id);
-          return undefined;
-        }
-        const user = this.users.findById(stored.user_id);
-        if (!user) return undefined;
-        this.users.markRefreshTokenUsed(hash, now);
-        return this.openSession(user, stored.family_id);
-      })
-      .immediate();
+    const session = this.transact(() => {
+      const stored = this.users.findRefreshToken(hash);
+      if (!stored || stored.expires_at <= now) return undefined;
+      if (stored.used_at) {
+        // A used token coming back means two parties hold it. End the whole sign-in.
+        this.users.deleteRefreshFamily(stored.family_id);
+        return undefined;
+      }
+      const user = this.users.findById(stored.user_id);
+      if (!user) return undefined;
+      this.users.markRefreshTokenUsed(hash, now);
+      return this.openSession(user, stored.family_id);
+    });
 
     if (!session) throw unauthorized('INVALID_REFRESH_TOKEN', 'Sign in again');
     return session;
@@ -100,7 +97,7 @@ export class AuthService {
   authenticate(accessToken: string): UserRow {
     let payload: string | jwt.JwtPayload;
     try {
-      payload = jwt.verify(accessToken, this.config.jwtSecret, {
+      payload = jwt.verify(accessToken, this.settings.jwtSecret, {
         algorithms: [ALGORITHM],
         issuer: ISSUER,
       });
@@ -116,7 +113,7 @@ export class AuthService {
     return user;
   }
 
-  updateProfile(user: UserRow, input: UpdateProfileInput) {
+  updateProfile(user: UserRow, input: Partial<ProfileFields>) {
     const updated: UserRow = {
       ...user,
       first_name: input.firstName ?? user.first_name,
@@ -128,39 +125,31 @@ export class AuthService {
     return toUser(updated);
   }
 
-  async changePassword(user: UserRow, input: ChangePasswordInput) {
-    if (!(await verifyPassword(input.currentPassword, user.password_hash))) {
-      throw this.invalidCredentials();
-    }
+  async changePassword(user: UserRow, input: PasswordChange) {
+    await this.checkPassword(user, input.currentPassword);
     const hash = await hashPassword(input.newPassword);
-    this.db.transaction(() => {
+    this.transact(() => {
       // Of two changes made at once from the same old password, only the first one counts.
-      if (this.users.findById(user.id)?.password_hash !== user.password_hash) {
-        throw this.invalidCredentials();
-      }
+      this.requireSamePassword(user);
       this.users.updatePassword(user.id, hash, new Date().toISOString());
       this.users.deleteRefreshTokensOfUser(user.id);
-    })();
+    });
   }
 
-  async deleteAccount(user: UserRow, password: string) {
-    if (user.role === 'admin') {
-      throw new ApiError(403, 'FORBIDDEN', 'An admin account cannot be deleted in the app');
-    }
+  async checkPassword(user: UserRow, password: string) {
     if (!(await verifyPassword(password, user.password_hash))) throw this.invalidCredentials();
-    this.db
-      .transaction(() => {
-        if (this.users.findById(user.id)?.password_hash !== user.password_hash) {
-          throw this.invalidCredentials();
-        }
-        if (this.orders.countOpen(user.id) > 0) {
-          throw conflict('ORDERS_IN_PROGRESS', 'Finish or cancel every order first');
-        }
-        this.orders.removePersonalData(user.id);
-        this.reviews.deleteAllByUser(user.id);
-        this.users.delete(user.id);
-      })
-      .immediate();
+  }
+
+  /** For use inside a transaction, after `checkPassword`: checking a password takes a while. */
+  requireSamePassword(user: UserRow) {
+    if (this.users.findById(user.id)?.password_hash !== user.password_hash) {
+      throw this.invalidCredentials();
+    }
+  }
+
+  /** Orders have to be let go first; `AccountService` takes care of the whole account. */
+  deleteUser(userId: string) {
+    this.users.delete(userId);
   }
 
   private openSession(user: UserRow, familyId: string = randomUUID()) {
@@ -171,19 +160,19 @@ export class AuthService {
       token_hash: hashToken(refreshToken),
       user_id: user.id,
       family_id: familyId,
-      expires_at: new Date(now + this.config.refreshTokenTtlDays * 86_400_000).toISOString(),
+      expires_at: new Date(now + this.settings.refreshTokenTtlDays * 86_400_000).toISOString(),
     });
-    const accessToken = jwt.sign({ ver: user.token_version }, this.config.jwtSecret, {
+    const accessToken = jwt.sign({ ver: user.token_version }, this.settings.jwtSecret, {
       algorithm: ALGORITHM,
       issuer: ISSUER,
       subject: user.id,
-      expiresIn: this.config.accessTokenTtlSeconds,
+      expiresIn: this.settings.accessTokenTtlSeconds,
     });
     return {
       user: toUser(user),
       accessToken,
       refreshToken,
-      expiresIn: this.config.accessTokenTtlSeconds,
+      expiresIn: this.settings.accessTokenTtlSeconds,
     };
   }
 

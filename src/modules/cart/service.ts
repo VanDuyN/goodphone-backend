@@ -1,20 +1,18 @@
-import type { Db } from '../../db/index.js';
+import type { Transact } from '../../db/index.js';
 import { conflict, notFound } from '../../lib/errors.js';
-import { ProductRepository } from '../products/repository.js';
+import type { ProductService } from '../products/index.js';
 import { toLine } from './presenter.js';
-import { CartRepository } from './repository.js';
+import type { CartLine, CartRepository } from './repository.js';
 import type { AddCartItemInput } from './schemas.js';
 
 export const MAX_PER_PRODUCT = 10;
 
 export class CartService {
-  private readonly cart: CartRepository;
-  private readonly products: ProductRepository;
-
-  constructor(private readonly db: Db) {
-    this.cart = new CartRepository(db);
-    this.products = new ProductRepository(db);
-  }
+  constructor(
+    private readonly cart: CartRepository,
+    private readonly products: ProductService,
+    private readonly transact: Transact,
+  ) {}
 
   get(userId: string) {
     const items = this.cart.lines(userId).map((line) => toLine(line, line.quantity));
@@ -46,23 +44,30 @@ export class CartService {
     return this.get(userId);
   }
 
+  /** The lines as stored, for the checkout. */
+  lines(userId: string): CartLine[] {
+    return this.cart.lines(userId);
+  }
+
+  /** Takes ordered products out of the cart. */
+  removeOrdered(userId: string, productIds: string[]) {
+    for (const id of productIds) this.cart.remove(userId, id);
+  }
+
   private change(userId: string, productId: string, next: (current: number) => number) {
-    return this.db
-      .transaction(() => {
-        const product = this.products.findById(productId);
-        if (!product) throw notFound('Product');
-        const quantity = next(this.cart.quantityOf(userId, productId));
-        if (quantity > MAX_PER_PRODUCT) {
-          throw conflict('QUANTITY_LIMIT', `At most ${MAX_PER_PRODUCT} of one product`);
-        }
-        if (quantity > product.stock) {
-          throw conflict('INSUFFICIENT_STOCK', `Only ${product.stock} left in stock`, [
-            { field: productId, message: `Only ${product.stock} left in stock` },
-          ]);
-        }
-        this.cart.setQuantity(userId, productId, quantity, new Date().toISOString());
-        return this.get(userId);
-      })
-      .immediate();
+    return this.transact(() => {
+      const product = this.products.require(productId);
+      const quantity = next(this.cart.quantityOf(userId, productId));
+      if (quantity > MAX_PER_PRODUCT) {
+        throw conflict('QUANTITY_LIMIT', `At most ${MAX_PER_PRODUCT} of one product`);
+      }
+      if (quantity > product.stock) {
+        throw conflict('INSUFFICIENT_STOCK', `Only ${product.stock} left in stock`, [
+          { field: productId, message: `Only ${product.stock} left in stock` },
+        ]);
+      }
+      this.cart.setQuantity(userId, productId, quantity, new Date().toISOString());
+      return this.get(userId);
+    });
   }
 }

@@ -1,7 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { forbidden, unauthorized } from '../lib/errors.js';
-import type { UserRow } from '../modules/auth/repository.js';
-import type { AuthService } from '../modules/auth/service.js';
+import type { AuthService, UserRow } from '../modules/auth/index.js';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

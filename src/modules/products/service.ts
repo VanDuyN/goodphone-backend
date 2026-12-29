@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { Db } from '../../db/index.js';
+import type { Transact } from '../../db/index.js';
 import { conflict, notFound } from '../../lib/errors.js';
 import type { ImageStore } from '../../lib/images.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
 import { toProduct, toProductSummary } from './presenter.js';
-import { MAIN_BRANDS, ProductRepository, type ProductRow } from './repository.js';
+import { MAIN_BRANDS, type ProductRepository, type ProductRow } from './repository.js';
 import {
   SPEC_FIELDS,
   type CreateProductInput,
@@ -25,14 +25,13 @@ function mergeSpecs(...sources: (Partial<Record<keyof Specs, string | undefined>
 }
 
 export class ProductService {
-  private readonly products: ProductRepository;
-
   constructor(
-    db: Db,
+    private readonly products: ProductRepository,
     private readonly images: ImageStore,
-  ) {
-    this.products = new ProductRepository(db);
-  }
+    private readonly transact: Transact,
+    /** Lets modules that hold on to products let go of one, without this module knowing them. */
+    private readonly onRemoved: (productId: string) => void,
+  ) {}
 
   list(query: ListProductsQuery) {
     const { rows, total } = this.products.list(query);
@@ -120,20 +119,52 @@ export class ProductService {
   }
 
   async remove(id: string) {
-    const product = this.require(id);
-    this.products.softDelete(id, new Date().toISOString());
+    const product = this.transact(() => {
+      const row = this.require(id);
+      this.products.softDelete(id, new Date().toISOString());
+      this.onRemoved(id);
+      return row;
+    });
     await this.discardImage(product);
+  }
+
+  /** Whether the shop never had a product, not even one that was deleted. */
+  isEmpty(): boolean {
+    return !this.products.hasAny();
+  }
+
+  /** The product as stored, for rules in other modules. Undefined when it is not sold (any more). */
+  find(id: string): ProductRow | undefined {
+    return this.products.findById(id);
+  }
+
+  require(id: string): ProductRow {
+    const row = this.find(id);
+    if (!row) throw notFound('Product');
+    return row;
+  }
+
+  /** Returns false, and changes nothing, when fewer than `quantity` are left. */
+  takeStock(id: string, quantity: number): boolean {
+    return this.products.takeStock(id, quantity);
+  }
+
+  returnStock(id: string, quantity: number) {
+    this.products.returnStock(id, quantity);
+  }
+
+  /** Takes a negative number when a sale is undone. */
+  addSold(id: string, quantity: number) {
+    this.products.addSold(id, quantity);
+  }
+
+  setRating(id: string, rating: { average: number; count: number }) {
+    this.products.setRating(id, rating);
   }
 
   private async discardImage({ id, image_url }: ProductRow) {
     if (image_url && !this.products.isImageInOrders(id, image_url)) {
       await this.images.remove(image_url);
     }
-  }
-
-  private require(id: string): ProductRow {
-    const row = this.products.findById(id);
-    if (!row) throw notFound('Product');
-    return row;
   }
 }

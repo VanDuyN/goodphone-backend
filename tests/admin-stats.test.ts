@@ -1,6 +1,5 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { StatsService } from '../src/modules/stats/service.js';
 import {
   addProduct,
   API,
@@ -40,7 +39,7 @@ beforeAll(async () => {
 
 describe('admin statistics', () => {
   it('follow the Vietnamese calendar', () => {
-    const stats = new StatsService(ctx.db).overview(now);
+    const stats = ctx.services.stats.overview(now);
     expect(stats.revenueToday).toBe(1_030_000);
     expect(stats.revenueMonth).toBe(3_060_000);
     expect(stats.salesByDay).toHaveLength(7);

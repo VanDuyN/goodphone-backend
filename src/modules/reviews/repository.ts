@@ -58,61 +58,50 @@ export class ReviewRepository {
     );
   }
 
-  /** Writes the review and brings the product's average up to date in the same transaction. */
+  /** Writes the review, or replaces the one this customer wrote before. */
   save(row: ReviewRow) {
-    this.db.transaction(() => {
-      this.db
-        .prepare(
-          `INSERT INTO reviews (id, product_id, user_id, rating, comment, created_at, updated_at)
-           VALUES (@id, @product_id, @user_id, @rating, @comment, @created_at, @updated_at)
-           ON CONFLICT (product_id, user_id) DO UPDATE SET
-             rating = excluded.rating, comment = excluded.comment, updated_at = excluded.updated_at`,
-        )
-        .run(row);
-      this.refreshAverage(row.product_id);
-    })();
+    this.db
+      .prepare(
+        `INSERT INTO reviews (id, product_id, user_id, rating, comment, created_at, updated_at)
+         VALUES (@id, @product_id, @user_id, @rating, @comment, @created_at, @updated_at)
+         ON CONFLICT (product_id, user_id) DO UPDATE SET
+           rating = excluded.rating, comment = excluded.comment, updated_at = excluded.updated_at`,
+      )
+      .run(row);
   }
 
   deleteByUser(productId: string, userId: string) {
-    this.db.transaction(() => {
-      this.db
-        .prepare('DELETE FROM reviews WHERE product_id = ? AND user_id = ?')
-        .run(productId, userId);
-      this.refreshAverage(productId);
-    })();
-  }
-
-  deleteAllByUser(userId: string) {
-    this.db.transaction(() => {
-      const deleted = this.db
-        .prepare<[string], { product_id: string }>(
-          'DELETE FROM reviews WHERE user_id = ? RETURNING product_id',
-        )
-        .all(userId);
-      for (const review of deleted) this.refreshAverage(review.product_id);
-    })();
-  }
-
-  /** Returns false when there is no such review. */
-  deleteById(id: string): boolean {
-    return this.db.transaction(() => {
-      const deleted = this.db
-        .prepare<[string], { product_id: string }>(
-          'DELETE FROM reviews WHERE id = ? RETURNING product_id',
-        )
-        .get(id);
-      if (deleted) this.refreshAverage(deleted.product_id);
-      return deleted !== undefined;
-    })();
-  }
-
-  private refreshAverage(productId: string) {
     this.db
-      .prepare(
-        `UPDATE products SET (rating, rating_count) =
-           (SELECT COALESCE(AVG(rating), 0), COUNT(*) FROM reviews WHERE product_id = products.id)
-         WHERE id = ?`,
+      .prepare('DELETE FROM reviews WHERE product_id = ? AND user_id = ?')
+      .run(productId, userId);
+  }
+
+  /** Returns the products that lost a review. */
+  deleteAllByUser(userId: string): string[] {
+    return this.db
+      .prepare<[string], { product_id: string }>(
+        'DELETE FROM reviews WHERE user_id = ? RETURNING product_id',
       )
-      .run(productId);
+      .all(userId)
+      .map((row) => row.product_id);
+  }
+
+  /** Returns the product the review was about, or undefined when there is no such review. */
+  deleteById(id: string): string | undefined {
+    return this.db
+      .prepare<[string], { product_id: string }>(
+        'DELETE FROM reviews WHERE id = ? RETURNING product_id',
+      )
+      .get(id)?.product_id;
+  }
+
+  averageOf(productId: string): { average: number; count: number } {
+    const row = this.db
+      .prepare<[string], { average: number; count: number }>(
+        `SELECT COALESCE(AVG(rating), 0) AS average, COUNT(*) AS count
+         FROM reviews WHERE product_id = ?`,
+      )
+      .get(productId);
+    return row ?? { average: 0, count: 0 };
   }
 }

@@ -1,13 +1,14 @@
-import { existsSync } from 'node:fs';
 import { createAdmin } from './cli/create-admin.js';
-import { loadConfig } from './config.js';
+import { loadConfig, readEnvironment } from './config.js';
+import { createContainer } from './container.js';
 import { openDatabase } from './db/index.js';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
-
-const db = openDatabase(loadConfig().databasePath);
+const env = readEnvironment();
+const config = loadConfig(env);
+const db = openDatabase(config.databasePath);
 try {
-  console.log(`Created the admin account ${await createAdmin(db, process.env)}`);
+  const { auth } = createContainer({ config, db });
+  console.log(`Created the admin account ${await createAdmin(auth, env)}`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

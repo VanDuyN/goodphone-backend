@@ -1,9 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { Db } from '../db/index.js';
-import { hashPassword } from '../lib/password.js';
-import { UserRepository } from '../modules/auth/repository.js';
-import { registerSchema } from '../modules/auth/schemas.js';
+import { registerSchema, type AuthService } from '../modules/auth/index.js';
 
 const schema = z.object({
   ADMIN_EMAIL: registerSchema.shape.email,
@@ -17,7 +13,7 @@ const schema = z.object({
  * Registration only makes customers, so the first admin is created here, by whoever can reach
  * the database. An existing account is never promoted or given a new password.
  */
-export async function createAdmin(db: Db, env: NodeJS.ProcessEnv): Promise<string> {
+export async function createAdmin(auth: AuthService, env: NodeJS.ProcessEnv): Promise<string> {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
     throw new Error(
@@ -25,19 +21,16 @@ export async function createAdmin(db: Db, env: NodeJS.ProcessEnv): Promise<strin
     );
   }
   const input = parsed.data;
-  const now = new Date().toISOString();
-  const created = new UserRepository(db).insert({
-    id: randomUUID(),
-    email: input.ADMIN_EMAIL,
-    password_hash: await hashPassword(input.ADMIN_PASSWORD),
-    first_name: input.ADMIN_FIRST_NAME,
-    last_name: input.ADMIN_LAST_NAME,
-    phone: input.ADMIN_PHONE,
-    role: 'admin',
-    token_version: 0,
-    created_at: now,
-    updated_at: now,
-  });
+  const created = await auth.createAccount(
+    {
+      email: input.ADMIN_EMAIL,
+      password: input.ADMIN_PASSWORD,
+      firstName: input.ADMIN_FIRST_NAME,
+      lastName: input.ADMIN_LAST_NAME,
+      phone: input.ADMIN_PHONE,
+    },
+    'admin',
+  );
   if (!created) throw new Error(`${input.ADMIN_EMAIL} is already registered; nothing was changed`);
   return input.ADMIN_EMAIL;
 }
