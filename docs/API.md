@@ -261,7 +261,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 |---|---|
 | `q` | Text contained in the product name; letter case and Vietnamese accents do not matter |
 | `brand` | Brand name, case ignored. `other` means every brand except iPhone, Samsung, Xiaomi and OPPO |
-| `minPrice`, `maxPrice` | Price range in dong, both ends included |
+| `minPrice`, `maxPrice` | Price range in dong, both ends included; left empty it is no limit |
 | `inStock` | `true` keeps only products with stock |
 | `onSale` | `true` keeps only products with an `originalPrice` |
 | `maxStock` | Keeps products with at most this many in stock |
