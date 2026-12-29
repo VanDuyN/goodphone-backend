@@ -94,4 +94,6 @@ ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_PHONE=... npm run create-admin
 npm start
 ```
 
+The server writes one JSON line per request to its standard output, with the id that the client got in `X-Request-Id`. A web page that should call the API from a browser has to be named in `CORS_ORIGINS`.
+
 The data lives in `DATABASE_PATH` and `UPLOAD_DIR`. Put a reverse proxy with HTTPS in front, because release builds of the app only accept `https`, and set `TRUST_PROXY=1` so that the rate limits see the address of the client instead of the proxy's. SQLite means one server process on one machine, which suits a single shop.

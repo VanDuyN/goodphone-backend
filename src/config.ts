@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
+const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -10,6 +12,18 @@ const schema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   DATABASE_PATH: z.string().min(1).default('./data/goodphone.db'),
   UPLOAD_DIR: z.string().min(1).default('./uploads'),
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((list) =>
+      list
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .pipe(
+      z.array(z.url({ protocol: /^https?$/ }).refine(isOrigin, 'Expected only scheme and host')),
+    ),
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
   SHIPPING_FEE: z.coerce.number().int().nonnegative().default(30_000),
 });
@@ -24,6 +38,8 @@ export interface Config {
   refreshTokenTtlDays: number;
   databasePath: string;
   uploadDir: string;
+  /** Web pages that may call the API from a browser. */
+  corsOrigins: string[];
   /** How many reverse proxies stand in front, to find the real client address. */
   trustProxy: number;
   shippingFee: number;
@@ -46,6 +62,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
     databasePath: env.DATABASE_PATH === ':memory:' ? ':memory:' : resolve(env.DATABASE_PATH),
     uploadDir: resolve(env.UPLOAD_DIR),
+    corsOrigins: env.CORS_ORIGINS,
     trustProxy: env.TRUST_PROXY,
     shippingFee: env.SHIPPING_FEE,
   };

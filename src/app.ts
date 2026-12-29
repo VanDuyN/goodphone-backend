@@ -6,6 +6,7 @@ import type { Db } from './db/index.js';
 import { ImageStore } from './lib/images.js';
 import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { requestLog, type WriteLine } from './middleware/request-log.js';
 import { addressRoutes } from './modules/addresses/routes.js';
 import { AddressService } from './modules/addresses/service.js';
 import { authRoutes, profileRoutes } from './modules/auth/routes.js';
@@ -28,13 +29,19 @@ import { StatsService } from './modules/stats/service.js';
 export interface AppDeps {
   config: Config;
   db: Db;
+  /** Receives one line per request. Silent when left out. */
+  log?: WriteLine;
 }
 
-export function createApp({ config, db }: AppDeps): Express {
+export function createApp({ config, db, log = () => undefined }: AppDeps): Express {
   const app = express();
   app.set('trust proxy', config.trustProxy);
+  app.use(requestLog(log));
   app.use(helmet());
-  app.use(cors());
+  // The Android app needs no CORS. It is for web pages, and only for the ones named here.
+  if (config.corsOrigins.length > 0) {
+    app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['Retry-After', 'X-Request-Id'] }));
+  }
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', (_req, res) => {
