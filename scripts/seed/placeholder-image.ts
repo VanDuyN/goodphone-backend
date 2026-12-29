@@ -26,7 +26,11 @@ const mix = (from: Color, to: Color, amount: number): Color => [
 ];
 
 /** How much of the pixel a rounded box covers, 0 to 1, with a soft edge. */
-function roundedBox(x: number, y: number, box: { x: number; y: number; w: number; h: number; r: number }) {
+function roundedBox(
+  x: number,
+  y: number,
+  box: { x: number; y: number; w: number; h: number; r: number },
+) {
   const dx = Math.abs(x - box.x) - box.w / 2 + box.r;
   const dy = Math.abs(y - box.y) - box.h / 2 + box.r;
   const outside = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));

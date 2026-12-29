@@ -23,7 +23,11 @@ const place = {
   city: 'TP. Hồ Chí Minh',
 };
 
-async function ensureUser(users: UserRepository, account: SeedAccount, role: Role): Promise<UserRow> {
+async function ensureUser(
+  users: UserRepository,
+  account: SeedAccount,
+  role: Role,
+): Promise<UserRow> {
   const existing = users.findByEmail(account.email);
   if (existing) {
     if (existing.role !== role) throw new Error(`${account.email} exists but is not a ${role}`);

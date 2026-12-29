@@ -12,7 +12,10 @@ const newcomer = {
 };
 
 let ctx: TestContext;
-const post = (path: string, body: object) => request(ctx.app).post(API + path).send(body);
+const post = (path: string, body: object) =>
+  request(ctx.app)
+    .post(API + path)
+    .send(body);
 const getMe = (token: string) =>
   request(ctx.app).get(`${API}/me`).set('Authorization', `Bearer ${token}`);
 
