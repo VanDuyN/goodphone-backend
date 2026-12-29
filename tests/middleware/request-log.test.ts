@@ -21,6 +21,8 @@ describe('request log', () => {
     await vi.waitFor(() => {
       expect(lines).toHaveLength(1);
     });
+    // Reading and writing it again would drop a key that is in the line twice.
+    expect(`${JSON.stringify(JSON.parse(lines[0] ?? ''))}\n`).toBe(lines[0]);
     expect(JSON.parse(lines[0] ?? '')).toEqual({
       level: 'info',
       time: expect.stringMatching(/^\d{4}-.*Z$/),

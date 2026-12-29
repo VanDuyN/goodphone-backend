@@ -3,6 +3,13 @@ import type { Request, RequestHandler, Response } from 'express';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
+const summary = (req: Request, res: Response) => ({
+  method: req.method,
+  path: req.originalUrl.split('?')[0],
+  status: res.statusCode,
+  userId: req.user?.id,
+});
+
 /**
  * Gives every request an id, returned as `X-Request-Id`, and writes one line when it is done.
  * Only what is named here is written. The query string, the headers and the body stay out, because
@@ -18,11 +25,10 @@ export function requestLog(logger: Logger): RequestHandler {
       return id;
     },
     customAttributeKeys: { reqId: 'id', responseTime: 'ms' },
-    customProps: (req, res) => ({
-      method: req.method,
-      path: req.originalUrl.split('?')[0],
-      status: res.statusCode,
-      userId: req.user?.id,
+    customSuccessObject: (req, res, timing: object) => ({ ...summary(req, res), ...timing }),
+    customErrorObject: (req, res, _error, timing: object) => ({
+      ...summary(req, res),
+      ...timing,
     }),
     customLogLevel: (_req, res, error) => {
       if (error || res.statusCode >= 500) return 'error';
