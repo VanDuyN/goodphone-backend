@@ -143,6 +143,10 @@ export class OrderService {
     return {
       ...this.view(row, adminActions(row.status)),
       ...toAdminFields(row),
+      deliveryChange:
+        row.delivery_changed_at && row.delivery_changed_by
+          ? { at: row.delivery_changed_at, by: row.delivery_changed_by }
+          : null,
       history: this.orders.events(id).map((event) => ({
         status: event.status,
         at: event.created_at,
@@ -207,6 +211,8 @@ export class OrderService {
       recipient_search: toSearchText(recipientName),
       phone: input.phone ?? row.phone,
       note: input.note ?? row.note,
+      delivery_changed_at: new Date().toISOString(),
+      delivery_changed_by: actor,
       ...input.shippingAddress,
     });
   }

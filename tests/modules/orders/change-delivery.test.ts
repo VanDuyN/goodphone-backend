@@ -51,6 +51,15 @@ describe('the delivery details of an order', () => {
     expect((await changeAsAdmin({ note: 'Too late' })).status).toBe(409);
   });
 
+  it('tell the shop who corrected them last', async () => {
+    const seen = async () =>
+      (await request(ctx.app).get(`${API}/admin/orders/${id}`).set(admin.auth)).body.deliveryChange;
+    expect(await seen()).toBeNull();
+    await change({ phone: '0987654321' });
+    expect(await seen()).toEqual({ at: expect.any(String), by: 'customer' });
+    expect((await changeAsAdmin({ note: 'By phone' })).body.deliveryChange.by).toBe('admin');
+  });
+
   it('are changed by nobody else and only to something that makes sense', async () => {
     expect((await change({ note: 'Mine now' }, await signIn(ctx))).status).toBe(404);
     for (const body of [{}, { phone: '12' }, { recipientName: ' ' }, { shippingAddress: {} }]) {

@@ -643,6 +643,8 @@ No real payment takes place anywhere in this project.
 
 `by` is `customer`, `guest` or `admin`, and `name` the name of that account, `null` for a guest or a deleted account. Both are `null` when the server completed the order by itself, and on orders older than this feature where it was not recorded.
 
+`deliveryChange` is the last correction of the delivery details, such as `{ "at": "2026-12-30T01:10:00.000Z", "by": "customer" }`, with `by` being `customer` or `admin`, and `null` when there was none. It tells the shop that a label printed before that moment is out of date.
+
 `GET /admin/orders` lists orders of all customers and guests together. Query parameters, all optional and combined with AND:
 
 | Name | Meaning |

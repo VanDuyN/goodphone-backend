@@ -87,5 +87,6 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Sales of any period and what sold best | The home screen only knows today, this month and the last seven days | xong `feat/sales-report` |
 | Guests cancelling their own order | They could find it by code and phone, and then had to call the shop | xong `feat/guest-cancel` |
 | Correcting the address of an order | A wrong digit in the phone number meant cancelling and ordering again | xong `feat/change-delivery` |
+| Trace of a corrected delivery | An address changed after the label was printed left no sign, nor who changed it | xong `feat/delivery-change-trace` |
 | Related phones on the screen of a product | A phone that is not quite right was a dead end. Now others of the brand and price | xong `feat/related-products` |
 | Versions of a phone: storage and colour, each with its price and stock | The app sold one version of each phone. Each version is a product that names its `model`, not a row in a table of variants, so carts, orders and the app of today keep working; choosing one in the app is still to do | xong `feat/phone-versions` |

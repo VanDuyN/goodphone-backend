@@ -399,4 +399,13 @@ export const migrations: Migration[] = [
       CREATE INDEX products_by_model ON products(model) WHERE model IS NOT NULL;
     `,
   },
+  {
+    id: 24,
+    name: 'trace of a corrected delivery',
+    sql: `
+      ALTER TABLE orders ADD COLUMN delivery_changed_at TEXT;
+      ALTER TABLE orders ADD COLUMN delivery_changed_by TEXT
+        CHECK (delivery_changed_by IN ('customer', 'admin'));
+    `,
+  },
 ];

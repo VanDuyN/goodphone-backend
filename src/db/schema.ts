@@ -125,6 +125,9 @@ export const orders = sqliteTable('orders', {
   total: integer()
     .notNull()
     .generatedAlwaysAs(sql`subtotal - discount + shipping_fee`),
+  /** The last correction of recipient, phone, address or note. */
+  delivery_changed_at: text(),
+  delivery_changed_by: text({ enum: ['customer', 'admin'] }),
 });
 
 export const orderItems = sqliteTable(

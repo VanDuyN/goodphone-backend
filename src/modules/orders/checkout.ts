@@ -182,6 +182,8 @@ export class CheckoutService {
       status: 'pending',
       cancelled_by: null,
       cancel_reason: null,
+      delivery_changed_at: null,
+      delivery_changed_by: null,
       recipient_name: input.recipientName,
       recipient_search: toSearchText(input.recipientName),
       phone: input.phone,
