@@ -38,22 +38,18 @@ interface Parts {
   config: Config;
   db: Db;
   logger: Logger;
-  /** Chosen from the settings when left out. */
-  sendMail?: SendMail | undefined;
+  /** Undefined for a server without mail settings, and for commands: those write to nobody. */
+  sendMail: SendMail | undefined;
 }
 
-function chooseMailer(config: Config, logger: Logger): SendMail | undefined {
+/** The way to send mail that the settings ask for. */
+export function createMailer(config: Config, logger: Logger): SendMail | undefined {
   if (config.mail) return createSmtpMailer(config.mail.smtpUrl, config.mail.from);
   return config.env === 'production' ? undefined : createLogMailer(logger);
 }
 
 /** The one place where services and repositories are built and handed to each other. */
-export function createContainer({
-  config,
-  db,
-  logger,
-  sendMail = chooseMailer(config, logger),
-}: Parts) {
+export function createContainer({ config, db, logger, sendMail }: Parts) {
   const transact = createTransact(db);
   const queries = createQueries(db);
   const carts = new CartRepository(queries);

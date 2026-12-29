@@ -39,6 +39,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 ### Fixed
 
+- Loading the sample data no longer leaves mails about the sample orders, which the server sent at its next start
 - A phone that never received the answer to a refresh is no longer signed out when it tries again within 30 seconds
 - A product form that was open while phones were sold no longer puts the old stock back: send `expectedStock`, and a stock that has changed answers 409 `STOCK_CHANGED`
 - A sign-in at the very moment of a password change no longer stays valid after it
