@@ -1,3 +1,96 @@
 # Good Phone backend
 
-REST API for the Good Phone Android shop app. Work in progress: the API contract is being written in `docs/API.md`.
+[![CI](https://github.com/VanDuyN/goodphone-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/VanDuyN/goodphone-backend/actions/workflows/ci.yml)
+
+REST API for [Good Phone](https://github.com/VanDuyN/Good_Phone), an Android phone-shop app written in Java. The app used to read and write Firebase straight from its screens, so prices, stock and the admin role were all decided on the phone. This server takes over those decisions.
+
+Node.js 22 or newer, TypeScript, Express 5 and SQLite. No other service is needed to run it.
+
+## What it does
+
+**Customers**
+
+- Register, sign in, edit the profile, change the password, sign out
+- Browse and search products by name (with or without Vietnamese accents), brand, price and stock
+- Keep a cart, favourites and up to 20 delivery addresses
+- Order from the cart or with "buy now", with an account or as a guest
+- Follow an order, cancel it while it is still pending, confirm that it arrived
+- Rate and review a phone they received
+
+**Admins**
+
+- Add, edit and delete products, with a photo
+- Move orders through their steps or cancel them with a reason; cancelled stock goes back on the shelf
+- Look up customers, with their number of orders and what they spent
+- See orders per status, revenue by day and month, and products that are running out
+- Remove a review
+
+**Not included:** there is no payment gateway (`mock_card` only simulates one), and nothing sends email or push notifications, so a forgotten password cannot be reset yet.
+
+## Run it
+
+```bash
+npm ci
+cp .env.example .env
+npm run seed    # demo products, orders and two accounts
+npm run dev     # http://localhost:4000
+```
+
+Check it with `curl http://localhost:4000/health`.
+
+The two demo accounts, one admin and one customer, are the `SEED_*` values in [`.env.example`](.env.example). They are meant for a local database only, and `npm run seed` refuses to run in production. The product pictures are drawn by the seed script.
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Starts the server and restarts it on changes |
+| `npm run build`, `npm start` | Compiles to `dist/` and runs that |
+| `npm test` | Runs the tests, each file on its own in-memory database |
+| `npm run lint`, `npm run typecheck` | ESLint, Prettier and the TypeScript compiler |
+| `npm run smoke` | Calls the endpoints of a running, seeded server with curl |
+| `npm run create-admin` | Creates the first admin of a real installation |
+
+## Connect the Android app
+
+Debug builds of the app already point at `http://10.0.2.2:4000/`, which is how the Android emulator reaches the computer it runs on. Start the server, then run the app.
+
+A real phone connected by USB can use the same server through adb, without changing any setting of the app:
+
+```bash
+adb reverse tcp:4000 tcp:4000
+./gradlew installDebug -Pgoodphone.apiBaseUrl=http://localhost:4000/
+```
+
+Image URLs in the answers are paths such as `/uploads/abc.png`, so they work with either address.
+
+## How it is built
+
+```
+src/
+  server.ts        starts and stops the process
+  app.ts           puts the modules together
+  config.ts        reads and checks the environment
+  db/              connection and migrations
+  middleware/      sign-in checks, uploads, error answers
+  lib/             small helpers without business rules
+  modules/<name>/  routes → service → repository, one folder per area
+```
+
+- **Routes** check the input with zod and pick the guard. **Services** hold the rules. **Repositories** hold the SQL.
+- The role is read from the database on every request, never from what the app claims.
+- Checkout runs in one transaction: prices come from the database, stock is checked and taken, the cart is emptied. Two buyers cannot both get the last phone.
+- Order lines keep the name and price of the moment of purchase, so later edits do not change old orders.
+- Passwords are hashed with scrypt. Refresh tokens are stored as hashes, change at every use, and reusing an old one signs that device out.
+
+The full contract, with every route, field and error code, is in [`docs/API.md`](docs/API.md).
+
+## Put it on a server
+
+Set `NODE_ENV=production` and a `JWT_SECRET` of at least 32 characters; the server does not start without one. Then:
+
+```bash
+npm ci && npm run build
+ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_PHONE=... npm run create-admin
+npm start
+```
+
+The data lives in `DATABASE_PATH` and `UPLOAD_DIR`. Put a reverse proxy with HTTPS in front, because release builds of the app only accept `https`. SQLite means one server process on one machine, which suits a single shop.
