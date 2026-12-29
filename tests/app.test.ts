@@ -9,6 +9,17 @@ describe('application basics', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
+  it('is ready only while the database answers', async () => {
+    const { app, db } = createTestApp();
+    const ready = await request(app).get('/ready');
+    expect([ready.status, ready.body]).toEqual([200, { status: 'ready' }]);
+
+    db.close();
+    const broken = await request(app).get('/ready');
+    expect([broken.status, broken.body.error.code]).toEqual([503, 'NOT_READY']);
+    expect((await request(app).get('/health')).status).toBe(200);
+  });
+
   it('answers unknown routes with the shared error shape', async () => {
     const res = await request(createTestApp().app).get('/nope');
     expect(res.status).toBe(404);

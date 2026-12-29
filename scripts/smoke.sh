@@ -41,6 +41,7 @@ field() {
 }
 
 call 200 GET "$ROOT/health"
+call 200 GET "$ROOT/ready"
 
 # Catalogue
 call 200 GET "$API/products?q=demo&sort=price_asc&limit=5"

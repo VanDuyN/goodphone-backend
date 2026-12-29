@@ -7,6 +7,7 @@ import type { Container } from './container.js';
 import { pingDatabase, type Db } from './db/index.js';
 import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { ApiError } from './lib/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { addressRoutes } from './modules/addresses/routes.js';
@@ -37,9 +38,19 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   }
   app.use(express.json({ limit: '100kb' }));
 
+  // A host restarts the server when `/health` fails, and only stops sending requests to it when
+  // `/ready` does. A restart does not mend a database, so just the second one looks at it.
   app.get('/health', (_req, res) => {
-    pingDatabase(db);
     res.json({ status: 'ok' });
+  });
+  app.get('/ready', (_req, res) => {
+    try {
+      pingDatabase(db);
+    } catch (error) {
+      res.err = error as Error;
+      throw new ApiError(503, 'NOT_READY', 'The database does not answer');
+    }
+    res.json({ status: 'ready' });
   });
 
   // File names are random and never reused, so clients may cache them for good.

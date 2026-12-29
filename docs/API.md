@@ -3,7 +3,7 @@
 This file is the agreement between the backend and the Android app. When the two disagree, one of them has a bug.
 
 - Base URL in development: `http://localhost:4000`; from the Android emulator: `http://10.0.2.2:4000`
-- All routes below start with `/api/v1`, except `/health` and `/uploads/...`
+- All routes below start with `/api/v1`, except `/health`, `/ready` and `/uploads/...`
 
 ## Conventions
 
@@ -45,6 +45,7 @@ Every error, whatever the route, has this shape:
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
+| 503 | `NOT_READY` |
 
 ### Rate limits
 
@@ -77,7 +78,9 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 
 ## Health
 
-`GET /health` → 200 `{ "status": "ok" }`
+`GET /health` → 200 `{ "status": "ok" }` while the server runs.
+
+`GET /ready` → 200 `{ "status": "ready" }` when the database answers too, 503 `NOT_READY` when it does not. While the server closes it takes no new connections, so both stop answering.
 
 ## Auth and profile
 

@@ -24,6 +24,7 @@ export const ERROR_CODES = {
   413: ['FILE_TOO_LARGE', 'BODY_TOO_LARGE'],
   429: ['TOO_MANY_REQUESTS'],
   500: ['INTERNAL_ERROR'],
+  503: ['NOT_READY'],
 } as const;
 
 type ErrorStatus = keyof typeof ERROR_CODES;

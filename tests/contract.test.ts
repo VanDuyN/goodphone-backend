@@ -63,7 +63,9 @@ describe('docs/API.md', () => {
   it('lists exactly the routes that exist', () => {
     const { stack } = ctx.app.router as unknown as { stack: Layer[] };
     const expected = documented.map(({ method, path }) => `${method} ${path}`);
-    expect(implementedRoutes(stack).sort()).toEqual(['GET /health', ...expected].sort());
+    expect(implementedRoutes(stack).sort()).toEqual(
+      ['GET /health', 'GET /ready', ...expected].sort(),
+    );
   });
 
   it('lists exactly the error codes that exist', () => {
