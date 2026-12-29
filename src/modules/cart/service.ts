@@ -1,21 +1,11 @@
 import type { Db } from '../../db/index.js';
 import { conflict, notFound } from '../../lib/errors.js';
-import { ProductRepository, type ProductRow } from '../products/repository.js';
-import { toProductSummary } from '../products/service.js';
+import { ProductRepository } from '../products/repository.js';
+import { toLine } from './presenter.js';
 import { CartRepository } from './repository.js';
 import type { AddCartItemInput } from './schemas.js';
 
 export const MAX_PER_PRODUCT = 10;
-
-/** One product and how many of it, as shown in the cart and in a quote. */
-export function toLine(product: ProductRow, quantity: number) {
-  return {
-    product: toProductSummary(product),
-    quantity,
-    lineTotal: product.price * quantity,
-    available: product.stock >= quantity,
-  };
-}
 
 export class CartService {
   private readonly cart: CartRepository;

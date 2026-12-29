@@ -5,6 +5,7 @@ import {
   limitPasswordChecks,
   limitRegistrations,
 } from '../../middleware/rate-limit.js';
+import { toUser } from './presenter.js';
 import {
   changePasswordSchema,
   deleteAccountSchema,
@@ -13,7 +14,7 @@ import {
   registerSchema,
   updateProfileSchema,
 } from './schemas.js';
-import { toUser, type AuthService } from './service.js';
+import type { AuthService } from './service.js';
 
 export function authRoutes(auth: AuthService): Router {
   const router = Router();

@@ -1,22 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from '../../db/index.js';
 import { conflict, notFound } from '../../lib/errors.js';
+import { toAddress } from './presenter.js';
 import { AddressRepository, type AddressRow } from './repository.js';
 import type { CreateAddressInput, Place, UpdateAddressInput } from './schemas.js';
 
 const MAX_ADDRESSES = 20;
-
-function toAddress(row: AddressRow) {
-  return {
-    id: row.id,
-    label: row.label,
-    street: row.street,
-    ward: row.ward,
-    district: row.district,
-    city: row.city,
-    isDefault: row.is_default === 1,
-  };
-}
 
 export class AddressService {
   private readonly addresses: AddressRepository;

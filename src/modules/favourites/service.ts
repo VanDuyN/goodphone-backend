@@ -2,7 +2,7 @@ import type { Db } from '../../db/index.js';
 import { notFound } from '../../lib/errors.js';
 import { toPage, type PageRequest } from '../../lib/pagination.js';
 import { ProductRepository } from '../products/repository.js';
-import { toProductSummary } from '../products/service.js';
+import { toProductSummary } from '../products/presenter.js';
 import { FavouriteRepository } from './repository.js';
 
 export class FavouriteService {

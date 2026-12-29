@@ -3,25 +3,9 @@ import type { Db } from '../../db/index.js';
 import { ApiError, notFound } from '../../lib/errors.js';
 import { toPage, type PageRequest } from '../../lib/pagination.js';
 import { ProductRepository } from '../products/repository.js';
-import { ReviewRepository, type ReviewWithAuthor } from './repository.js';
+import { toReview } from './presenter.js';
+import { ReviewRepository } from './repository.js';
 import type { ReviewInput } from './schemas.js';
-
-/** Reviews are public, so the family name is cut to its first letter: "An N." */
-function toAuthorName({ first_name, last_name }: ReviewWithAuthor) {
-  const [initial = ''] = last_name;
-  return `${first_name} ${initial.toUpperCase()}.`;
-}
-
-function toReview(row: ReviewWithAuthor) {
-  return {
-    id: row.id,
-    rating: row.rating,
-    comment: row.comment,
-    authorName: toAuthorName(row),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
 
 export class ReviewService {
   private readonly reviews: ReviewRepository;

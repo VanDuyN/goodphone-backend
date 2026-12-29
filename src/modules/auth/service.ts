@@ -6,6 +6,7 @@ import { ApiError, conflict, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { OrderRepository } from '../orders/repository.js';
 import { ReviewRepository } from '../reviews/repository.js';
+import { toUser } from './presenter.js';
 import { UserRepository, type UserRow } from './repository.js';
 import type {
   ChangePasswordInput,
@@ -18,18 +19,6 @@ const ISSUER = 'goodphone-backend';
 const ALGORITHM = 'HS256';
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
-
-export function toUser(row: UserRow) {
-  return {
-    id: row.id,
-    email: row.email,
-    firstName: row.first_name,
-    lastName: row.last_name,
-    phone: row.phone,
-    role: row.role,
-    createdAt: row.created_at,
-  };
-}
 
 export class AuthService {
   private readonly users: UserRepository;

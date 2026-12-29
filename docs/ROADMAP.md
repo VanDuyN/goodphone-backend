@@ -10,7 +10,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | One composition root; services receive what they need                 | Every service builds its own repositories, so nothing can be replaced or seen in one place | chưa làm |
 | Transactions owned by services                                        | Five are hidden in repositories, where a rule cannot join them                | chưa làm |
 | Modules used through their `index.ts` only, without circles           | `auth` and `orders` know each other's tables                                  | chưa làm |
-| Presenters in their own file                                          | JSON shaping is mixed with rules, the order service has 456 lines             | chưa làm |
+| Presenters in their own file                                          | JSON shaping is mixed with rules, the order service has 456 lines             | xong `refactor/presenters` |
 | No SQL outside repositories, environment read in `config.ts` only     | Two stray queries, three places reading `process.env`                         | chưa làm |
 | Import rules checked by ESLint                                        | Rules that nobody checks do not last                                          | chưa làm |
 | Stricter TypeScript options                                           | Missing optional values and forgotten returns are found by the compiler       | chưa làm |

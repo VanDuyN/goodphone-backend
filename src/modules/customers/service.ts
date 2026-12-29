@@ -1,21 +1,9 @@
 import type { Db } from '../../db/index.js';
 import { notFound } from '../../lib/errors.js';
 import { toPage } from '../../lib/pagination.js';
-import { CustomerRepository, type CustomerRow } from './repository.js';
+import { toCustomer } from './presenter.js';
+import { CustomerRepository } from './repository.js';
 import type { ListCustomersQuery } from './schemas.js';
-
-function toCustomer(row: CustomerRow) {
-  return {
-    id: row.id,
-    email: row.email,
-    firstName: row.first_name,
-    lastName: row.last_name,
-    phone: row.phone,
-    createdAt: row.created_at,
-    orderCount: row.order_count,
-    totalSpent: row.total_spent,
-  };
-}
 
 export class CustomerService {
   private readonly customers: CustomerRepository;
