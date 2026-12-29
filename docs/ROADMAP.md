@@ -35,7 +35,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Missing                                                   | Why it matters                                                       | Status   |
 | --------------------------------------------------------- | -------------------------------------------------------------------- | -------- |
 | Tests laid out like `src`, with factories for data        | A reader finds the test of a file; no copied set-up                  | xong `test/layout` |
-| Failure paths: broken JSON, large body, huge page, two admins at once | These are the requests a real network sends               | chưa làm |
+| Failure paths: broken JSON, large body, huge page, two admins at once | These are the requests a real network sends               | xong `test/failure-paths` |
 
 ## Hiệu năng
 
