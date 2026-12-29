@@ -56,9 +56,10 @@ export class ReviewRepository {
   }
 
   /** The reviews of every product that the shop still has. */
-  listAll({ rating, answered, ...page }: ListAllReviewsQuery) {
+  listAll({ product, rating, answered, ...page }: ListAllReviewsQuery) {
     const filter = and(
       isNull(products.deleted_at),
+      product ? eq(reviews.product_id, product) : undefined,
       rating ? eq(reviews.rating, rating) : undefined,
       answered === undefined ? undefined : answeredFilter(answered),
     );
