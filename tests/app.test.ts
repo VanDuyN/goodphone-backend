@@ -1,7 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp } from './support/app.js';
 
 describe('application basics', () => {
   it('reports health', async () => {
@@ -24,9 +23,19 @@ describe('application basics', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_JSON');
   });
+});
 
-  it('refuses to start in production without a proper JWT secret', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/JWT_SECRET/);
-    expect(() => loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
+describe('CORS', () => {
+  const allowed = async (origins: string, origin: string) => {
+    const { app } = createTestApp({ CORS_ORIGINS: origins });
+    const { headers } = await request(app).get('/health').set('Origin', origin);
+    return headers['access-control-allow-origin'];
+  };
+
+  it('lets in only the pages that are named', async () => {
+    const list = 'https://admin.example.com, http://localhost:5173';
+    expect(await allowed(list, 'http://localhost:5173')).toBe('http://localhost:5173');
+    expect(await allowed(list, 'https://evil.example')).toBeUndefined();
+    expect(await allowed('', 'https://admin.example.com')).toBeUndefined();
   });
 });

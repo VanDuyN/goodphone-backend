@@ -1,7 +1,8 @@
 import request from 'supertest';
 import { expect, it } from 'vitest';
-import { seed } from '../scripts/seed/seed.js';
-import { API, createTestApp, PASSWORD } from './helpers.js';
+import { seed } from '../../scripts/seed/seed.js';
+import { API, createTestApp } from '../support/app.js';
+import { PASSWORD } from '../support/factories.js';
 
 it('fills an empty shop once', async () => {
   const { app, services } = createTestApp();
