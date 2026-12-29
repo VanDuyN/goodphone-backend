@@ -60,6 +60,10 @@ These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The 
 
 Limits without a "per" count per network address. Failures are answers with status 400 or higher; a success does not count.
 
+### Request id
+
+Every answer has an `X-Request-Id` header. The server writes the same id in its log, so quote it when reporting a problem.
+
 ### Pagination
 
 List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20) and answer:

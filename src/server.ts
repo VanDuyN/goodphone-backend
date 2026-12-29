@@ -7,7 +7,7 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 
 const config = loadConfig();
 const db = openDatabase(config.databasePath);
-const server = createApp({ config, db }).listen(config.port, (error) => {
+const server = createApp({ config, db, log: console.log }).listen(config.port, (error) => {
   if (error) throw error;
   console.log(`Good Phone API listening on http://localhost:${config.port}`);
   if (config.jwtSecretIsEphemeral) {
@@ -15,7 +15,11 @@ const server = createApp({ config, db }).listen(config.port, (error) => {
   }
 });
 
+/** Lets running requests finish, but not for longer than most hosts wait before they kill. */
 function shutdown() {
+  setTimeout(() => {
+    server.closeAllConnections();
+  }, 8000).unref();
   server.close(() => {
     db.close();
     process.exit(0);
