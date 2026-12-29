@@ -11,7 +11,7 @@ import {
   signIn,
   type TestContext,
   type TestSession,
-} from './helpers.js';
+} from '../../support/app.js';
 
 // The smallest PNG there is: one pixel.
 const PNG = Buffer.from(

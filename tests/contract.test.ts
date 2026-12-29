@@ -3,7 +3,7 @@ import { Router } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ERROR_CODES } from '../src/lib/errors.js';
-import { API, createTestApp, signIn, type TestContext, type TestSession } from './helpers.js';
+import { API, createTestApp, signIn, type TestContext, type TestSession } from './support/app.js';
 
 const contract = readFileSync(new URL('../docs/API.md', import.meta.url), 'utf8');
 

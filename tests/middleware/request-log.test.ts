@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
-import { API, createTestApp, signIn } from './helpers.js';
+import { createApp } from '../../src/app.js';
+import { loadConfig } from '../../src/config.js';
+import { API, createTestApp, signIn } from '../support/app.js';
 
 describe('request log', () => {
   it('writes one line per request, without the query string', async () => {

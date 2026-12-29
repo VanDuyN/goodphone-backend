@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
-import { createTestApp } from './helpers.js';
+import { createTestApp } from './support/app.js';
 
 describe('application basics', () => {
   it('reports health', async () => {

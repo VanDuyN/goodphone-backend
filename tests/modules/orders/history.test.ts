@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/index.js';
+import { migrate } from '../../../src/db/index.js';
 import {
   addProduct,
   API,
@@ -9,7 +9,7 @@ import {
   signIn,
   type TestContext,
   type TestSession,
-} from './helpers.js';
+} from '../../support/app.js';
 
 let ctx: TestContext;
 let admin: TestSession;

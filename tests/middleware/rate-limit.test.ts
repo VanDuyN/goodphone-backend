@@ -8,7 +8,7 @@ import {
   placeOrder,
   signIn,
   type TestContext,
-} from './helpers.js';
+} from '../support/app.js';
 
 let ctx: TestContext;
 

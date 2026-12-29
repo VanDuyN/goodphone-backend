@@ -1,6 +1,12 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { API, createTestApp, signIn, type TestContext, type TestSession } from './helpers.js';
+import {
+  API,
+  createTestApp,
+  signIn,
+  type TestContext,
+  type TestSession,
+} from '../../support/app.js';
 
 const place = { street: '12 Example Street', ward: 'Ward 1', district: 'District 1' };
 

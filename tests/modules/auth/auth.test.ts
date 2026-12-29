@@ -1,8 +1,8 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { UserRepository } from '../src/modules/auth/repository.js';
-import { API, createTestApp, PASSWORD, signIn, type TestContext } from './helpers.js';
+import { UserRepository } from '../../../src/modules/auth/repository.js';
+import { API, createTestApp, PASSWORD, signIn, type TestContext } from '../../support/app.js';
 
 const newcomer = {
   email: 'An.Nguyen@Example.com',

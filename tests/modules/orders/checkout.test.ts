@@ -8,7 +8,7 @@ import {
   signIn,
   type TestContext,
   type TestSession,
-} from './helpers.js';
+} from '../../support/app.js';
 
 const SHIPPING = 30_000;
 

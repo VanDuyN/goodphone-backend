@@ -8,7 +8,7 @@ import {
   signIn,
   type TestContext,
   type TestSession,
-} from './helpers.js';
+} from '../../support/app.js';
 
 const reason = 'The customer asked us to stop';
 

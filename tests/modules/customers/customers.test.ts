@@ -8,7 +8,7 @@ import {
   signIn,
   type TestContext,
   type TestSession,
-} from './helpers.js';
+} from '../../support/app.js';
 
 let ctx: TestContext;
 let admin: TestSession;

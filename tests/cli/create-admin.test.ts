@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createAdmin } from '../src/cli/create-admin.js';
-import { API, createTestApp, PASSWORD, signIn } from './helpers.js';
+import { createAdmin } from '../../src/cli/create-admin.js';
+import { API, createTestApp, PASSWORD, signIn } from '../support/app.js';
 
 const env = {
   ADMIN_EMAIL: 'Owner@Example.com',

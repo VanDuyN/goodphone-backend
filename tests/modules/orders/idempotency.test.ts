@@ -6,7 +6,7 @@ import {
   signIn,
   type TestContext,
   type TestSession,
-} from './helpers.js';
+} from '../../support/app.js';
 
 const KEY = '3f0c4f0e-5a0e-4d53-9f1b-0c5f7a3f1b11';
 

@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
-import { loadConfig, type Config } from '../src/config.js';
-import { createContainer, type Container } from '../src/container.js';
-import { openDatabase, type Db } from '../src/db/index.js';
-import { hashPassword } from '../src/lib/password.js';
-import { UserRepository, type Role } from '../src/modules/auth/repository.js';
+import { createApp } from '../../src/app.js';
+import { loadConfig, type Config } from '../../src/config.js';
+import { createContainer, type Container } from '../../src/container.js';
+import { openDatabase, type Db } from '../../src/db/index.js';
+import { hashPassword } from '../../src/lib/password.js';
+import { UserRepository, type Role } from '../../src/modules/auth/repository.js';
 
 export const API = '/api/v1';
 export const PASSWORD = 'test-password';
