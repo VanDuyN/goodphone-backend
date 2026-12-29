@@ -73,6 +73,8 @@ describe('a query', () => {
       `q=${encodeURIComponent('\'";--%_\\')}`,
       `q=${'x'.repeat(5000)}`,
       'from=2026-02-30&to=yesterday',
+      'from=0000-01-01&to=0000-01-01',
+      'from=9999-12-31&to=9999-12-31',
       'page[$gt]=1',
     ];
     for (const query of queries) {

@@ -634,7 +634,7 @@ No real payment takes place anywhere in this project.
 | `status`, `group` | As in `GET /orders` |
 | `q` | Part of the order code, recipient name or phone; the name with or without accents |
 | `customer` | `registered` for customers with an account, `guest` for those without, or the id of one customer |
-| `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, compared with `createdAt` |
+| `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, from 2000 to 2100, compared with `createdAt` |
 | `sort` | `newest` (default), `oldest`, `highest_total` |
 | `page`, `limit` | See Pagination |
 
@@ -678,7 +678,7 @@ No real payment takes place anywhere in this project.
 - `kind` and `value`: `percent` with 1 to 100, or `amount` with dong
 - `maxAmount`, optional and only for `percent`: the most the code takes off
 - `minSubtotal`, default 0: what the goods have to cost at least
-- `startsOn`, `endsOn`, optional: days in Vietnam, `YYYY-MM-DD`, both included
+- `startsOn`, `endsOn`, optional: days in Vietnam, `YYYY-MM-DD`, both included, from 2000 to 2100
 - `maxUses`, optional: how many orders may use it, all customers together. There is no limit per customer, because a guest cannot be told apart from another
 - `isActive`, default `true`
 
@@ -720,6 +720,7 @@ Blocking signs the customer out everywhere: the next request with an old token g
 | Method and path | Access | Success |
 |---|---|---|
 | `GET /admin/stats` | admin | 200 Stats |
+| `GET /admin/stats/sales` | admin | 200 SalesReport |
 
 **Stats**
 
@@ -739,3 +740,20 @@ Blocking signs the customer out everywhere: the next request with an old token g
 Revenue is the `total` of `completed` orders, shipping fee included, counted on the day the order was completed. Days and months are those of Vietnam (UTC+7). `salesByDay` always has seven entries, oldest first, today last; days without sales are 0.
 
 `lowStock` holds up to 10 ProductSummary with 5 or fewer in stock, the fewest first, and `lowStockTotal` how many there are in all. The full list is `GET /products?maxStock=5&sort=stock_asc`.
+
+**SalesReport**, for the query `?from=2026-12-01&to=2026-12-31`. Both days are required and included, from 2000 to 2100, and a report spans at most 366 days.
+
+```json
+{
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "orders": 12,
+  "revenue": 96480000,
+  "days": [{ "day": "2026-12-01", "orders": 2, "revenue": 15040000 }],
+  "topProducts": [
+    { "productId": "c1d2...", "name": "Lumo A1", "quantity": 7, "amount": 55930000 }
+  ]
+}
+```
+
+`orders`, `revenue` and `days` count as in Stats, with one entry in `days` for every day asked for. `topProducts` holds up to 10 products of those orders, most pieces first, under their name of today, deleted ones included. `amount` is quantity × price paid, before discount codes and without shipping, so the amounts do not add up to `revenue`.

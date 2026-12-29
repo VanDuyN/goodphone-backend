@@ -1,6 +1,6 @@
-import { and, count, eq, gte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
-import { orders } from '../../db/schema.js';
+import { orderItems, orders, products } from '../../db/schema.js';
 import type { OrderStatus } from '../orders/index.js';
 
 export interface DaySales {
@@ -8,6 +8,20 @@ export interface DaySales {
   orders: number;
   revenue: number;
 }
+
+export interface ProductSales {
+  productId: string;
+  name: string;
+  quantity: number;
+  amount: number;
+}
+
+const completedBetween = (since: string, before?: string) =>
+  and(
+    eq(orders.status, 'completed'),
+    gte(orders.completed_at, since),
+    before ? lt(orders.completed_at, before) : undefined,
+  );
 
 export class StatsRepository {
   constructor(private readonly db: Queries) {}
@@ -20,15 +34,31 @@ export class StatsRepository {
       .all();
   }
 
-  /** Completed orders from a moment on, per calendar day in Vietnam. Days without any are left out. */
-  salesByDay(since: string): DaySales[] {
+  /** Completed orders in a span of time, per calendar day in Vietnam. Days without any are left out. */
+  salesByDay(since: string, before?: string): DaySales[] {
     const day = sql<string>`date(${orders.completed_at}, '+7 hours')`;
     return this.db
       .select({ day, orders: count(), revenue: sql<number>`SUM(${orders.total})` })
       .from(orders)
-      .where(and(eq(orders.status, 'completed'), gte(orders.completed_at, since)))
+      .where(completedBetween(since, before))
       .groupBy(day)
       .orderBy(day)
+      .all();
+  }
+
+  /** What sold most, by its name of today. */
+  topProducts(since: string, before: string, limit: number): ProductSales[] {
+    const quantity = sql<number>`SUM(${orderItems.quantity})`;
+    const amount = sql<number>`SUM(${orderItems.quantity} * ${orderItems.unit_price})`;
+    return this.db
+      .select({ productId: products.id, name: products.name, quantity, amount })
+      .from(orders)
+      .innerJoin(orderItems, eq(orderItems.order_id, orders.id))
+      .innerJoin(products, eq(products.id, orderItems.product_id))
+      .where(completedBetween(since, before))
+      .groupBy(products.id)
+      .orderBy(desc(quantity), desc(amount), products.id)
+      .limit(limit)
       .all();
   }
 }
