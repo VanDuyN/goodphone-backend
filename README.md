@@ -46,6 +46,7 @@ The two demo accounts, one admin and one customer, are the `SEED_*` values in [`
 | `npm run dev` | Starts the server and restarts it on changes |
 | `npm run build`, `npm start` | Compiles to `dist/` and runs that |
 | `npm test` | Runs the tests, each file on its own in-memory database |
+| `npm run test:coverage` | The same, and fails when too little of `src` is reached; the details go to `coverage/` |
 | `npm run lint`, `npm run typecheck` | ESLint, Prettier and the TypeScript compiler |
 | `npm run smoke` | Calls the endpoints of a running, seeded server with curl |
 | `npm run bench` | Times the read routes in memory with 5,000 products and 100,000 orders |
