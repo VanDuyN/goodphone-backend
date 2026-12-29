@@ -5,7 +5,8 @@ import type { ImageStore } from '../../lib/images.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
 import { toProduct, toProductSummary } from './presenter.js';
-import { MAIN_BRANDS, type ProductRepository, type ProductRow } from './repository.js';
+import { MAIN_BRANDS } from './brands.js';
+import type { ProductRepository, ProductRow } from './repository.js';
 import {
   SPEC_FIELDS,
   type CreateProductInput,

@@ -12,8 +12,8 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Modules used through their `index.ts` only, without circles           | `auth` and `orders` know each other's tables                                  | xong `refactor/composition-root` |
 | Presenters in their own file                                          | JSON shaping is mixed with rules, the order service has 456 lines             | xong `refactor/presenters` |
 | No SQL outside repositories, environment read in `config.ts` only     | Two stray queries, three places reading `process.env`                         | xong `refactor/composition-root` |
-| Import rules checked by ESLint                                        | Rules that nobody checks do not last                                          | chưa làm |
-| Stricter TypeScript options                                           | Missing optional values and forgotten returns are found by the compiler       | chưa làm |
+| Import rules checked by ESLint                                        | Rules that nobody checks do not last                                          | xong `chore/architecture-rules` |
+| Stricter TypeScript options                                           | Missing optional values and forgotten returns are found by the compiler       | xong `chore/architecture-rules` |
 
 ## Thư viện nền
 

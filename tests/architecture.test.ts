@@ -1,0 +1,69 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+/*
+ * The rules of docs/ARCHITECTURE.md that need more than one file at a time. ESLint checks the rest.
+ */
+const root = new URL('../src/modules/', import.meta.url);
+const modules = readdirSync(root);
+const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
+
+const importsOf = (module: string) =>
+  readdirSync(new URL(module, root)).flatMap((file) =>
+    [...read(`${module}/${file}`).matchAll(/from '\.\.\/([a-z-]+)\/index\.js'/g)].map(
+      ([, name]) => name ?? '',
+    ),
+  );
+
+/** The module that writes each table. */
+const owners: Record<string, string> = {
+  addresses: 'addresses',
+  cart_items: 'cart',
+  favourites: 'favourites',
+  order_events: 'orders',
+  order_items: 'orders',
+  orders: 'orders',
+  products: 'products',
+  refresh_tokens: 'auth',
+  reviews: 'reviews',
+  users: 'auth',
+};
+
+describe('modules', () => {
+  it('all have routes and a service', () => {
+    const incomplete = modules.filter(
+      (name) =>
+        !['routes.ts', 'service.ts'].every((file) => existsSync(new URL(`${name}/${file}`, root))),
+    );
+    expect(incomplete).toEqual([]);
+  });
+
+  it('do not depend on each other in a circle', () => {
+    const visit = (name: string, path: string[]): string[] => {
+      if (path.includes(name)) return [[...path, name].join(' → ')];
+      return importsOf(name).flatMap((next) => visit(next, [...path, name]));
+    };
+    expect(modules.flatMap((name) => visit(name, []))).toEqual([]);
+  });
+
+  it('keep their repository to themselves', () => {
+    const leaking = modules.filter(
+      (name) =>
+        existsSync(new URL(`${name}/index.ts`, root)) &&
+        /Repository\b/.test(read(`${name}/index.ts`)),
+    );
+    expect(leaking).toEqual([]);
+  });
+
+  it('write only to their own tables', () => {
+    const foreign = modules
+      .filter((name) => existsSync(new URL(`${name}/repository.ts`, root)))
+      .flatMap((name) =>
+        [...read(`${name}/repository.ts`).matchAll(/(?:INSERT INTO|DELETE FROM|UPDATE) ([a-z_]+)/g)]
+          .map(([, table]) => table ?? '')
+          .filter((table) => owners[table] !== name)
+          .map((table) => `${name} writes ${table}`),
+      );
+    expect(foreign).toEqual([]);
+  });
+});

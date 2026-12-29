@@ -83,6 +83,9 @@ A file that would be empty is left out. `lib` imports only packages and `lib`. N
 service, never the repository. A repository writes only to the tables of its own module; it may join
 other tables to read. Modules must not depend on each other in a circle.
 
+ESLint checks the imports, file by file (`eslint.config.js`). Circles, table owners and the shape of a
+module need several files at once and are checked by `tests/architecture.test.ts`.
+
 ## Where things live
 
 | Concern          | Place                                                                                                                             |

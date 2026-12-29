@@ -1,6 +1,7 @@
 import type { Db } from '../../db/index.js';
 import { offsetOf } from '../../lib/pagination.js';
 import { containsPattern, toSearchText } from '../../lib/search.js';
+import { MAIN_BRANDS } from './brands.js';
 import type { ListProductsQuery } from './schemas.js';
 
 export interface ProductRow {
@@ -19,9 +20,6 @@ export interface ProductRow {
   updated_at: string;
   deleted_at: string | null;
 }
-
-/** Brands with a section of their own on the home screen; `other` is everything else. */
-export const MAIN_BRANDS = ['iPhone', 'Samsung', 'Xiaomi', 'OPPO'] as const;
 
 // `id` closes every order so that pages never overlap when values are equal.
 const ORDER_BY: Record<ListProductsQuery['sort'], string> = {
