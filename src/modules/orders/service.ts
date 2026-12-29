@@ -36,6 +36,8 @@ const MAX_PER_PRODUCT_GUEST = 5;
 // The server answers nobody else while it writes the file, so the file has to stay small.
 const MAX_EXPORTED = 5000;
 
+const DAY_MS = 86_400_000;
+
 // No 0/O, 1/I/L or U, so a code can be read out over the phone.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -233,6 +235,19 @@ export class OrderService {
     return this.getForAdmin(id);
   }
 
+  /**
+   * Completes what was delivered at least `days` days ago, for customers who never confirm.
+   * Returns how many orders that were.
+   */
+  completeDelivered(days: number, now = new Date()): number {
+    const latest = new Date(now.getTime() - days * DAY_MS).toISOString();
+    return this.transact(() => {
+      const rows = this.orders.deliveredUntil(latest);
+      for (const row of rows) this.moveTo(row, 'completed', undefined, null);
+      return rows.length;
+    });
+  }
+
   cancelAsAdmin(admin: UserRow, id: string, reason: string) {
     this.transact(() => {
       this.cancel(this.require(id), admin, 'admin', reason);
@@ -249,7 +264,12 @@ export class OrderService {
   }
 
   /** Records a step forward, together with what it means for sales and payment. */
-  private moveTo(row: OrderRow, status: OrderStatus, by: UserRow, actor: Actor) {
+  private moveTo(
+    row: OrderRow,
+    status: OrderStatus,
+    by: UserRow | undefined,
+    actor: OrderEventRow['actor'],
+  ) {
     const now = new Date().toISOString();
     const updated: OrderRow = { ...row, status };
     if (status === 'confirmed') updated.confirmed_at = now;

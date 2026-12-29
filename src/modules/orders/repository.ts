@@ -9,6 +9,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   notInArray,
   or,
   sql,
@@ -131,6 +132,14 @@ export class OrderRepository {
       .from(orderItems)
       .where(eq(orderItems.order_id, orderId))
       .orderBy(orderItems.position)
+      .all();
+  }
+
+  deliveredUntil(latest: string): OrderRow[] {
+    return this.db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.status, 'delivered'), lte(orders.delivered_at, latest)))
       .all();
   }
 

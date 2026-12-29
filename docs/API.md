@@ -543,7 +543,7 @@ A customer with an account gets a mail (in Vietnamese) when the order is receive
 
 `POST /orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters after trimming. Allowed for the customer while the order is `pending`, `confirmed` or `shipping`.
 
-`POST /orders/:id/confirm-received` has no body. Allowed when the order is `delivered`; it becomes `completed`.
+`POST /orders/:id/confirm-received` has no body. Allowed when the order is `delivered`; it becomes `completed`. A customer who never confirms leaves nothing open: the server completes an order seven days after the delivery (setting `COMPLETE_ORDERS_AFTER_DAYS`, 0 turns it off).
 
 `POST /orders/lookup` takes `{ "code", "phone" }` and is how a guest finds an order again. Both must match, otherwise 404. `0912345678`, `84912345678` and `+84912345678` count as the same number.
 
@@ -586,7 +586,7 @@ No real payment takes place anywhere in this project.
 ]
 ```
 
-`by` is `customer`, `guest` or `admin`, and `name` the name of that account, `null` for a guest or a deleted account. On orders older than this feature, `by` or `name` is `null` where it was not recorded.
+`by` is `customer`, `guest` or `admin`, and `name` the name of that account, `null` for a guest or a deleted account. Both are `null` when the server completed the order by itself, and on orders older than this feature where it was not recorded.
 
 `GET /admin/orders` lists orders of all customers and guests together. Query parameters, all optional and combined with AND:
 

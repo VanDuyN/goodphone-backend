@@ -39,6 +39,7 @@ const schema = z
     MAIL_FROM: z.string().trim().default(''),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     SHIPPING_FEE: z.coerce.number().int().nonnegative().default(30_000),
+    COMPLETE_ORDERS_AFTER_DAYS: z.coerce.number().int().min(0).max(365).default(7),
   })
   .refine((env) => env.SMTP_URL === '' || env.MAIL_FROM.includes('@'), {
     path: ['MAIL_FROM'],
@@ -59,6 +60,8 @@ export interface Config {
   /** How many reverse proxies stand in front, to find the real client address. */
   trustProxy: number;
   shippingFee: number;
+  /** 0 leaves it to people. */
+  completeOrdersAfterDays: number;
   /** Undefined when this server cannot send mail. */
   mail: { smtpUrl: string; from: string } | undefined;
 }
@@ -89,6 +92,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): Config {
     corsOrigins: env.CORS_ORIGINS,
     trustProxy: env.TRUST_PROXY,
     shippingFee: env.SHIPPING_FEE,
+    completeOrdersAfterDays: env.COMPLETE_ORDERS_AFTER_DAYS,
     mail: env.SMTP_URL ? { smtpUrl: env.SMTP_URL, from: env.MAIL_FROM } : undefined,
   };
 }

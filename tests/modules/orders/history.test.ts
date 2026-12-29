@@ -83,3 +83,25 @@ describe('order history', () => {
     ]);
   });
 });
+
+describe('an order that was delivered long ago', () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+
+  it('is completed without the customer, and only once', async () => {
+    const id = await order(customer);
+    for (const from of ['pending', 'confirmed', 'shipping'])
+      await post(`/admin/orders/${id}/advance`, admin, { from });
+    const onItsWay = await order(customer);
+
+    expect(ctx.services.orders.completeDelivered(7, inDays(6.9))).toBe(0);
+    expect(ctx.services.orders.completeDelivered(7, inDays(7.1))).toBe(1);
+    expect(ctx.services.orders.completeDelivered(7, inDays(7.1))).toBe(0);
+
+    expect((await steps(id)).at(-1)).toEqual(['completed', null, null]);
+    expect(await steps(onItsWay)).toHaveLength(1);
+    const { body } = await request(ctx.app).get(`${API}/orders/${id}`).set(customer.auth);
+    expect(body).toMatchObject({ status: 'completed', payment: { status: 'paid' } });
+    const product = await request(ctx.app).get(`${API}/products/${productId}`);
+    expect(product.body.sold).toBe(1);
+  });
+});

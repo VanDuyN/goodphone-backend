@@ -74,5 +74,6 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Orders as a spreadsheet file | The owner has to copy figures by hand for the books | xong `feat/order-export` |
 | Discount codes | A shop sells with them. The checkout screen of the app has no field for a code yet | xong `feat/discount-codes` |
 | Who changed a product | With several people at the counter, a wrong price has to be traced to somebody | xong `feat/product-history` |
+| Orders whose customer never confirms the delivery | They stayed open for ever, were missing in the revenue and kept the account from being deleted | xong `feat/complete-delivered` |
 | Related phones on the screen of a product | A phone that is not quite right was a dead end. Now others of the brand and price | xong `feat/related-products` |
 | Variants of a phone: storage and colour, each with its price and stock | The app and the catalogue have one price and one stock per phone, so this changes every screen that sells. Plan: a table `variants` that carts and orders point to, one default variant for each phone of today, and then the app | chưa làm |
