@@ -49,6 +49,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 ### Fixed
 
+- A setting left empty, such as `SHIPPING_FEE=`, gets its default. A number used to become 0, so delivery was free
 - Loading the sample data no longer leaves mails about the sample orders, which the server sent at its next start
 - A phone that never received the answer to a refresh is no longer signed out when it tries again within 30 seconds
 - A product form that was open while phones were sold no longer puts the old stock back: send `expectedStock`, and a stock that has changed answers 409 `STOCK_CHANGED`

@@ -79,7 +79,9 @@ export function readEnvironment(): NodeJS.ProcessEnv {
 
 /** Throws an error that names every wrong setting, but not its value. */
 export function loadConfig(source: NodeJS.ProcessEnv): Config {
-  const { data: env, error } = schema.safeParse(source);
+  // `SHIPPING_FEE=` in a file means "not set". Read as a number it would be 0: free delivery.
+  const filledIn = Object.entries(source).filter(([, value]) => value?.trim());
+  const { data: env, error } = schema.safeParse(Object.fromEntries(filledIn));
   if (error) {
     const problems = error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`);
     throw new Error(`The settings are not usable:\n${problems.join('\n')}`);
