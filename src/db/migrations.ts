@@ -174,4 +174,11 @@ export const migrations: Migration[] = [
       ) STRICT, WITHOUT ROWID;
     `,
   },
+  {
+    id: 8,
+    name: 'completed_orders_index',
+    sql: `
+      CREATE INDEX orders_completed ON orders(completed_at) WHERE status = 'completed';
+    `,
+  },
 ];

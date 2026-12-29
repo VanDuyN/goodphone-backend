@@ -22,6 +22,8 @@ import { adminProductRoutes, productRoutes } from './modules/products/routes.js'
 import { ProductService } from './modules/products/service.js';
 import { adminReviewRoutes, reviewRoutes } from './modules/reviews/routes.js';
 import { ReviewService } from './modules/reviews/service.js';
+import { adminStatsRoutes } from './modules/stats/routes.js';
+import { StatsService } from './modules/stats/service.js';
 
 export interface AppDeps {
   config: Config;
@@ -71,6 +73,7 @@ export function createApp({ config, db }: AppDeps): Express {
   v1.use('/admin/products', adminProductRoutes(products, guards));
   v1.use('/admin/orders', adminOrderRoutes(orders, guards));
   v1.use('/admin/customers', adminCustomerRoutes(new CustomerService(db), guards));
+  v1.use('/admin/stats', adminStatsRoutes(new StatsService(db), guards));
   v1.use('/admin/reviews', adminReviewRoutes(reviews, guards));
   app.use('/api/v1', v1);
 

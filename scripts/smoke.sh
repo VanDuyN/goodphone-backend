@@ -114,6 +114,8 @@ json 200 PATCH "$API/admin/products/$NEW_PRODUCT" '{"price":1100000}'
 call 200 PUT "$API/admin/products/$NEW_PRODUCT/image" -F "image=@$WORK/phone.png;type=image/png"
 call 204 DELETE "$API/admin/products/$NEW_PRODUCT"
 call 200 GET "$API/admin/orders?q=smoke&customer=registered&sort=oldest"
+call 200 GET "$API/admin/stats"
+call 200 GET "$API/products?maxStock=5&sort=stock_asc"
 call 200 GET "$API/admin/customers?q=$EMAIL"
 call 200 GET "$API/admin/customers/$(field items.0.id)"
 call 200 GET "$API/admin/orders/$ORDER"
