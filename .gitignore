@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+
+# local configuration and data: never commit these
+.env
+.env.*
+!.env.example
+data/
+uploads/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+*.log
+.DS_Store
