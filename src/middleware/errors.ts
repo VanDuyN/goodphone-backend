@@ -26,13 +26,14 @@ function toApiError(err: unknown): ApiError | undefined {
   }
 
   // Errors raised by Express's own body parser carry a type and a status.
-  if (err instanceof Error && 'type' in err && 'status' in err) {
+  if (err instanceof Error && 'type' in err && 'status' in err && Number(err.status) < 500) {
     if (err.type === 'entity.parse.failed') {
       return new ApiError(400, 'INVALID_JSON', 'The request body is not valid JSON');
     }
     if (err.type === 'entity.too.large') {
       return new ApiError(413, 'BODY_TOO_LARGE', 'The request body is too large');
     }
+    return new ApiError(400, 'INVALID_BODY', 'The request body cannot be read');
   }
 
   // Raised when a path contains a malformed percent escape such as %ZZ.

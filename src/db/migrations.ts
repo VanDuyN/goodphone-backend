@@ -37,4 +37,27 @@ export const migrations: Migration[] = [
       CREATE INDEX refresh_tokens_family ON refresh_tokens(family_id);
     `,
   },
+  {
+    id: 2,
+    name: 'products',
+    sql: `
+      CREATE TABLE products (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        name_search TEXT NOT NULL,
+        brand TEXT NOT NULL COLLATE NOCASE,
+        price INTEGER NOT NULL CHECK (price > 0),
+        stock INTEGER NOT NULL CHECK (stock >= 0),
+        sold INTEGER NOT NULL DEFAULT 0 CHECK (sold >= 0),
+        rating REAL NOT NULL DEFAULT 0,
+        image_url TEXT,
+        specs TEXT NOT NULL CHECK (json_valid(specs)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT
+      ) STRICT;
+      CREATE INDEX products_newest ON products(created_at DESC, id) WHERE deleted_at IS NULL;
+      CREATE INDEX products_brand ON products(brand, created_at DESC) WHERE deleted_at IS NULL;
+    `,
+  },
 ];
