@@ -37,6 +37,7 @@ const schema = z
       .union([z.literal(''), z.url({ protocol: /^smtps?$/ })], 'Expected smtp:// or smtps://')
       .default(''),
     MAIL_FROM: z.string().trim().default(''),
+    SHOP_EMAIL: z.union([z.literal(''), z.email()]).default(''),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     SHIPPING_FEE: z.coerce.number().int().nonnegative().default(30_000),
     COMPLETE_ORDERS_AFTER_DAYS: z.coerce.number().int().min(0).max(365).default(7),
@@ -64,6 +65,8 @@ export interface Config {
   /** 0 leaves it to people. */
   completeOrdersAfterDays: number;
   returnDays: number;
+  /** Who hears about new orders, cancelled ones and returns; undefined for nobody. */
+  shopEmail: string | undefined;
   /** Undefined when this server cannot send mail. */
   mail: { smtpUrl: string; from: string } | undefined;
 }
@@ -96,6 +99,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): Config {
     shippingFee: env.SHIPPING_FEE,
     completeOrdersAfterDays: env.COMPLETE_ORDERS_AFTER_DAYS,
     returnDays: env.RETURN_DAYS,
+    shopEmail: env.SHOP_EMAIL || undefined,
     mail: env.SMTP_URL ? { smtpUrl: env.SMTP_URL, from: env.MAIL_FROM } : undefined,
   };
 }

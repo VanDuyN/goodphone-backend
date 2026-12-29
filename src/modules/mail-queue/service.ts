@@ -28,8 +28,11 @@ export class MailQueue {
     private readonly logger: Logger,
   ) {}
 
-  /** To be called inside the transaction of the change that the mail is about. */
-  add(userId: string, mail: Mail) {
+  /**
+   * To be called inside the transaction of the change that the mail is about. `userId` is the
+   * account it goes to, which takes it along when it is deleted; null for a mail to the shop.
+   */
+  add(userId: string | null, mail: Mail) {
     if (!this.sendMail) return;
     const now = new Date().toISOString();
     this.mails.insert({

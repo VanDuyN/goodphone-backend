@@ -64,3 +64,32 @@ it('mails once for a repeated request, and never to a guest', async () => {
   expect((await placeOrder(ctx, { items })).status).toBe(201);
   expect(ctx.mails).toHaveLength(1);
 });
+
+it('tells the shop about what others did, when it has an address', async () => {
+  const shop = 'shop@example.com';
+  ctx = createTestApp({ SHOP_EMAIL: shop });
+  admin = await signIn(ctx, 'admin');
+  customer = await signIn(ctx);
+  items = [{ productId: await addProduct(ctx, admin), quantity: 1 }];
+  const toShop = () => ctx.mails.filter((mail) => mail.to === shop).map((mail) => mail.subject);
+
+  const cancelled = (await placeOrder(ctx, { items }, customer)).body;
+  await act(customer, `/orders/${cancelled.id}/cancel`, { reason: 'I changed my mind' });
+  const guest = (await placeOrder(ctx, { items })).body;
+  await act(admin, `/admin/orders/${guest.id}/cancel`, { reason: 'Out of this colour' });
+  const returned = (await placeOrder(ctx, { items }, customer)).body;
+  for (const from of ['pending', 'confirmed', 'shipping']) {
+    await act(admin, `/admin/orders/${returned.id}/advance`, { from });
+  }
+  await act(customer, `/orders/${returned.id}/return`, { reason: 'The screen flickers' });
+  await act(admin, `/admin/orders/${returned.id}/return/accept`);
+
+  expect(toShop()).toEqual([
+    `Đơn hàng mới ${cancelled.code}`,
+    `Khách đã hủy đơn hàng ${cancelled.code}`,
+    `Đơn hàng mới ${guest.code}`,
+    `Đơn hàng mới ${returned.code}`,
+    `Khách muốn trả đơn hàng ${returned.code}`,
+  ]);
+  expect(JSON.stringify(ctx.mails)).not.toContain(delivery.phone);
+});

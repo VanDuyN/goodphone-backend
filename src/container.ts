@@ -72,7 +72,7 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
   const cart = new CartService(carts, products, transact);
   const discounts = new DiscountService(new DiscountRepository(queries), transact);
   const mailQueue = new MailQueue(new MailRepository(queries), sendMail, logger);
-  const orderMailer = new OrderMailer(auth, mailQueue);
+  const orderMailer = new OrderMailer(auth, mailQueue, config.shopEmail);
   const orderRepository = new OrderRepository(queries);
   const orders = new OrderService(
     orderRepository,

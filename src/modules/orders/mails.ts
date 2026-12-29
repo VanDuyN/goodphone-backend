@@ -58,6 +58,34 @@ Lý do: ${order.return_answer ?? ''}`,
   return undefined;
 }
 
+/** What the shop has to know because somebody else did it. */
+function describeForShop(order: OrderRow): Content | undefined {
+  if (order.status === 'pending') {
+    return {
+      subject: `Đơn hàng mới ${order.code}`,
+      text: `Có đơn hàng mới ${order.code}, tổng cộng ${money.format(order.total)} đ.
+Mở ứng dụng để xác nhận đơn.`,
+    };
+  }
+  if (order.status === 'cancelled' && order.cancelled_by === 'customer') {
+    return {
+      subject: `Khách đã hủy đơn hàng ${order.code}`,
+      text: `Khách đã hủy đơn hàng ${order.code}.
+Lý do: ${order.cancel_reason ?? ''}`,
+    };
+  }
+  return undefined;
+}
+
+function describeReturnForShop(order: OrderRow): Content | undefined {
+  if (order.return_status !== 'requested') return undefined;
+  return {
+    subject: `Khách muốn trả đơn hàng ${order.code}`,
+    text: `Khách yêu cầu trả đơn hàng ${order.code}.
+Lý do: ${order.return_reason ?? ''}`,
+  };
+}
+
 /** The address and phone number stay out: nobody has checked that the mailbox is the customer's. */
 export function createOrderMail(content: Content | undefined, user: UserRow): Mail | undefined {
   return (
@@ -69,20 +97,30 @@ export function createOrderMail(content: Content | undefined, user: UserRow): Ma
   );
 }
 
-/** Tells customers with an account how their order is doing. Guests leave no mail address. */
+/**
+ * Tells customers with an account how their order is doing, and the shop what it has to act on.
+ * Guests leave no mail address.
+ */
 export class OrderMailer {
   constructor(
     private readonly auth: AuthService,
     private readonly queue: MailQueue,
+    private readonly shopEmail: string | undefined,
   ) {}
 
   send(order: OrderRow) {
     this.queueMail(order, describe(order));
+    this.tellShop(describeForShop(order));
   }
 
-  /** Tells the customer what became of the request to send the order back. */
+  /** The same for a request to send the order back. */
   sendReturn(order: OrderRow) {
     this.queueMail(order, describeReturn(order));
+    this.tellShop(describeReturnForShop(order));
+  }
+
+  private tellShop(content: Content | undefined) {
+    if (content && this.shopEmail) this.queue.add(null, { to: this.shopEmail, ...content });
   }
 
   private queueMail(order: OrderRow, content: Content | undefined) {

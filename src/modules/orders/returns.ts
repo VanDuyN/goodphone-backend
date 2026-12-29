@@ -35,12 +35,14 @@ export class ReturnService {
       }
       // Asking to send it back says that it has arrived.
       if (row.status === 'delivered') this.orders.confirmReceived(user, id);
-      this.repository.updateReturn({
+      const updated: OrderRow = {
         ...this.require(id),
         return_status: 'requested',
         return_reason: reason,
         return_requested_at: new Date().toISOString(),
-      });
+      };
+      this.repository.updateReturn(updated);
+      this.onChange(updated);
     });
     return this.orders.getForCustomer(user, id);
   }
