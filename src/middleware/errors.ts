@@ -25,19 +25,21 @@ function toApiError(err: unknown): ApiError | undefined {
     return new ApiError(400, 'INVALID_UPLOAD', err.message);
   }
 
-  // Errors raised by Express's own body parser carry a type and a status.
-  if (err instanceof Error && 'type' in err && 'status' in err && Number(err.status) < 500) {
-    if (err.type === 'entity.parse.failed') {
+  // Raised when a path contains a malformed percent escape such as %ZZ.
+  if (err instanceof URIError) return new ApiError(400, 'INVALID_URL', 'The URL is not valid');
+
+  // The body parser marks what the client did wrong. Mostly it gives a type, but not for a body
+  // that says it is compressed and is not.
+  if (err instanceof Error && 'expose' in err && err.expose === true) {
+    const type = 'type' in err ? err.type : undefined;
+    if (type === 'entity.parse.failed') {
       return new ApiError(400, 'INVALID_JSON', 'The request body is not valid JSON');
     }
-    if (err.type === 'entity.too.large') {
+    if (type === 'entity.too.large') {
       return new ApiError(413, 'BODY_TOO_LARGE', 'The request body is too large');
     }
     return new ApiError(400, 'INVALID_BODY', 'The request body cannot be read');
   }
-
-  // Raised when a path contains a malformed percent escape such as %ZZ.
-  if (err instanceof URIError) return new ApiError(400, 'INVALID_URL', 'The URL is not valid');
 
   return undefined;
 }
