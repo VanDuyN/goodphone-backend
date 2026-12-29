@@ -4,6 +4,7 @@ This file is the agreement between the backend and the Android app. When the two
 
 - Base URL in development: `http://localhost:4000`; from the Android emulator: `http://10.0.2.2:4000`
 - All routes below start with `/api/v1`, except `/health`, `/ready` and `/uploads/...`
+- The same routes in OpenAPI 3.1, for code generators: `/docs/openapi.json`; as a page to try them on: `/docs`
 
 ## Conventions
 
@@ -363,7 +364,7 @@ Only a customer with a `completed` order that contains the product may write one
 
 | Method and path | Access | Success |
 |---|---|---|
-| `POST /orders/quote` | public | 200 Quote |
+| `POST /orders/quote` | public or user | 200 Quote |
 | `POST /orders` | public or user | 201 Order |
 | `POST /orders/lookup` | public | 200 Order |
 | `GET /orders` | user | 200 page of OrderSummary |

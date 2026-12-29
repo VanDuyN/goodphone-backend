@@ -86,7 +86,9 @@ src/
 - Password guessing, order lookups and guest orders are rate limited per client.
 - Passwords are hashed with scrypt. Refresh tokens are stored as hashes, change at every use, and reusing an old one signs that device out.
 
-The full contract, with every route, field and error code, is in [`docs/API.md`](docs/API.md). The rules behind the structure are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and what is still missing is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+While the server runs, <http://localhost:4000/docs> shows every route, lets you try it, and links the OpenAPI file at `/docs/openapi.json`. It is made from the schemas that check the requests, and in the tests every answer is compared with it.
+
+The full contract, with the rules behind the fields and error codes, is in [`docs/API.md`](docs/API.md). The rules behind the structure are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and what is still missing is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Put it on a server
 

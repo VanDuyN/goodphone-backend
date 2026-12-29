@@ -52,7 +52,9 @@ describe('reviews', () => {
     });
     await mine('put', second, { rating: 4 });
     await mine('put', third, { rating: 4 });
-    ctx.db.prepare(`UPDATE reviews SET created_at = '2020' WHERE user_id = ?`).run(first.id);
+    ctx.db
+      .prepare(`UPDATE reviews SET created_at = '2020-01-01T00:00:00.000Z' WHERE user_id = ?`)
+      .run(first.id);
 
     expect(await product()).toMatchObject({ rating: 4.3, ratingCount: 3 });
     const page = (await list('?limit=2&page=2')).body;

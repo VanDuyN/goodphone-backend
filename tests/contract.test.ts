@@ -64,7 +64,7 @@ describe('docs/API.md', () => {
     const { stack } = ctx.app.router as unknown as { stack: Layer[] };
     const expected = documented.map(({ method, path }) => `${method} ${path}`);
     expect(implementedRoutes(stack).sort()).toEqual(
-      ['GET /health', 'GET /ready', ...expected].sort(),
+      ['GET /health', 'GET /ready', 'GET /docs/openapi.json', ...expected].sort(),
     );
   });
 

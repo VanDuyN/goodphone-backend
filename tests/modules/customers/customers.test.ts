@@ -24,8 +24,8 @@ beforeAll(async () => {
   const rename = ctx.db.prepare(
     'UPDATE users SET first_name = ?, last_name = ?, phone = ?, created_at = ? WHERE id = ?',
   );
-  rename.run('Ân', 'Nguyễn', '0911111111', '2026-01-01', an.id);
-  rename.run('Bình', 'Đỗ', '0922222222', '2026-02-01', binh.id);
+  rename.run('Ân', 'Nguyễn', '0911111111', '2026-01-01T00:00:00.000Z', an.id);
+  rename.run('Bình', 'Đỗ', '0922222222', '2026-02-01T00:00:00.000Z', binh.id);
 
   const productId = await addProduct(ctx, admin, { price: 1_000_000, stock: 50 });
   // The last moment of 9 March and the first of 10 March, in Vietnam.
@@ -55,7 +55,7 @@ describe('admin customers', () => {
       firstName: 'Ân',
       lastName: 'Nguyễn',
       phone: '0911111111',
-      createdAt: '2026-01-01',
+      createdAt: '2026-01-01T00:00:00.000Z',
       orderCount: 2,
       totalSpent: 1_030_000,
     });
