@@ -6,6 +6,7 @@ import {
   createProductSchema,
   rowSchema,
   listEventsSchema,
+  listAllProductsSchema,
   listProductsSchema,
   updateProductSchema,
 } from './schemas.js';
@@ -46,6 +47,14 @@ export function adminProductRoutes(products: ProductService, guards: AuthGuards)
   const router = Router();
   // The guard runs before the upload, so strangers cannot make the server buffer files.
   router.use(guards.requireAdmin);
+
+  router.get('/', (req, res) => {
+    res.json(products.listAll(listAllProductsSchema.parse(req.query)));
+  });
+
+  router.get('/:id', (req, res) => {
+    res.json(products.getStored(req.params.id));
+  });
 
   router.post('/', imageUpload, async (req, res) => {
     const data = readDataPart(req.body, Boolean(req.is('multipart/form-data')));

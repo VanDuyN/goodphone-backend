@@ -1,12 +1,15 @@
 import { pageOf } from '../../lib/pagination.js';
 import type { ModuleDocs } from '../../lib/route-doc.js';
 import {
+  adminProductSchema,
+  adminProductSummarySchema,
   brandListSchema,
   createProductSchema,
   rowSchema,
   productRowSchema,
   homeSectionsSchema,
   listEventsSchema,
+  listAllProductsSchema,
   listProductsSchema,
   productEventSchema,
   productSchema,
@@ -55,6 +58,22 @@ export const productDocs: ModuleDocs = {
     summary: 'The brands and how many products each has',
     answer: brandListSchema,
   },
+  listAllProducts: {
+    method: 'get',
+    path: '/admin/products',
+    access: 'admin',
+    summary: 'The products of the shop, hidden ones included',
+    query: listAllProductsSchema,
+    answer: pageOf(adminProductSummarySchema),
+  },
+  getStoredProduct: {
+    method: 'get',
+    path: '/admin/products/:id',
+    access: 'admin',
+    summary: 'One product, also when it is hidden',
+    answer: adminProductSchema,
+    errors: ['NOT_FOUND'],
+  },
   createProduct: {
     method: 'post',
     path: '/admin/products',
@@ -63,7 +82,7 @@ export const productDocs: ModuleDocs = {
     body: createProductSchema,
     image: 'optional',
     status: 201,
-    answer: productSchema,
+    answer: adminProductSchema,
   },
   updateProduct: {
     method: 'patch',
@@ -71,7 +90,7 @@ export const productDocs: ModuleDocs = {
     access: 'admin',
     summary: 'Change the fields that are sent',
     body: updateProductSchema,
-    answer: productSchema,
+    answer: adminProductSchema,
     errors: ['NOT_FOUND', 'STOCK_CHANGED'],
   },
   getProductHistory: {
@@ -89,7 +108,7 @@ export const productDocs: ModuleDocs = {
     access: 'admin',
     summary: 'Replace the photo of a product',
     image: 'required',
-    answer: productSchema,
+    answer: adminProductSchema,
     errors: ['NOT_FOUND'],
   },
   addProductPhoto: {
@@ -99,7 +118,7 @@ export const productDocs: ModuleDocs = {
     summary: 'Add a photo to the gallery of a product',
     image: 'required',
     status: 201,
-    answer: productSchema,
+    answer: adminProductSchema,
     errors: ['NOT_FOUND', 'TOO_MANY_PHOTOS'],
   },
   deleteProductPhoto: {

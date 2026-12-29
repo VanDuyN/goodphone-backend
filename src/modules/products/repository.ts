@@ -45,21 +45,34 @@ function brandFilter(brand: string | undefined): SQL | undefined {
     : eq(products.brand, brand);
 }
 
+/** Written out instead of bound: SQLite uses a partial index only when it can see the value. */
+const isHidden = (hidden: boolean): SQL =>
+  hidden ? sql`${products.is_hidden} = 1` : sql`${products.is_hidden} = 0`;
+
+/** Products that were not deleted, for admins. */
+export const stored = (hidden?: boolean): SQL | undefined =>
+  and(isNull(products.deleted_at), hidden === undefined ? undefined : isHidden(hidden));
+
+/** What customers may see. Every query that shows products to them has to include this. */
+export const shownToCustomers = (): SQL | undefined => stored(false);
+
 export class ProductRepository {
   constructor(private readonly db: Queries) {}
 
+  /** Also finds a hidden product. */
   findById(id: string): ProductRow | undefined {
     return this.db
       .select()
       .from(products)
-      .where(and(eq(products.id, id), isNull(products.deleted_at)))
+      .where(and(eq(products.id, id), stored()))
       .get();
   }
 
-  list(query: ListProductsQuery): { rows: ProductRow[]; total: number } {
+  /** Without `hidden` the list has both the products that customers see and the hidden ones. */
+  list(query: ListProductsQuery, hidden?: boolean): { rows: ProductRow[]; total: number } {
     const { q, minPrice, maxPrice, maxStock } = query;
     const filter = and(
-      isNull(products.deleted_at),
+      stored(hidden),
       q ? contains(products.name_search, toSearchText(q)) : undefined,
       brandFilter(query.brand),
       minPrice === undefined ? undefined : gte(products.price, minPrice),
@@ -84,7 +97,7 @@ export class ProductRepository {
     return this.db
       .select()
       .from(products)
-      .where(and(isNull(products.deleted_at), gt(products.stock, 0), ne(products.id, id)))
+      .where(and(shownToCustomers(), gt(products.stock, 0), ne(products.id, id)))
       .orderBy(
         desc(eq(products.brand, brand)),
         asc(sql`abs(${products.price} - ${price})`),
@@ -98,7 +111,7 @@ export class ProductRepository {
     return this.db
       .select({ name: sql<string>`MIN(${products.brand})`, productCount: count() })
       .from(products)
-      .where(isNull(products.deleted_at))
+      .where(shownToCustomers())
       .groupBy(products.brand)
       .orderBy(products.brand)
       .all();
@@ -121,10 +134,11 @@ export class ProductRepository {
 
   /** Writes what an admin can edit. `sold` and `rating` belong to the order and review code. */
   update({ id, ...row }: ProductRow) {
-    const { name, name_search, brand, price, original_price, stock, specs, updated_at } = row;
+    const { name, name_search, brand, price, original_price, stock, specs, is_hidden, updated_at } =
+      row;
     this.db
       .update(products)
-      .set({ name, name_search, brand, price, original_price, stock, specs, updated_at })
+      .set({ name, name_search, brand, price, original_price, stock, specs, is_hidden, updated_at })
       .where(eq(products.id, id))
       .run();
   }

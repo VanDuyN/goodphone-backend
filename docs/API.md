@@ -183,11 +183,13 @@ The email is the sign-in name, so changing it takes two steps:
 | `GET /products/:id` | public | 200 Product |
 | `GET /products/:id/related` | public | 200 `{ "items": [ProductSummary] }` |
 | `GET /brands` | public | 200 `{ "items": [{ "name": "Xiaomi", "productCount": 4 }] }` |
-| `POST /admin/products` | admin | 201 Product |
-| `PATCH /admin/products/:id` | admin | 200 Product |
+| `GET /admin/products` | admin | 200 page of AdminProductSummary |
+| `GET /admin/products/:id` | admin | 200 AdminProduct |
+| `POST /admin/products` | admin | 201 AdminProduct |
+| `PATCH /admin/products/:id` | admin | 200 AdminProduct |
 | `GET /admin/products/:id/history` | admin | 200 page of ProductEvent |
-| `PUT /admin/products/:id/image` | admin | 200 Product |
-| `POST /admin/products/:id/photos` | admin | 201 Product |
+| `PUT /admin/products/:id/image` | admin | 200 AdminProduct |
+| `POST /admin/products/:id/photos` | admin | 201 AdminProduct |
 | `DELETE /admin/products/:id/photos/:photoId` | admin | 204 |
 | `DELETE /admin/products/:id` | admin | 204 |
 
@@ -273,6 +275,10 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 }
 ```
 
+**AdminProductSummary** and **AdminProduct** are ProductSummary and Product with one field more, `isHidden`. A hidden product is not on sale for now: customers do not find it anywhere, `GET /products/:id` answers 404 and it cannot be ordered. It keeps its photos, reviews and history, and comes back to the carts and favourites that held it once it is shown again.
+
+`GET /admin/products` takes the parameters of `GET /products`, and `isHidden`: `true` for the hidden products only, `false` for the others only, both without it. `GET /admin/products/:id` also finds a hidden product, so an edit screen should load from here.
+
 `POST /admin/products` accepts either a JSON body, or `multipart/form-data` with a text part `data` holding that same JSON and an optional file part `image`:
 
 ```json
@@ -288,6 +294,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 - `name` 1 to 150 characters, `brand` 1 to 50, `price` from 1 to 1000000000, `stock` from 0 to 100000
 - `specs` and each field inside it are optional, at most 300 characters each; a missing one is stored as `""`
 - `originalPrice` optional, higher than `price`. Send `null` to end a sale. A `price` raised to it or above ends the sale as well
+- `isHidden` optional, `false` for a new product. Add one with `true` to finish it before customers see it
 - `sold`, `rating` and `ratingCount` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
@@ -311,7 +318,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 `POST /admin/products/:id/photos` takes the same kind of file and adds it to `photos`, which holds at most 8 → 409 `TOO_MANY_PHOTOS`.
 
-`DELETE /admin/products/:id` hides the product from every list, removes it from all carts and makes `GET /products/:id` answer 404. Existing orders keep their own copy of its name, image and price.
+`DELETE /admin/products/:id` takes the product out of the shop for good: it leaves every list, is removed from all carts and `GET /products/:id` answers 404. To stop selling it for a while, send `isHidden` instead. Existing orders keep their own copy of its name, image and price.
 
 ## Reviews
 

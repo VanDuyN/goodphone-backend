@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { hashPassword } from '../../src/lib/password.js';
 import { UserRepository, type Role } from '../../src/modules/auth/repository.js';
+import type { CreateProductInput } from '../../src/modules/products/schemas.js';
 import { API, type TestContext } from './app.js';
 
 export const PASSWORD = 'test-password';
@@ -58,7 +59,7 @@ export const sampleProduct = {
 export async function addProduct(
   { app }: TestContext,
   admin: TestSession,
-  fields: Partial<typeof sampleProduct> = {},
+  fields: Partial<CreateProductInput> = {},
 ): Promise<string> {
   const res = await request(app)
     .post(`${API}/admin/products`)
