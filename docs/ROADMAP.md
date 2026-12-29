@@ -56,7 +56,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Missing                                          | Why it matters                                                                             | Status   |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------- |
 | Readiness check beside `/health`                 | A host must stop sending requests while the server closes                                  | xong `feat/readiness` |
-| Dockerfile and compose file                      | One way to run it anywhere                                                                 | chưa làm |
+| Dockerfile and compose file                      | One way to run it anywhere                                                                 | xong `feat/docker` |
 | Backup command                                   | Copying a live SQLite file can give a broken copy                                          | chưa làm |
 | Clean-up of photos that nothing uses             | An interrupted upload leaves its file for ever                                             | chưa làm |
 | Real payment gateway                             | Card payment is a marked mock. Needs a merchant contract from the owner                    | chưa làm |

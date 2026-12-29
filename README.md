@@ -50,6 +50,16 @@ The two demo accounts, one admin and one customer, are the `SEED_*` values in [`
 | `npm run smoke` | Calls the endpoints of a running, seeded server with curl |
 | `npm run create-admin` | Creates the first admin of a real installation |
 
+## Run it in Docker
+
+```bash
+npm run setup                  # or write a JWT_SECRET into .env yourself
+docker compose up --build -d   # http://localhost:4000
+docker compose exec -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=... -e ADMIN_PHONE=... api node dist/create-admin.js
+```
+
+This runs in production mode, so the shop starts empty and `npm run seed` is not in the image. The database and the photos are in the `data` volume and survive an update. The port is open to this computer only: put a reverse proxy with HTTPS in front of it and set `TRUST_PROXY=1`.
+
 ## Connect the Android app
 
 Debug builds of the app already point at `http://10.0.2.2:4000/`, which is how the Android emulator reaches the computer it runs on. Start the server, then run the app.

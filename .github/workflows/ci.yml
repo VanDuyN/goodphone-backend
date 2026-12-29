@@ -40,3 +40,33 @@ jobs:
           node dist/server.js &
           curl --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:4000/ready
           npm run smoke
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --check .
+      - name: Start it the way the README says
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+          docker compose up --build --detach --wait --wait-timeout 60
+          curl --fail --silent http://localhost:4000/ready
+      - name: An admin made in the container can sign in, also after a restart
+        run: |
+          password=$(openssl rand -hex 12)
+          sign_in() {
+            curl --fail --silent --show-error --output /dev/null --json \
+              "{\"email\":\"ci@goodphone.test\",\"password\":\"$password\"}" \
+              http://localhost:4000/api/v1/auth/login
+          }
+          docker compose exec -e ADMIN_EMAIL=ci@goodphone.test -e ADMIN_PASSWORD="$password" \
+            -e ADMIN_PHONE=0900000000 api node dist/create-admin.js
+          sign_in
+          docker compose down
+          docker compose up --detach --wait --wait-timeout 60
+          sign_in
+      - if: failure()
+        run: docker compose logs
