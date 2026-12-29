@@ -15,7 +15,7 @@ This file is the agreement between the backend and the Android app. When the two
 | Cart | implemented |
 | Addresses | implemented |
 | Checkout and customer orders | implemented |
-| Admin orders | planned |
+| Admin orders | implemented |
 
 A row changes to `implemented` in the same merge that adds the code.
 
@@ -461,7 +461,7 @@ No real payment takes place anywhere in this project.
 
 `customer` is `null` for a guest order. `nextStatus` is where `advance` would take the order, or `null` when it is finished.
 
-`GET /admin/orders` lists orders of all customers and guests together, newest first. Filters: `status` or `group` as above, `q` (part of the order code, recipient name or phone), `page`, `limit`.
+`GET /admin/orders` lists orders of all customers and guests together, newest first. Filters: `status` or `group` as above, `q` (part of the order code, recipient name or phone, the name with or without accents), `page`, `limit`.
 
 `POST /admin/orders/:id/advance` takes `{ "from": "pending" }`, the status shown on the screen, and moves the order one step. If the order is no longer in that status, because someone else moved it or the button was pressed twice → 409 `INVALID_STATUS_CHANGE`, and nothing changes. An admin may also advance `delivered` to `completed` when a customer never confirms.
 

@@ -12,7 +12,7 @@ import { authRoutes, profileRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
 import { cartRoutes } from './modules/cart/routes.js';
 import { CartService } from './modules/cart/service.js';
-import { orderRoutes } from './modules/orders/routes.js';
+import { adminOrderRoutes, orderRoutes } from './modules/orders/routes.js';
 import { OrderService } from './modules/orders/service.js';
 import { adminProductRoutes, productRoutes } from './modules/products/routes.js';
 import { ProductService } from './modules/products/service.js';
@@ -59,6 +59,7 @@ export function createApp({ config, db }: AppDeps): Express {
   v1.use('/addresses', addressRoutes(addresses, guards));
   v1.use('/orders', orderRoutes(orders, guards));
   v1.use('/admin/products', adminProductRoutes(products, guards));
+  v1.use('/admin/orders', adminOrderRoutes(orders, guards));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);
