@@ -19,13 +19,13 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 
 **Admins**
 
-- Add, edit and delete products, with several photos and a price before a sale; see who changed what
+- Add, edit, hide and delete products, with several photos and a price before a sale; see who changed what
 - Make discount codes with a period, a lowest order value and a number of uses
 - Move orders through their steps or cancel them with a reason, and see who did each step; cancelled stock goes back on the shelf
 - Download the orders as a CSV file for a spreadsheet
 - Look up customers, with their number of orders and what they spent
 - See orders per status, revenue by day and month, and products that are running out
-- Remove a review
+- See the reviews that wait for an answer, answer or remove them
 
 **Not included:** there is no payment gateway (`mock_card` only simulates one), and nothing sends push notifications. Mail for a forgotten password and about orders goes through any SMTP server you name in `.env`; until then the development server writes it to its log.
 

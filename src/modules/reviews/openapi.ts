@@ -1,8 +1,12 @@
+import { pageOf } from '../../lib/pagination.js';
 import type { ModuleDocs } from '../../lib/route-doc.js';
 import {
+  adminReviewSchema,
+  listAllReviewsSchema,
   listReviewsSchema,
   myReviewSchema,
   publishedReviewSchema,
+  replySchema,
   reviewPageSchema,
   reviewSchema,
 } from './schemas.js';
@@ -39,6 +43,30 @@ export const reviewDocs: ModuleDocs = {
     path: '/products/:id/reviews/me',
     access: 'user',
     summary: 'Delete my review of a product',
+    errors: ['NOT_FOUND'],
+  },
+  listAllReviews: {
+    method: 'get',
+    path: '/admin/reviews',
+    access: 'admin',
+    summary: 'The reviews of all products, newest first',
+    query: listAllReviewsSchema,
+    answer: pageOf(adminReviewSchema),
+  },
+  replyToReview: {
+    method: 'put',
+    path: '/admin/reviews/:id/reply',
+    access: 'admin',
+    summary: 'Answer a review, or change the answer',
+    body: replySchema,
+    answer: adminReviewSchema,
+    errors: ['NOT_FOUND'],
+  },
+  deleteReviewReply: {
+    method: 'delete',
+    path: '/admin/reviews/:id/reply',
+    access: 'admin',
+    summary: 'Take the answer back',
     errors: ['NOT_FOUND'],
   },
   deleteReview: {

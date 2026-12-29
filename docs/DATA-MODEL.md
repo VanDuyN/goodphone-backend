@@ -120,9 +120,9 @@ Columns: `order_id`, `position`, `status`, `actor`, `user_id`, `created_at`.
 
 ### `reviews`
 
-One per customer and product, only for a product that the customer received.
+One per customer and product, only for a product that the customer received. `reply` is the answer of the shop, with its time in `replied_at`; both are null without one.
 
-Columns: `id`, `product_id`, `user_id`, `rating`, `comment`, `created_at`, `updated_at`.
+Columns: `id`, `product_id`, `user_id`, `rating`, `comment`, `created_at`, `updated_at`, `reply`, `replied_at`.
 
 ### `schema_migrations`
 

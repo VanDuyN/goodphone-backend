@@ -21,7 +21,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - `Idempotency-Key`, so that an order sent twice is placed once
 - Order steps for admins and customers, cancelling with a reason, and a history of who did what
 - Orders that were delivered seven days ago are completed by the server when the customer never confirms
-- Reviews by customers who received the product, and an average rating
+- Reviews by customers who received the product, an average rating and replies of the shop
 - Customer list and shop statistics for admins
 - OpenAPI description at `/docs/openapi.json` and a page to try it at `/docs`
 - `/health` and `/ready`, JSON logs with request ids, rate limits, an orderly stop

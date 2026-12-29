@@ -78,5 +78,6 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Who changed a product | With several people at the counter, a wrong price has to be traced to somebody | xong `feat/product-history` |
 | Orders whose customer never confirms the delivery | They stayed open for ever, were missing in the revenue and kept the account from being deleted | xong `feat/complete-delivered` |
 | Taking a phone off sale for a while | The only way was to delete it, which throws away its photos and cannot be undone. Now an admin hides it, or prepares a new one before anybody sees it | xong `feat/hidden-products` |
+| Answering reviews | Admins could only delete a bad review, and had to open every phone to find new ones. Now one list with what waits for an answer, and a reply below the review | xong `feat/review-replies` |
 | Related phones on the screen of a product | A phone that is not quite right was a dead end. Now others of the brand and price | xong `feat/related-products` |
 | Variants of a phone: storage and colour, each with its price and stock | The app and the catalogue have one price and one stock per phone, so this changes every screen that sells. Plan: a table `variants` that carts and orders point to, one default variant for each phone of today, and then the app | chưa làm |
