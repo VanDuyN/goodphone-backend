@@ -6,6 +6,7 @@ import {
   addProduct,
   API,
   createTestApp,
+  placeOrder,
   sampleProduct,
   signIn,
   type TestContext,
@@ -118,6 +119,22 @@ describe('product administration', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ price: 4_500_000, sold: 7, rating: 4.5, stock: 20 });
     expect(res.body.specs).toMatchObject({ ram: '12 GB', screenSize: '6.7 inch', gps: '' });
+  });
+
+  it('does not overwrite stock that sold while the form was open', async () => {
+    const id = await addProduct(ctx, admin, { stock: 10 });
+    const save = (body: object) =>
+      request(ctx.app).patch(`${API}/admin/products/${id}`).set(admin.auth).send(body);
+    await placeOrder(ctx, { items: [{ productId: id, quantity: 3 }], paymentMethod: 'cod' });
+
+    const stale = await save({ name: 'Renamed', stock: 15, expectedStock: 10 });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.code).toBe('STOCK_CHANGED');
+    const unchanged = await request(ctx.app).get(`${API}/products/${id}`);
+    expect(unchanged.body).toMatchObject({ name: 'Sample Phone', stock: 7 });
+
+    expect((await save({ stock: 12, expectedStock: 7 })).body.stock).toBe(12);
+    expect((await save({ expectedStock: 12 })).status).toBe(400);
   });
 
   it('refuses invalid values', async () => {

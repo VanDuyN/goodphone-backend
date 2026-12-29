@@ -55,7 +55,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `INVALID_STATUS_CHANGE` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 500 | `INTERNAL_ERROR` |
 
@@ -243,6 +243,8 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 - `sold` and `rating` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
+
+`stock` in a `PATCH` replaces the stored number, so an edit screen that was open while customers bought would put sold phones back on the shelf. Send `expectedStock`, the stock the screen loaded, next to `stock`: if the stored number is different by now, nothing is changed and the answer is 409 `STOCK_CHANGED`. Leave `stock` out when the admin did not touch it.
 
 `PUT /admin/products/:id/image` is `multipart/form-data` with one file part `image`: JPEG, PNG or WebP, at most 5 MB. The type is checked from the file content, not from its name → 400 `INVALID_UPLOAD`. The new image gets a new URL, so image caches in the app never show the old one.
 
