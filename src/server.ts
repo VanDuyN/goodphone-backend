@@ -3,6 +3,9 @@ import { loadConfig, readEnvironment } from './config.js';
 import { createContainer } from './container.js';
 import { openDatabase } from './db/index.js';
 import { createLogger } from './lib/logger.js';
+import { repeat } from './lib/repeat.js';
+
+const HOUR_MS = 3_600_000;
 
 const config = loadConfig(readEnvironment());
 const db = openDatabase(config.databasePath);
@@ -12,7 +15,14 @@ const server = createApp({ config, db, services, logger }).listen(config.port, (
   if (error) throw error;
   logger.info({ port: config.port }, 'listening');
   services.mailQueue.start();
+  if (config.completeOrdersAfterDays > 0)
+    repeat('complete orders', HOUR_MS, completeOrders, logger);
 });
+
+function completeOrders() {
+  const orders = services.orders.completeDelivered(config.completeOrdersAfterDays);
+  if (orders > 0) logger.info({ orders }, 'completed orders that were delivered long ago');
+}
 
 /** Lets running requests finish, but not for longer than most hosts wait before they kill. */
 function shutdown(signal: string) {
