@@ -162,4 +162,16 @@ export const migrations: Migration[] = [
       ALTER TABLE products ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    id: 7,
+    name: 'favourites',
+    sql: `
+      CREATE TABLE favourites (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL REFERENCES products(id),
+        added_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, product_id)
+      ) STRICT, WITHOUT ROWID;
+    `,
+  },
 ];

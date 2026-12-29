@@ -74,6 +74,12 @@ json 200 PATCH "$API/addresses/$ADDRESS" '{"street":"2 Smoke Street"}'
 call 200 GET "$API/addresses"
 call 204 DELETE "$API/addresses/$ADDRESS"
 
+# Favourites
+call 204 PUT "$API/me/favourites/$PRODUCT"
+call 200 GET "$API/me/favourites"
+call 200 GET "$API/me/favourites/ids"
+call 204 DELETE "$API/me/favourites/$PRODUCT"
+
 # Cart
 json 200 POST "$API/cart/items" "{\"productId\":\"$PRODUCT\",\"quantity\":1}"
 json 200 PUT "$API/cart/items/$PRODUCT" '{"quantity":2}'
