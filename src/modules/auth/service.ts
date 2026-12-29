@@ -17,6 +17,12 @@ import type {
 const ISSUER = 'goodphone-backend';
 const ALGORITHM = 'HS256';
 
+/**
+ * A phone that loses its connection may never see the answer to a refresh and asks again with the
+ * old token. For this long that counts as a retry instead of a stolen token.
+ */
+const REFRESH_RETRY_MS = 30_000;
+
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 type TokenSettings = Pick<Config, 'jwtSecret' | 'accessTokenTtlSeconds' | 'refreshTokenTtlDays'>;
@@ -83,14 +89,15 @@ export class AuthService {
     const session = this.transact(() => {
       const stored = this.users.findRefreshToken(hash);
       if (!stored || stored.expires_at <= now) return undefined;
-      if (stored.used_at) {
-        // A used token coming back means two parties hold it. End the whole sign-in.
+      if (stored.used_at && !this.isRetry(stored.used_at)) {
+        // A used token coming back later means two parties hold it. End the whole sign-in.
         this.users.deleteRefreshFamily(stored.family_id);
         return undefined;
       }
       const user = this.users.findById(stored.user_id);
       if (!user) return undefined;
-      this.users.markRefreshTokenUsed(hash, now);
+      // The first use counts, so retrying does not stretch the time for it.
+      if (!stored.used_at) this.users.markRefreshTokenUsed(hash, now);
       return this.openSession(user, stored.family_id);
     });
 
@@ -167,6 +174,10 @@ export class AuthService {
   /** Orders have to be let go first; `AccountService` takes care of the whole account. */
   deleteUser(userId: string) {
     this.users.delete(userId);
+  }
+
+  private isRetry(usedAt: string) {
+    return Date.now() - Date.parse(usedAt) <= REFRESH_RETRY_MS;
   }
 
   /** Ends every sign-in of the account as well. */

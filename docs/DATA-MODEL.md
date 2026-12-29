@@ -40,7 +40,7 @@ Columns: `id`, `email`, `password_hash`, `first_name`, `last_name`, `phone`, `ro
 
 ### `refresh_tokens`
 
-One row per refresh token, stored as a hash. All tokens that follow from one sign-in share a `family_id`. Using a token a second time deletes its family, because one of the two users stole it.
+One row per refresh token, stored as a hash. All tokens that follow from one sign-in share a `family_id`. Using a token again more than 30 seconds after its first use deletes its family, because one of the two users stole it. Within those seconds it is taken for a phone that never saw the answer.
 
 Columns: `token_hash`, `user_id`, `family_id`, `expires_at`, `used_at`.
 

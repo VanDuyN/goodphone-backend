@@ -98,7 +98,7 @@ src/
 - Sending the same order twice with one `Idempotency-Key`, as a phone does after losing its connection, places it once.
 - Order lines keep the name and price of the moment of purchase, so later edits do not change old orders.
 - Password guessing, order lookups and guest orders are rate limited per client.
-- Passwords are hashed with scrypt. Refresh tokens are stored as hashes, change at every use, and reusing an old one signs that device out.
+- Passwords are hashed with scrypt. Refresh tokens are stored as hashes, change at every use, and reusing an old one after more than 30 seconds signs that device out.
 
 While the server runs, <http://localhost:4000/docs> shows every route, lets you try it, and links the OpenAPI file at `/docs/openapi.json`. It is made from the schemas that check the requests, and in the tests every answer is compared with it.
 
