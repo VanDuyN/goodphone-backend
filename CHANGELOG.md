@@ -10,6 +10,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Forgotten password: a code by mail, sent through the SMTP server in `SMTP_URL`
 - Change of the email address, proven by a code sent to the new one
 - Catalogue with search, brand filter, sorting and home sections; admins edit products and photos
+- Related phones for the screen of a product
 - Cart, address book and favourites
 - The history of a product: who changed the price, the stock or anything else
 - Mails about orders survive a restart and a mail server that is down

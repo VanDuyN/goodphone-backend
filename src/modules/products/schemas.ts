@@ -82,7 +82,8 @@ export const listProductsSchema = z.object({
   ...pageQuery,
 });
 
-export const homeSchema = z.object({
+/** How long a row of products is. */
+export const rowSchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).default(10),
 });
 
@@ -132,6 +133,8 @@ export const homeSectionsSchema = z
     sections: z.array(z.object({ key: z.string(), items: z.array(productSummarySchema) })),
   })
   .meta({ id: 'HomeSections' });
+
+export const productRowSchema = z.object({ items: z.array(productSummarySchema) });
 
 export const brandListSchema = z.object({
   items: z.array(z.object({ name: z.string(), productCount: z.number().int() })),

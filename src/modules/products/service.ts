@@ -62,6 +62,10 @@ export class ProductService {
     };
   }
 
+  related(id: string, limit: number) {
+    return { items: this.products.related(this.require(id), limit).map(toProductSummary) };
+  }
+
   brands() {
     return { items: this.products.brands() };
   }

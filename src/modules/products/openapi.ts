@@ -3,7 +3,8 @@ import type { ModuleDocs } from '../../lib/route-doc.js';
 import {
   brandListSchema,
   createProductSchema,
-  homeSchema,
+  rowSchema,
+  productRowSchema,
   homeSectionsSchema,
   listEventsSchema,
   listProductsSchema,
@@ -27,7 +28,7 @@ export const productDocs: ModuleDocs = {
     path: '/products/home',
     access: 'public',
     summary: 'The rows of the home screen',
-    query: homeSchema,
+    query: rowSchema,
     answer: homeSectionsSchema,
   },
   getProduct: {
@@ -36,6 +37,15 @@ export const productDocs: ModuleDocs = {
     access: 'public',
     summary: 'One product with its specifications',
     answer: productSchema,
+    errors: ['NOT_FOUND'],
+  },
+  getRelatedProducts: {
+    method: 'get',
+    path: '/products/:id/related',
+    access: 'public',
+    summary: 'Other phones to show below a product',
+    query: rowSchema,
+    answer: productRowSchema,
     errors: ['NOT_FOUND'],
   },
   listBrands: {

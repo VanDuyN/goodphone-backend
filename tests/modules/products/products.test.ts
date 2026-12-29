@@ -83,6 +83,30 @@ describe('product list', () => {
   });
 });
 
+describe('related products', () => {
+  it('suggests phones in stock, the same brand first, then the nearest price', async () => {
+    const add = (name: string, brand: string, price: number, stock = 5) =>
+      addProduct(ctx, admin, { name, brand, price, stock });
+    await freshShop();
+    const id = await add('This one', 'OPPO', 5_000_000);
+    await add('Same brand, dear', 'OPPO', 20_000_000);
+    await add('Same brand, near', 'OPPO', 6_000_000);
+    await add('Same brand, sold out', 'OPPO', 5_000_000, 0);
+    await add('Other brand, far', 'Nokia', 9_000_000);
+    await add('Other brand, near', 'Nokia', 4_000_000);
+
+    const related = (await get(`/products/${id}/related`)).body;
+    expect(names(related)).toEqual([
+      'Same brand, near',
+      'Same brand, dear',
+      'Other brand, near',
+      'Other brand, far',
+    ]);
+    expect((await get(`/products/${id}/related?limit=1`)).body.items).toHaveLength(1);
+    expect((await get('/products/nothing/related')).status).toBe(404);
+  });
+});
+
 describe('product administration', () => {
   beforeAll(freshShop);
 
