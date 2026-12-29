@@ -78,3 +78,19 @@ describe('compression', () => {
     expect(file.headers['content-encoding']).toBeUndefined();
   });
 });
+
+describe('caching', () => {
+  it('lets a phone keep the catalogue but check it, and nothing personal', async () => {
+    const ctx = createTestApp();
+    const first = await request(ctx.app).get(`${API}/products`);
+    expect(first.headers['cache-control']).toBe('private, no-cache');
+    const again = await request(ctx.app)
+      .get(`${API}/products`)
+      .set('If-None-Match', first.headers.etag ?? '');
+    expect(again.status).toBe(304);
+
+    const { auth } = await signIn(ctx);
+    const me = await request(ctx.app).get(`${API}/me`).set(auth);
+    expect(me.headers['cache-control']).toBe('no-store');
+  });
+});

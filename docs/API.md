@@ -70,6 +70,10 @@ Limits without a "per" count per network address. Failures are answers with stat
 
 Every answer has an `X-Request-Id` header. The server writes the same id in its log, so quote it when reporting a problem.
 
+### Caching
+
+Answers about products and brands carry `Cache-Control: private, no-cache` and an `ETag`. A client may keep them, but has to ask each time with `If-None-Match`; when nothing changed the server answers 304 without a body. An HTTP client with a cache, such as OkHttp, does this by itself. Every other answer is `no-store`. Photos under `/uploads` never change and may be kept for a year.
+
 ### Pagination
 
 List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20) and answer:
