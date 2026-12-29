@@ -93,4 +93,5 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Correcting the address of an order | A wrong digit in the phone number meant cancelling and ordering again | xong `feat/change-delivery` |
 | Trace of a corrected delivery | An address changed after the label was printed left no sign, nor who changed it | xong `feat/delivery-change-trace` |
 | Related phones on the screen of a product | A phone that is not quite right was a dead end. Now others of the brand and price | xong `feat/related-products` |
+| Phones sorted by their reviews | Customers rate phones, but nobody could ask for the best ones. One 5 does not beat hundreds of 4.8 | xong `feat/sort-by-rating` |
 | Versions of a phone: storage and colour, each with its price and stock | The app sold one version of each phone. Each version is a product that names its `model`, not a row in a table of variants, so carts, orders and the app of today keep working; choosing one in the app is still to do | xong `feat/phone-versions` |

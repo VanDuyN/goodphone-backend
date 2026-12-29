@@ -56,6 +56,22 @@ describe('product list', () => {
     expect(names((await get(`/products?${query}`)).body)).toEqual(expected);
   });
 
+  it('sorts by reviews, and trusts many of them more than one', async () => {
+    const rate = (name: string, average: number, count: number) =>
+      ctx.db
+        .prepare('UPDATE products SET rating = ?, rating_count = ? WHERE name = ?')
+        .run(average, count, name);
+    rate('Alpha 1', 5, 1);
+    rate('Beta 100%', 4.6, 40);
+    rate('Gamma', 2, 3);
+    expect(names((await get('/products?sort=top_rated')).body)).toEqual([
+      'Beta 100%',
+      'Alpha 1',
+      'Điện thoại Delta',
+      'Gamma',
+    ]);
+  });
+
   it.each(['limit=0', 'limit=101', 'page=0', 'sort=price', 'minPrice=abc', 'q=a&q=b'])(
     'refuses %s',
     async (query) => {

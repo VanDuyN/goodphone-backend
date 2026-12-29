@@ -80,7 +80,7 @@ export const listProductsSchema = z.object({
   onSale: z.enum(['true', 'false']).optional(),
   maxStock: z.coerce.number().int().min(0).optional(),
   sort: z
-    .enum(['newest', 'price_asc', 'price_desc', 'best_selling', 'name', 'stock_asc'])
+    .enum(['newest', 'price_asc', 'price_desc', 'best_selling', 'top_rated', 'name', 'stock_asc'])
     .default('newest'),
   ...pageQuery,
 });
