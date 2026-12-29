@@ -104,6 +104,9 @@ export const productSchema = productSummarySchema
         z.ZodString
       >,
     ),
+    photos: z.array(z.object({ id: z.string(), url: z.string() })).meta({
+      description: 'Photos besides imageUrl, oldest first',
+    }),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

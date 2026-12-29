@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cleanUploads } from '../../src/cli/clean-uploads.js';
-import { createTestApp, type TestContext } from '../support/app.js';
+import { API, createTestApp, type TestContext } from '../support/app.js';
 import { addPhoto, addProduct, placeOrder, PNG, signIn } from '../support/factories.js';
 
 let ctx: TestContext;
@@ -36,7 +37,14 @@ describe('clean-uploads', () => {
       age(name);
       return name;
     };
-    const shown = await upload(await addProduct(ctx, admin));
+    const product = await addProduct(ctx, admin);
+    const shown = await upload(product);
+    const { body } = await request(ctx.app)
+      .post(`${API}/admin/products/${product}/photos`)
+      .set(admin.auth)
+      .attach('image', PNG, 'side.png');
+    const gallery = basename(String(body.photos[0].url));
+    age(gallery);
     const sold = await addProduct(ctx, admin);
     const bought = await upload(sold);
     await placeOrder(ctx, { items: [{ productId: sold, quantity: 1 }] });
@@ -53,7 +61,7 @@ describe('clean-uploads', () => {
 
     expect(await clean('--delete')).toContain('1 unused, 1 KB, deleted');
     expect(existsSync(join(directory, orphan))).toBe(false);
-    for (const name of [shown, bought, recent, foreign]) {
+    for (const name of [shown, gallery, bought, recent, foreign]) {
       expect(existsSync(join(directory, name)), name).toBe(true);
     }
     expect(await clean()).toBe('Every photo is in use');

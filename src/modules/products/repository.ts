@@ -14,7 +14,7 @@ import {
 } from 'drizzle-orm';
 import { union } from 'drizzle-orm/sqlite-core';
 import type { Queries } from '../../db/index.js';
-import { orderItems, products } from '../../db/schema.js';
+import { orderItems, productPhotos, products } from '../../db/schema.js';
 import { contains, countRows } from '../../db/sql.js';
 import { offsetOf } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
@@ -22,6 +22,7 @@ import { MAIN_BRANDS } from './brands.js';
 import type { ListProductsQuery } from './schemas.js';
 
 export type ProductRow = typeof products.$inferSelect;
+export type PhotoRow = typeof productPhotos.$inferSelect;
 
 // `id` closes every order so that pages never overlap when values are equal.
 const ORDER_BY: Record<ListProductsQuery['sort'], SQL> = {
@@ -120,11 +121,29 @@ export class ProductRepository {
     return line !== undefined;
   }
 
+  listPhotos(productId: string): PhotoRow[] {
+    return this.db
+      .select()
+      .from(productPhotos)
+      .where(eq(productPhotos.product_id, productId))
+      .orderBy(asc(productPhotos.added_at), asc(productPhotos.id))
+      .all();
+  }
+
+  insertPhoto(photo: PhotoRow) {
+    this.db.insert(productPhotos).values(photo).run();
+  }
+
+  deletePhoto(id: string) {
+    this.db.delete(productPhotos).where(eq(productPhotos.id, id)).run();
+  }
+
   /** Every photo that a product or an order shows. */
   listImagesInUse(): string[] {
     const ofProducts = this.db.select({ url: products.image_url }).from(products);
     const ofOrders = this.db.select({ url: orderItems.image_url }).from(orderItems);
-    return union(ofProducts, ofOrders)
+    const ofGalleries = this.db.select({ url: productPhotos.url }).from(productPhotos);
+    return union(ofProducts, ofOrders, ofGalleries)
       .all()
       .flatMap(({ url }) => url ?? []);
   }

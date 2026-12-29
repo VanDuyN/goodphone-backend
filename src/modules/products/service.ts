@@ -26,6 +26,8 @@ function mergeSpecs(...sources: (Partial<Record<keyof Specs, string | undefined>
 }
 
 const HOUR_MS = 60 * 60 * 1000;
+/** Besides the main photo. */
+const MAX_PHOTOS = 8;
 
 export class ProductService {
   constructor(
@@ -62,7 +64,7 @@ export class ProductService {
   }
 
   get(id: string) {
-    return toProduct(this.require(id));
+    return this.present(this.require(id));
   }
 
   async create(input: CreateProductInput, image?: Buffer) {
@@ -84,7 +86,7 @@ export class ProductService {
       deleted_at: null,
     };
     this.products.insert(row);
-    return toProduct(row);
+    return this.present(row);
   }
 
   update(id: string, input: UpdateProductInput) {
@@ -104,7 +106,7 @@ export class ProductService {
       updated_at: new Date().toISOString(),
     };
     this.products.update(row);
-    return toProduct(row);
+    return this.present(row);
   }
 
   async replaceImage(id: string, image: Buffer) {
@@ -121,14 +123,42 @@ export class ProductService {
     return this.get(id);
   }
 
+  async addPhoto(id: string, image: Buffer) {
+    this.requireRoomForPhoto(id);
+    const url = await this.images.save(image);
+    try {
+      // Checked again: the product may have changed or gone while the file was written.
+      this.transact(() => {
+        this.requireRoomForPhoto(id);
+        const now = new Date().toISOString();
+        this.products.insertPhoto({ id: randomUUID(), product_id: id, url, added_at: now });
+      });
+    } catch (error) {
+      await this.images.remove(url);
+      throw error;
+    }
+    return this.get(id);
+  }
+
+  async removePhoto(id: string, photoId: string) {
+    this.require(id);
+    const photo = this.products.listPhotos(id).find((row) => row.id === photoId);
+    if (!photo) throw notFound('Photo');
+    this.products.deletePhoto(photoId);
+    await this.images.remove(photo.url);
+  }
+
   async remove(id: string) {
-    const product = this.transact(() => {
+    const { product, photos } = this.transact(() => {
       const row = this.require(id);
+      const gallery = this.products.listPhotos(id);
+      for (const photo of gallery) this.products.deletePhoto(photo.id);
       this.products.softDelete(id, new Date().toISOString());
       this.onRemoved(id);
-      return row;
+      return { product: row, photos: gallery };
     });
     await this.discardImage(product);
+    await this.removeImages(photos.map((photo) => photo.url));
   }
 
   /** Whether the shop never had a product, not even one that was deleted. */
@@ -179,6 +209,20 @@ export class ProductService {
 
   async removeImages(urls: string[]): Promise<void> {
     for (const url of urls) await this.images.remove(url);
+  }
+
+  private present(row: ProductRow) {
+    return toProduct(row, this.products.listPhotos(row.id));
+  }
+
+  private requireRoomForPhoto(id: string) {
+    this.require(id);
+    if (this.products.listPhotos(id).length >= MAX_PHOTOS) {
+      throw conflict(
+        'TOO_MANY_PHOTOS',
+        `A product has at most ${MAX_PHOTOS} photos in its gallery`,
+      );
+    }
   }
 
   private async discardImage({ id, image_url }: ProductRow) {

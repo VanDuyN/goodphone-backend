@@ -248,4 +248,18 @@ export const migrations: Migration[] = [
     // Holds all that the customer list adds up, so that it does not have to read the orders.
     sql: 'CREATE INDEX orders_spending ON orders(user_id, status, total);',
   },
+  {
+    id: 13,
+    name: 'more photos per product',
+    // The main photo stays in products.image_url, so lists need no join.
+    sql: `
+      CREATE TABLE product_photos (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        url TEXT NOT NULL UNIQUE,
+        added_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX product_photos_product ON product_photos(product_id);
+    `,
+  },
 ];

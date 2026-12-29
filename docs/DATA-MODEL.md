@@ -18,6 +18,7 @@ erDiagram
   users |o--o{ order_events : did
   products ||--o{ cart_items : ""
   products ||--o{ favourites : ""
+  products ||--o{ product_photos : shows
   products ||--o{ reviews : ""
   products ||--o{ order_items : "was sold as"
 ```
@@ -61,6 +62,12 @@ Columns: `id`, `name`, `name_search`, `brand`, `price`, `stock`, `sold`, `rating
 What a signed-in customer wants to buy. It has no price: the cart always shows the price of today.
 
 Columns: `user_id`, `product_id`, `quantity`, `added_at`.
+
+### `product_photos`
+
+The gallery of a product, at most 8 photos. The main photo stays in `products.image_url`, so that lists need no join.
+
+Columns: `id`, `product_id`, `url`, `added_at`.
 
 ### `favourites`
 
