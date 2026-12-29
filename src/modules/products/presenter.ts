@@ -7,6 +7,7 @@ export function toProductSummary(row: ProductRow): ProductSummary {
     name: row.name,
     brand: row.brand,
     price: row.price,
+    originalPrice: row.original_price,
     stock: row.stock,
     sold: row.sold,
     rating: Math.round(row.rating * 10) / 10,

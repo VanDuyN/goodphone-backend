@@ -67,3 +67,6 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Push notifications for order status              | Needs a Firebase project and its key from the owner                                        | chưa làm |
 | Mails about an order: received, on its way, cancelled by the shop | Without push notifications a customer only learns of it by opening the app | xong `feat/order-mails` |
 | More than one photo per product | Buyers of a phone want to see its back and sides | xong `feat/product-photos` |
+| Sale prices | A shop runs sales, and buyers want to see what they save | xong `feat/sale-price` |
+| Orders as a spreadsheet file | The owner has to copy figures by hand for the books | đang làm |
+| Discount codes | Changes the quote, the order and the checkout screen together. The app has no field for a code yet | chưa làm |

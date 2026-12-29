@@ -262,4 +262,9 @@ export const migrations: Migration[] = [
       CREATE INDEX product_photos_product ON product_photos(product_id);
     `,
   },
+  {
+    id: 14,
+    name: 'price before a sale',
+    sql: 'ALTER TABLE products ADD COLUMN original_price INTEGER CHECK (original_price > price);',
+  },
 ];

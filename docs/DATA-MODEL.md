@@ -55,7 +55,7 @@ Columns: `user_id`, `code_hash`, `attempts`, `created_at`, `expires_at`.
 
 `specs` is a JSON object of texts such as RAM and battery: they are shown, never searched or added up. A deleted product keeps its row with `deleted_at`, because old orders point to it. `sold`, `rating` and `rating_count` are kept up to date by orders and reviews, so a list does not have to count.
 
-Columns: `id`, `name`, `name_search`, `brand`, `price`, `stock`, `sold`, `rating`, `rating_count`, `image_url`, `specs`, `created_at`, `updated_at`, `deleted_at`.
+Columns: `id`, `name`, `name_search`, `brand`, `price`, `stock`, `sold`, `rating`, `rating_count`, `image_url`, `specs`, `created_at`, `updated_at`, `deleted_at`, `original_price`.
 
 ### `cart_items`
 

@@ -6,6 +6,7 @@ import {
   eq,
   gt,
   gte,
+  isNotNull,
   isNull,
   lte,
   notInArray,
@@ -61,6 +62,7 @@ export class ProductRepository {
       minPrice === undefined ? undefined : gte(products.price, minPrice),
       maxPrice === undefined ? undefined : lte(products.price, maxPrice),
       query.inStock === 'true' ? gt(products.stock, 0) : undefined,
+      query.onSale === 'true' ? isNotNull(products.original_price) : undefined,
       maxStock === undefined ? undefined : lte(products.stock, maxStock),
     );
     const rows = this.db
@@ -94,10 +96,11 @@ export class ProductRepository {
   }
 
   /** Writes what an admin can edit. `sold` and `rating` belong to the order and review code. */
-  update({ id, name, name_search, brand, price, stock, specs, updated_at }: ProductRow) {
+  update({ id, ...row }: ProductRow) {
+    const { name, name_search, brand, price, original_price, stock, specs, updated_at } = row;
     this.db
       .update(products)
-      .set({ name, name_search, brand, price, stock, specs, updated_at })
+      .set({ name, name_search, brand, price, original_price, stock, specs, updated_at })
       .where(eq(products.id, id))
       .run();
   }

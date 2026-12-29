@@ -188,6 +188,7 @@ A forgotten password takes two steps:
   "name": "Sample Phone X",
   "brand": "Xiaomi",
   "price": 8990000,
+  "originalPrice": 9990000,
   "stock": 25,
   "sold": 3,
   "rating": 4.3,
@@ -195,6 +196,8 @@ A forgotten password takes two steps:
   "imageUrl": "/uploads/c1d2.webp"
 }
 ```
+
+`price` is what the customer pays. `originalPrice` is the price before a sale, to show struck through, and `null` when there is no sale.
 
 `rating` is the average score from 1 to 5 with one decimal, `0` while nobody has rated the product. `ratingCount` is the number of reviews.
 
@@ -237,6 +240,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 | `brand` | Brand name, case ignored. `other` means every brand except iPhone, Samsung, Xiaomi and OPPO |
 | `minPrice`, `maxPrice` | Price range in dong, both ends included |
 | `inStock` | `true` keeps only products with stock |
+| `onSale` | `true` keeps only products with an `originalPrice` |
 | `maxStock` | Keeps products with at most this many in stock |
 | `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `name`, `stock_asc` |
 | `page`, `limit` | See Pagination |
@@ -270,6 +274,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 - `name` 1 to 150 characters, `brand` 1 to 50, `price` from 1 to 1000000000, `stock` from 0 to 100000
 - `specs` and each field inside it are optional, at most 300 characters each; a missing one is stored as `""`
+- `originalPrice` optional, higher than `price`. Send `null` to end a sale. A `price` raised to it or above ends the sale as well
 - `sold`, `rating` and `ratingCount` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
