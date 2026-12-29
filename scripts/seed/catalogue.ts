@@ -88,6 +88,7 @@ function phone(
   price: number,
   stock: number,
   hue: number,
+  originalPrice?: number,
 ): SamplePhone {
   const { lenses, specs } = TIERS[tier];
   const operatingSystem = brand === 'iPhone' ? 'iOS' : 'Android';
@@ -96,6 +97,7 @@ function phone(
       name,
       brand,
       price,
+      originalPrice,
       stock,
       specs: { ...specs, chipset: `Demo Chip ${tier}`, operatingSystem },
     },
@@ -112,12 +114,12 @@ export const catalogue: SamplePhone[] = [
   phone('OPPO Demo Plus', 'OPPO', 'middle', 8_990_000, 22, 128),
   phone('OPPO Demo Fold', 'OPPO', 'top', 34_990_000, 4, 95),
   phone('Xiaomi Demo Lite', 'Xiaomi', 'entry', 3_490_000, 50, 28),
-  phone('Xiaomi Demo Plus', 'Xiaomi', 'middle', 8_490_000, 26, 14),
+  phone('Xiaomi Demo Plus', 'Xiaomi', 'middle', 8_490_000, 26, 14, 9_490_000),
   phone('Xiaomi Demo Ultra', 'Xiaomi', 'top', 24_990_000, 0, 2),
   phone('Samsung Demo Lite', 'Samsung', 'entry', 4_290_000, 45, 240),
   phone('Samsung Demo Plus', 'Samsung', 'middle', 10_990_000, 20, 262),
-  phone('Samsung Demo Ultra', 'Samsung', 'top', 29_990_000, 9, 280),
-  phone('iPhone Demo Mini', 'iPhone', 'middle', 14_990_000, 15, 330),
+  phone('Samsung Demo Ultra', 'Samsung', 'top', 29_990_000, 9, 280, 33_990_000),
+  phone('iPhone Demo Mini', 'iPhone', 'middle', 14_990_000, 15, 330, 16_990_000),
   phone('iPhone Demo', 'iPhone', 'middle', 21_990_000, 17, 345),
   phone('iPhone Demo Max', 'iPhone', 'top', 35_990_000, 3, 305),
 ];

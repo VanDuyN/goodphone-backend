@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Transact } from '../../db/index.js';
-import { conflict, notFound } from '../../lib/errors.js';
+import { ApiError, conflict, notFound } from '../../lib/errors.js';
 import type { ImageStore, StoredImage } from '../../lib/images.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
@@ -75,6 +75,7 @@ export class ProductService {
       name_search: toSearchText(input.name),
       brand: input.brand,
       price: input.price,
+      original_price: input.originalPrice ?? null,
       stock: input.stock,
       sold: 0,
       rating: 0,
@@ -95,12 +96,22 @@ export class ProductService {
       throw conflict('STOCK_CHANGED', `The stock is now ${current.stock}; load the product again`);
     }
     const name = input.name ?? current.name;
+    const price = input.price ?? current.price;
+    if (input.originalPrice && input.originalPrice <= price) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'The request is not valid', [
+        { field: 'originalPrice', message: `Must be higher than the price, ${price}` },
+      ]);
+    }
+    const original =
+      input.originalPrice === undefined ? current.original_price : input.originalPrice;
     const row: ProductRow = {
       ...current,
       name,
       name_search: toSearchText(name),
       brand: input.brand ?? current.brand,
-      price: input.price ?? current.price,
+      price,
+      // A price raised to the old one or above ends the sale.
+      original_price: original !== null && original > price ? original : null,
       stock: input.stock ?? current.stock,
       specs: JSON.stringify(mergeSpecs(input.specs, JSON.parse(current.specs) as Specs)),
       updated_at: new Date().toISOString(),

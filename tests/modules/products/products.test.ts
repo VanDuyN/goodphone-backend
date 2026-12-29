@@ -114,6 +114,28 @@ describe('product administration', () => {
     expect(res.body.specs).toMatchObject({ ram: '12 GB', screenSize: '6.7 inch', gps: '' });
   });
 
+  it('puts a product on sale and ends the sale', async () => {
+    const id = await addProduct(ctx, admin, { price: 5_000_000 });
+    const patch = (body: object) =>
+      request(ctx.app).patch(`${API}/admin/products/${id}`).set(admin.auth).send(body);
+    const onSale = async () => (await get('/products?onSale=true')).body.pagination.total as number;
+
+    expect(await onSale()).toBe(0);
+    expect((await patch({ originalPrice: 5_000_000 })).body.error.details[0].field).toBe(
+      'originalPrice',
+    );
+    expect((await patch({ price: 4_000_000, originalPrice: 3_000_000 })).status).toBe(400);
+    const sale = await patch({ price: 4_000_000, originalPrice: 5_000_000 });
+    expect(sale.body).toMatchObject({ price: 4_000_000, originalPrice: 5_000_000 });
+    expect(await onSale()).toBe(1);
+
+    expect((await patch({ stock: 3 })).body.originalPrice).toBe(5_000_000);
+    expect((await patch({ price: 5_000_000 })).body.originalPrice).toBeNull();
+    await patch({ originalPrice: 6_000_000 });
+    expect((await patch({ originalPrice: null })).body.originalPrice).toBeNull();
+    expect(await onSale()).toBe(0);
+  });
+
   it('does not overwrite stock that sold while the form was open', async () => {
     const id = await addProduct(ctx, admin, { stock: 10 });
     const save = (body: object) =>

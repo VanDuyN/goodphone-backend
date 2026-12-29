@@ -50,6 +50,7 @@ export const products = sqliteTable('products', {
   updated_at: text().notNull(),
   deleted_at: text(),
   rating_count: integer().notNull().default(0),
+  original_price: integer(),
 });
 
 export const cartItems = sqliteTable(

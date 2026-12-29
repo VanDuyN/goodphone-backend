@@ -34,15 +34,23 @@ const specsSchema = z.object(
   >,
 );
 
+const price = z.number().int().min(1).max(1_000_000_000);
+
 const fields = {
   name: z.string().trim().min(1).max(150),
   brand: z.string().trim().min(1).max(50),
-  price: z.number().int().min(1).max(1_000_000_000),
+  price,
+  originalPrice: price.nullish(),
   stock: z.number().int().min(0).max(100_000),
   specs: specsSchema.optional(),
 };
 
-export const createProductSchema = z.object(fields);
+/** Both prices in one request have to make a sale; one alone is checked against the stored one. */
+const isSale = (body: { price?: number | undefined; originalPrice?: number | null | undefined }) =>
+  body.price === undefined || !body.originalPrice || body.originalPrice > body.price;
+const notASale = { path: ['originalPrice'], message: 'Must be higher than price' };
+
+export const createProductSchema = z.object(fields).refine(isSale, notASale);
 
 export const updateProductSchema = z
   .object({ ...fields, expectedStock: fields.stock })
@@ -55,7 +63,8 @@ export const updateProductSchema = z
   .refine((body) => body.expectedStock === undefined || body.stock !== undefined, {
     path: ['expectedStock'],
     message: 'Only goes together with stock',
-  });
+  })
+  .refine(isSale, notASale);
 
 const priceFilter = z.coerce.number().int().min(0).optional();
 
@@ -65,6 +74,7 @@ export const listProductsSchema = z.object({
   minPrice: priceFilter,
   maxPrice: priceFilter,
   inStock: z.enum(['true', 'false']).optional(),
+  onSale: z.enum(['true', 'false']).optional(),
   maxStock: z.coerce.number().int().min(0).optional(),
   sort: z
     .enum(['newest', 'price_asc', 'price_desc', 'best_selling', 'name', 'stock_asc'])
@@ -88,6 +98,11 @@ export const productSummarySchema = z
     name: z.string(),
     brand: z.string(),
     price: z.number().int(),
+    originalPrice: z
+      .number()
+      .int()
+      .nullable()
+      .meta({ description: 'Price before the sale, null when there is none' }),
     stock: z.number().int(),
     sold: z.number().int(),
     rating: z.number().meta({ description: 'Average with one decimal, 0 without ratings' }),
