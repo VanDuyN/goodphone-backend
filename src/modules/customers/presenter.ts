@@ -1,6 +1,7 @@
 import type { CustomerRow } from './repository.js';
+import type { Customer } from './schemas.js';
 
-export function toCustomer(row: CustomerRow) {
+export function toCustomer(row: CustomerRow): Customer {
   return {
     id: row.id,
     email: row.email,

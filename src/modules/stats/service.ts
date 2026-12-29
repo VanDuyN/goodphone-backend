@@ -2,6 +2,7 @@ import { addDays, dayOf, startOfDay } from '../../lib/vietnam-time.js';
 import { ORDER_STATUSES } from '../orders/index.js';
 import type { ProductService } from '../products/index.js';
 import type { DaySales, StatsRepository } from './repository.js';
+import type { Stats } from './schemas.js';
 
 export const LOW_STOCK = 5;
 const LOW_STOCK_LIMIT = 10;
@@ -15,7 +16,7 @@ export class StatsService {
     private readonly products: ProductService,
   ) {}
 
-  overview(now = new Date()) {
+  overview(now = new Date()): Stats {
     const today = dayOf(now);
     const monthStart = `${today.slice(0, 7)}-01`;
     const chartStart = addDays(today, 1 - CHART_DAYS);
@@ -33,7 +34,7 @@ export class StatsService {
     return {
       ordersByStatus: Object.fromEntries(
         ORDER_STATUSES.map((status) => [status, counts.get(status) ?? 0]),
-      ),
+      ) as Stats['ordersByStatus'],
       revenueToday: revenueOf(sales.filter(({ day }) => day === today)),
       revenueMonth: revenueOf(sales.filter(({ day }) => day >= monthStart)),
       salesByDay: Array.from({ length: CHART_DAYS }, (_, index) => {

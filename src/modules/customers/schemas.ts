@@ -8,3 +8,20 @@ export const listCustomersSchema = z.object({
 });
 
 export type ListCustomersQuery = z.infer<typeof listCustomersSchema>;
+
+// What the module answers with.
+
+export const customerSchema = z
+  .object({
+    id: z.string(),
+    email: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    phone: z.string(),
+    createdAt: z.iso.datetime(),
+    orderCount: z.number().int(),
+    totalSpent: z.number().int(),
+  })
+  .meta({ id: 'Customer' });
+
+export type Customer = z.infer<typeof customerSchema>;

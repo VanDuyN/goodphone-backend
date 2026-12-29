@@ -6,7 +6,13 @@ import { conflict, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { toUser } from './presenter.js';
 import type { Role, UserRepository, UserRow } from './repository.js';
-import type { PasswordChange, LoginInput, RegisterInput, ProfileChanges } from './schemas.js';
+import type {
+  PasswordChange,
+  LoginInput,
+  Session,
+  RegisterInput,
+  ProfileChanges,
+} from './schemas.js';
 
 const ISSUER = 'goodphone-backend';
 const ALGORITHM = 'HS256';
@@ -152,7 +158,7 @@ export class AuthService {
     this.users.delete(userId);
   }
 
-  private openSession(user: UserRow, familyId: string = randomUUID()) {
+  private openSession(user: UserRow, familyId: string = randomUUID()): Session {
     const now = Date.now();
     const refreshToken = randomBytes(32).toString('base64url');
     this.users.deleteExpiredRefreshTokens(new Date(now).toISOString());

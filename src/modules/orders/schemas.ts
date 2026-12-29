@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import { lineSchema } from '../cart/index.js';
 import { pageQuery } from '../../lib/pagination.js';
 import { phoneSchema } from '../../lib/phone.js';
 import { placeSchema } from '../addresses/index.js';
 import { daySchema } from '../../lib/vietnam-time.js';
-import { ORDER_STATUSES } from './status.js';
+import { ORDER_ACTIONS, ORDER_STATUSES } from './status.js';
+
+export const PAYMENT_METHODS = ['cod', 'mock_card'] as const;
 
 const productId = z.string().min(1).max(100);
 const isUnique = (ids: string[]) => new Set(ids).size === ids.length;
@@ -38,7 +41,7 @@ export const createOrderSchema = z
     phone: phoneSchema,
     shippingAddress: placeSchema,
     note: z.string().trim().max(500).default(''),
-    paymentMethod: z.enum(['cod', 'mock_card']).default('cod'),
+    paymentMethod: z.enum(PAYMENT_METHODS).default('cod'),
     saveAddress: z.boolean().default(false),
     expectedTotal: z.number().int().optional(),
   })
@@ -78,3 +81,101 @@ export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type LookupOrderInput = z.infer<typeof lookupOrderSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>;
 export type ListAllOrdersQuery = z.infer<typeof listAllOrdersSchema>;
+
+// What the module answers with.
+
+const money = {
+  subtotal: z.number().int(),
+  shippingFee: z.number().int(),
+  total: z.number().int(),
+};
+const moment = z.iso.datetime().nullable();
+
+export const quoteResultSchema = z
+  .object({ items: z.array(lineSchema), ...money })
+  .meta({ id: 'Quote' });
+
+export const orderSummarySchema = z
+  .object({
+    id: z.string(),
+    code: z.string(),
+    isGuest: z.boolean(),
+    status: z.enum(ORDER_STATUSES),
+    cancelledBy: z.enum(['customer', 'admin']).nullable(),
+    cancelReason: z.string().nullable(),
+    recipientName: z.string(),
+    phone: z.string(),
+    itemCount: z.number().int(),
+    ...money,
+    payment: z.object({
+      method: z.enum(PAYMENT_METHODS),
+      status: z.enum(['unpaid', 'paid', 'refunded']),
+      reference: z.string().nullable(),
+    }),
+    allowedActions: z.array(z.enum(ORDER_ACTIONS)),
+    createdAt: z.iso.datetime(),
+    confirmedAt: moment,
+    shippedAt: moment,
+    deliveredAt: moment,
+    completedAt: moment,
+    cancelledAt: moment,
+  })
+  .meta({ id: 'OrderSummary' });
+
+const details = {
+  shippingAddress: z.object({
+    street: z.string(),
+    ward: z.string(),
+    district: z.string(),
+    city: z.string(),
+  }),
+  note: z.string(),
+  items: z.array(
+    z.object({
+      productId: z.string().nullable(),
+      name: z.string(),
+      imageUrl: z.string().nullable(),
+      unitPrice: z.number().int(),
+      quantity: z.number().int(),
+      lineTotal: z.number().int(),
+    }),
+  ),
+};
+
+const adminFields = {
+  customer: z
+    .object({
+      id: z.string(),
+      email: z.string().nullable(),
+      firstName: z.string().nullable(),
+      lastName: z.string().nullable(),
+    })
+    .nullable()
+    .meta({ description: 'Null on guest orders and closed accounts' }),
+  nextStatus: z.enum(ORDER_STATUSES).nullable(),
+};
+
+export const orderSchema = orderSummarySchema.extend(details).meta({ id: 'Order' });
+
+export const adminOrderSummarySchema = orderSummarySchema
+  .extend(adminFields)
+  .meta({ id: 'AdminOrderSummary' });
+
+export const adminOrderSchema = adminOrderSummarySchema
+  .extend({
+    ...details,
+    history: z.array(
+      z.object({
+        status: z.enum(ORDER_STATUSES),
+        at: z.iso.datetime(),
+        by: z.enum(['customer', 'guest', 'admin']).nullable(),
+        name: z.string().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'AdminOrder' });
+
+export type Quote = z.infer<typeof quoteResultSchema>;
+export type OrderSummary = z.infer<typeof orderSummarySchema>;
+export type Order = z.infer<typeof orderSchema>;
+export type AdminOrder = z.infer<typeof adminOrderSchema>;

@@ -79,3 +79,45 @@ export const homeSchema = z.object({
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 export type ListProductsQuery = z.infer<typeof listProductsSchema>;
+
+// What the module answers with.
+
+export const productSummarySchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    brand: z.string(),
+    price: z.number().int(),
+    stock: z.number().int(),
+    sold: z.number().int(),
+    rating: z.number().meta({ description: 'Average with one decimal, 0 without ratings' }),
+    ratingCount: z.number().int(),
+    imageUrl: z.string().nullable(),
+  })
+  .meta({ id: 'ProductSummary' });
+
+export const productSchema = productSummarySchema
+  .extend({
+    specs: z.object(
+      Object.fromEntries(SPEC_FIELDS.map((field) => [field, z.string()])) as Record<
+        SpecField,
+        z.ZodString
+      >,
+    ),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Product' });
+
+export const homeSectionsSchema = z
+  .object({
+    sections: z.array(z.object({ key: z.string(), items: z.array(productSummarySchema) })),
+  })
+  .meta({ id: 'HomeSections' });
+
+export const brandListSchema = z.object({
+  items: z.array(z.object({ name: z.string(), productCount: z.number().int() })),
+});
+
+export type ProductSummary = z.infer<typeof productSummarySchema>;
+export type Product = z.infer<typeof productSchema>;

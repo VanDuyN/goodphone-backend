@@ -45,17 +45,20 @@ export function canCancel(status: OrderStatus, actor: Actor): boolean {
 
 export const canConfirmReceived = (status: OrderStatus) => status === 'delivered';
 
+export const ORDER_ACTIONS = ['cancel', 'confirm_received', 'advance'] as const;
+export type OrderAction = (typeof ORDER_ACTIONS)[number];
+
 /** What the customer's app should offer now. */
-export function customerActions(status: OrderStatus): string[] {
-  const actions: string[] = [];
+export function customerActions(status: OrderStatus): OrderAction[] {
+  const actions: OrderAction[] = [];
   if (canCancel(status, 'customer')) actions.push('cancel');
   if (canConfirmReceived(status)) actions.push('confirm_received');
   return actions;
 }
 
 /** What the admin screens should offer now. */
-export function adminActions(status: OrderStatus): string[] {
-  const actions: string[] = [];
+export function adminActions(status: OrderStatus): OrderAction[] {
+  const actions: OrderAction[] = [];
   if (canCancel(status, 'admin')) actions.push('cancel');
   if (nextStatus(status, false)) actions.push('advance');
   return actions;

@@ -28,6 +28,7 @@ export const ERROR_CODES = {
 } as const;
 
 type ErrorStatus = keyof typeof ERROR_CODES;
+export type ErrorCode = (typeof ERROR_CODES)[ErrorStatus][number];
 type CodeOf<Status extends ErrorStatus> = (typeof ERROR_CODES)[Status][number];
 
 /** An error that is safe to show to the client. Anything else becomes a 500. */
