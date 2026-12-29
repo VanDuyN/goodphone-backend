@@ -127,7 +127,7 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 }
 ```
 
-`expiresIn` is the life of the access token in seconds. When a request answers 401 `TOKEN_EXPIRED`, call `/auth/refresh` once and repeat it. A refresh token works once: each refresh returns a new pair, so store both. Presenting a refresh token that was already used ends that sign-in.
+`expiresIn` is the life of the access token in seconds. When a request answers 401 `TOKEN_EXPIRED`, call `/auth/refresh` once and repeat it. A refresh token works once: each refresh returns a new pair, so store both. When the answer to a refresh got lost, the same token can be sent again within 30 seconds of its first use and gives another pair. Presenting a used token later than that ends the sign-in.
 
 `POST /auth/register`
 

@@ -111,11 +111,23 @@ describe('refresh and logout', () => {
     expect(first.status).toBe(200);
     expect(first.body.refreshToken).not.toBe(refreshToken);
 
+    const longAgo = new Date(Date.now() - 31_000).toISOString();
+    ctx.db.prepare('UPDATE refresh_tokens SET used_at = ? WHERE used_at IS NOT NULL').run(longAgo);
     const replay = await post('/auth/refresh', { refreshToken });
     expect(replay.status).toBe(401);
     expect(replay.body.error.code).toBe('INVALID_REFRESH_TOKEN');
     const next = await post('/auth/refresh', { refreshToken: first.body.refreshToken });
     expect(next.status).toBe(401);
+  });
+
+  it('answers a retry when the first answer was lost', async () => {
+    const { refreshToken } = await signIn(ctx);
+    const lost = await post('/auth/refresh', { refreshToken });
+    const retry = await post('/auth/refresh', { refreshToken });
+    expect(retry.status).toBe(200);
+    expect(retry.body.refreshToken).not.toBe(lost.body.refreshToken);
+    const next = await post('/auth/refresh', { refreshToken: retry.body.refreshToken });
+    expect(next.status).toBe(200);
   });
 
   it('refuses an expired refresh token', async () => {
