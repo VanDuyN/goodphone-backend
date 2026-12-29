@@ -83,5 +83,6 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Blocking a customer | The shop could not stop an account that keeps placing orders it never accepts | xong `feat/block-customers` |
 | Alert when a sold-out phone is back | Whoever finds a phone sold out leaves, and the shop never learns that they wanted it | xong `feat/stock-alerts` |
 | Sales of any period and what sold best | The home screen only knows today, this month and the last seven days | xong `feat/sales-report` |
+| Guests cancelling their own order | They could find it by code and phone, and then had to call the shop | xong `feat/guest-cancel` |
 | Related phones on the screen of a product | A phone that is not quite right was a dead end. Now others of the brand and price | xong `feat/related-products` |
 | Variants of a phone: storage and colour, each with its price and stock | The app and the catalogue have one price and one stock per phone, so this changes every screen that sells. Plan: a table `variants` that carts and orders point to, one default variant for each phone of today, and then the app | chưa làm |

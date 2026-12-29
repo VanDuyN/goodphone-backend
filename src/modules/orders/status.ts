@@ -45,7 +45,7 @@ export function canCancel(status: OrderStatus, actor: Actor): boolean {
 
 export const canConfirmReceived = (status: OrderStatus) => status === 'delivered';
 
-export const ORDER_ACTIONS = ['cancel', 'confirm_received', 'advance'] as const;
+export const ORDER_ACTIONS = ['cancel', 'cancel_by_lookup', 'confirm_received', 'advance'] as const;
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
 
 /** What the customer's app should offer now. */
@@ -55,6 +55,10 @@ export function customerActions(status: OrderStatus): OrderAction[] {
   if (canConfirmReceived(status)) actions.push('confirm_received');
   return actions;
 }
+
+/** What the app should offer a guest, who has the code and the phone number instead of an account. */
+export const guestActions = (status: OrderStatus): OrderAction[] =>
+  canCancel(status, 'customer') ? ['cancel_by_lookup'] : [];
 
 /** What the admin screens should offer now. */
 export function adminActions(status: OrderStatus): OrderAction[] {

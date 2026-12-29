@@ -117,6 +117,8 @@ GUEST_ORDER=$(field id)
 buy_once
 [ "$(field id)" = "$GUEST_ORDER" ] || { echo 'the repeated request placed a second order' >&2; exit 1; }
 json 200 POST "$API/orders/lookup" "{\"code\":\"$(field code)\",\"phone\":\"0900000009\"}"
+json 201 POST "$API/orders" "$BUY_ONE"
+json 200 POST "$API/orders/lookup/cancel" "{\"code\":\"$(field code)\",\"phone\":\"0900000009\",\"reason\":\"Ordered by mistake\"}"
 
 # Admin
 json 200 POST "$API/auth/login" "{\"email\":\"$(setting SEED_ADMIN_EMAIL)\",\"password\":\"$(setting SEED_ADMIN_PASSWORD)\"}"

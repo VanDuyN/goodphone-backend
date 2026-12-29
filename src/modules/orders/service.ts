@@ -16,6 +16,7 @@ import type {
   ExportOrdersQuery,
   ListAllOrdersQuery,
   ListOrdersQuery,
+  CancelByLookupInput,
   LookupOrderInput,
   Purchase,
   Quote,
@@ -26,6 +27,7 @@ import {
   canCancel,
   canConfirmReceived,
   customerActions,
+  guestActions,
   type OrderAction,
   nextStatus,
   type Actor,
@@ -148,7 +150,9 @@ export class OrderService {
       }
       return row;
     });
-    return user ? this.getForCustomer(user, order.id) : this.view(this.require(order.id), []);
+    return user
+      ? this.getForCustomer(user, order.id)
+      : this.viewWithoutAccount(this.require(order.id));
   }
 
   listForCustomer(user: UserRow, query: ListOrdersQuery) {
@@ -165,10 +169,18 @@ export class OrderService {
     return this.view(row, customerActions(row.status));
   }
 
-  lookup({ code, phone }: LookupOrderInput) {
-    const row = this.orders.findByCode(code);
-    if (!row || row.phone !== phone) throw notFound('Order');
-    return this.view(row, []);
+  lookup(input: LookupOrderInput) {
+    return this.viewWithoutAccount(this.requireByCode(input));
+  }
+
+  /** For guests only: whoever has an account signs in, which proves more than a phone number. */
+  cancelByLookup({ reason, ...input }: CancelByLookupInput) {
+    this.transact(() => {
+      const row = this.requireByCode(input);
+      if (row.user_id !== null) throw notFound('Order');
+      this.cancel(row, undefined, 'customer', reason);
+    });
+    return this.lookup(input);
   }
 
   cancelAsCustomer(user: UserRow, id: string, reason: string) {
@@ -291,7 +303,7 @@ export class OrderService {
     this.record(updated, actor, by, now);
   }
 
-  private cancel(row: OrderRow, by: UserRow, actor: Actor, reason: string) {
+  private cancel(row: OrderRow, by: UserRow | undefined, actor: Actor, reason: string) {
     if (!canCancel(row.status, actor)) throw invalidChange(row.status);
     for (const item of this.orders.items(row.id)) {
       this.products.returnStock(item.product_id, item.quantity);
@@ -425,9 +437,19 @@ export class OrderService {
     return toOrder(row, this.orders.items(row.id), allowedActions);
   }
 
+  private viewWithoutAccount(row: OrderSummaryRow) {
+    return this.view(row, row.user_id === null ? guestActions(row.status) : []);
+  }
+
   private require(id: string): OrderSummaryRow {
     const row = this.orders.findById(id);
     if (!row) throw notFound('Order');
+    return row;
+  }
+
+  private requireByCode({ code, phone }: LookupOrderInput): OrderSummaryRow {
+    const row = this.orders.findByCode(code);
+    if (!row || row.phone !== phone) throw notFound('Order');
     return row;
   }
 
