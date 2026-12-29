@@ -55,6 +55,10 @@ export const ORDER_ACTIONS = [
   'change_delivery',
   'confirm_received',
   'advance',
+  'request_return',
+  'accept_return',
+  'reject_return',
+  'refund_return',
 ] as const;
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
 

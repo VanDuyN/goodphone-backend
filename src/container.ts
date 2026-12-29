@@ -22,6 +22,7 @@ import { MailQueue } from './modules/mail-queue/service.js';
 import { OneTimeCodeRepository } from './modules/one-time-codes/repository.js';
 import { OneTimeCodes } from './modules/one-time-codes/service.js';
 import { CheckoutService } from './modules/orders/checkout.js';
+import { ReturnService } from './modules/orders/returns.js';
 import { OrderMailer } from './modules/orders/mails.js';
 import { OrderRepository } from './modules/orders/repository.js';
 import { OrderService } from './modules/orders/service.js';
@@ -73,9 +74,16 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
   const mailQueue = new MailQueue(new MailRepository(queries), sendMail, logger);
   const orderMailer = new OrderMailer(auth, mailQueue);
   const orderRepository = new OrderRepository(queries);
-  const orders = new OrderService(orderRepository, products, discounts, transact, (order) => {
-    orderMailer.send(order);
-  });
+  const orders = new OrderService(
+    orderRepository,
+    products,
+    discounts,
+    transact,
+    config.returnDays,
+    (order) => {
+      orderMailer.send(order);
+    },
+  );
   const reviews = new ReviewService(new ReviewRepository(queries), products, transact);
 
   return {
@@ -101,6 +109,16 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
     orders,
     passwordResets: new PasswordResetService(codes, auth, sendMail, logger),
     products,
+    returns: new ReturnService(
+      orders,
+      orderRepository,
+      products,
+      transact,
+      config.returnDays,
+      (order) => {
+        orderMailer.sendReturn(order);
+      },
+    ),
     reviews,
     stockAlerts: new StockAlertService(
       new StockAlertRepository(queries),

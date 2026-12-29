@@ -24,6 +24,17 @@ export function toOrderSummary(row: OrderSummaryRow, allowedActions: OrderAction
       reference: row.payment_reference,
     },
     allowedActions,
+    return:
+      row.return_status && row.return_requested_at
+        ? {
+            status: row.return_status,
+            reason: row.return_reason ?? '',
+            answer: row.return_answer,
+            requestedAt: row.return_requested_at,
+            decidedAt: row.return_decided_at,
+            refundedAt: row.refunded_at,
+          }
+        : null,
     createdAt: row.created_at,
     confirmedAt: row.confirmed_at,
     shippedAt: row.shipped_at,

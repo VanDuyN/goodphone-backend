@@ -77,7 +77,10 @@ export class OrderRepository {
 
   /** Orders that are still on their way to the customer. */
   countOpen(userId: string): number {
-    const open = notInArray(orders.status, ['completed', 'cancelled']);
+    const open = or(
+      notInArray(orders.status, ['completed', 'cancelled']),
+      inArray(orders.return_status, ['requested', 'accepted']),
+    );
     return countRows(this.db, orders, and(eq(orders.user_id, userId), open));
   }
 
@@ -96,6 +99,7 @@ export class OrderRepository {
         ward: '',
         district: '',
         note: '',
+        return_reason: sql`CASE WHEN ${orders.return_reason} IS NOT NULL THEN '' END`,
         cancel_reason: sql`CASE ${orders.cancelled_by} WHEN 'customer' THEN '' ELSE ${orders.cancel_reason} END`,
       })
       .where(eq(orders.user_id, userId))
@@ -158,6 +162,7 @@ export class OrderRepository {
           )
         : undefined,
       customerFilter(query.customer),
+      query.returnStatus ? eq(orders.return_status, query.returnStatus) : undefined,
       from ? gte(orders.created_at, startOfDay(from)) : undefined,
       to ? lt(orders.created_at, startOfDay(addDays(to, 1))) : undefined,
     );
@@ -183,6 +188,22 @@ export class OrderRepository {
         delivered_at: order.delivered_at,
         completed_at: order.completed_at,
         cancelled_at: order.cancelled_at,
+      })
+      .where(eq(orders.id, order.id))
+      .run();
+  }
+
+  updateReturn(order: OrderRow) {
+    this.db
+      .update(orders)
+      .set({
+        return_status: order.return_status,
+        return_reason: order.return_reason,
+        return_answer: order.return_answer,
+        return_requested_at: order.return_requested_at,
+        return_decided_at: order.return_decided_at,
+        refunded_at: order.refunded_at,
+        payment_status: order.payment_status,
       })
       .where(eq(orders.id, order.id))
       .run();

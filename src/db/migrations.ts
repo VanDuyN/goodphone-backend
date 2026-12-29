@@ -408,4 +408,18 @@ export const migrations: Migration[] = [
         CHECK (delivery_changed_by IN ('customer', 'admin'));
     `,
   },
+  {
+    id: 25,
+    name: 'returned orders',
+    sql: `
+      ALTER TABLE orders ADD COLUMN return_status TEXT
+        CHECK (return_status IN ('requested', 'accepted', 'rejected', 'refunded'));
+      ALTER TABLE orders ADD COLUMN return_reason TEXT;
+      ALTER TABLE orders ADD COLUMN return_answer TEXT;
+      ALTER TABLE orders ADD COLUMN return_requested_at TEXT;
+      ALTER TABLE orders ADD COLUMN return_decided_at TEXT;
+      ALTER TABLE orders ADD COLUMN refunded_at TEXT;
+      CREATE INDEX orders_by_return ON orders(return_status) WHERE return_status IS NOT NULL;
+    `,
+  },
 ];

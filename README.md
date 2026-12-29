@@ -14,7 +14,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Browse and search products by name (with or without Vietnamese accents), brand, price and stock, and switch between the storage and colour versions of a phone
 - Keep a cart, favourites and up to 20 delivery addresses
 - Order from the cart or with "buy now", with an account or as a guest, and lower the price with a discount code
-- Follow an order, correct its address or cancel it while it is still pending, confirm that it arrived; guests look up and cancel theirs with the order code and phone number
+- Follow an order, correct its address or cancel it while it is still pending, confirm that it arrived, ask to send it back within seven days; guests look up and cancel theirs with the order code and phone number
 - Rate and review a phone they received
 - Get a mail when a sold-out phone is back
 
@@ -23,6 +23,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Add, edit, hide and delete products, with several photos and a price before a sale; see who changed what
 - Make discount codes with a period, a lowest order value and a number of uses
 - Move orders through their steps or cancel them with a reason, and see who did each step; cancelled stock goes back on the shelf
+- Answer requests to send an order back and note the refund, which leaves the sales figures
 - Download the orders as a CSV file for a spreadsheet
 - Look up customers, with their number of orders and what they spent, and block an account
 - See orders per status, revenue, the best sellers of any period, and products that are running out

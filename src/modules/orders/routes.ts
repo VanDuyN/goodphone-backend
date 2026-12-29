@@ -14,12 +14,17 @@ import {
   lookupOrderSchema,
   orderHeadersSchema,
   quoteSchema,
+  refundReturnSchema,
+  rejectReturnSchema,
+  requestReturnSchema,
 } from './schemas.js';
+import type { ReturnService } from './returns.js';
 import type { OrderService } from './service.js';
 
 export function orderRoutes(
   checkout: CheckoutService,
   orders: OrderService,
+  returns: ReturnService,
   guards: AuthGuards,
 ): Router {
   const router = Router();
@@ -68,10 +73,19 @@ export function orderRoutes(
     res.json(orders.confirmReceived(currentUser(req), req.params.id));
   });
 
+  router.post('/:id/return', (req, res) => {
+    const { reason } = requestReturnSchema.parse(req.body);
+    res.json(returns.request(currentUser(req), req.params.id, reason));
+  });
+
   return router;
 }
 
-export function adminOrderRoutes(orders: OrderService, guards: AuthGuards): Router {
+export function adminOrderRoutes(
+  orders: OrderService,
+  returns: ReturnService,
+  guards: AuthGuards,
+): Router {
   const router = Router();
   router.use(guards.requireAdmin);
 
@@ -106,6 +120,18 @@ export function adminOrderRoutes(orders: OrderService, guards: AuthGuards): Rout
 
   router.patch('/:id/delivery', (req, res) => {
     res.json(orders.changeDeliveryAsAdmin(req.params.id, changeDeliverySchema.parse(req.body)));
+  });
+
+  router.post('/:id/return/accept', (req, res) => {
+    res.json(returns.accept(req.params.id));
+  });
+
+  router.post('/:id/return/reject', (req, res) => {
+    res.json(returns.reject(req.params.id, rejectReturnSchema.parse(req.body).reason));
+  });
+
+  router.post('/:id/return/refund', (req, res) => {
+    res.json(returns.refund(req.params.id, refundReturnSchema.parse(req.body).restock));
   });
 
   return router;
