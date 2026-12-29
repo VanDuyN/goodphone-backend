@@ -29,12 +29,19 @@ export type PhotoRow = typeof productPhotos.$inferSelect;
 export type NewEvent = Omit<typeof productEvents.$inferSelect, 'id'>;
 export type EventRow = NewEvent & { user_name: string | null };
 
+/**
+ * The average as if five more customers had given 3 stars, so that one happy customer does not lift
+ * a phone above another that hundreds like.
+ */
+const weightedRating = sql`(${products.rating} * ${products.rating_count} + 15.0) / (${products.rating_count} + 5)`;
+
 // `id` closes every order so that pages never overlap when values are equal.
 const ORDER_BY: Record<ListProductsQuery['sort'], SQL> = {
   newest: desc(products.created_at),
   price_asc: asc(products.price),
   price_desc: desc(products.price),
   best_selling: desc(products.sold),
+  top_rated: desc(weightedRating),
   name: asc(products.name_search),
   stock_asc: asc(products.stock),
 };

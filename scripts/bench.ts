@@ -101,6 +101,7 @@ const paths = [
   '/products',
   '/products?q=may%2049&sort=price_asc',
   '/products?sort=best_selling&page=50',
+  '/products?sort=top_rated',
   '/products/home',
   `/products/${productId}`,
   `/products/${productId}/related`,

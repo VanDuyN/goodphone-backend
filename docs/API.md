@@ -261,7 +261,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 | `inStock` | `true` keeps only products with stock |
 | `onSale` | `true` keeps only products with an `originalPrice` |
 | `maxStock` | Keeps products with at most this many in stock |
-| `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `name`, `stock_asc` |
+| `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `top_rated`, `name`, `stock_asc`. `top_rated` counts five more reviews of 3 stars for each phone, so that a single 5 does not beat hundreds of 4.8 |
 | `page`, `limit` | See Pagination |
 
 `GET /products/:id/related?limit=10` suggests phones that are in stock: the same brand first, then the nearest in price. `limit` is 1 to 20, default 10; there may be fewer.
