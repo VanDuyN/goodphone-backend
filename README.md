@@ -79,6 +79,7 @@ src/
 - The role is read from the database on every request, never from what the app claims.
 - Checkout runs in one transaction: prices come from the database, stock is checked and taken, the cart is emptied. Two buyers cannot both get the last phone.
 - Order lines keep the name and price of the moment of purchase, so later edits do not change old orders.
+- Password guessing, order lookups and guest orders are rate limited per client.
 - Passwords are hashed with scrypt. Refresh tokens are stored as hashes, change at every use, and reusing an old one signs that device out.
 
 The full contract, with every route, field and error code, is in [`docs/API.md`](docs/API.md).
@@ -93,4 +94,4 @@ ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_PHONE=... npm run create-admin
 npm start
 ```
 
-The data lives in `DATABASE_PATH` and `UPLOAD_DIR`. Put a reverse proxy with HTTPS in front, because release builds of the app only accept `https`. SQLite means one server process on one machine, which suits a single shop.
+The data lives in `DATABASE_PATH` and `UPLOAD_DIR`. Put a reverse proxy with HTTPS in front, because release builds of the app only accept `https`, and set `TRUST_PROXY=1` so that the rate limits see the address of the client instead of the proxy's. SQLite means one server process on one machine, which suits a single shop.

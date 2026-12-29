@@ -20,6 +20,7 @@ export const ERROR_CODES = {
     'INVALID_STATUS_CHANGE',
   ],
   413: ['FILE_TOO_LARGE', 'BODY_TOO_LARGE'],
+  429: ['TOO_MANY_REQUESTS'],
   500: ['INTERNAL_ERROR'],
 } as const;
 
