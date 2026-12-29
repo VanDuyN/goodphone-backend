@@ -7,6 +7,10 @@ export async function cleanUploads(products: ProductService, args: string[]): Pr
 
   const images = await products.findUnusedImages(new Date());
   if (images.length === 0) return 'Every photo is in use';
+  // A wrong DATABASE_PATH opens a new, empty database, in which no photo is in use.
+  if (products.isEmpty()) {
+    throw new Error('There are photos but never was a product. Is DATABASE_PATH right?');
+  }
 
   const size = images.reduce((total, image) => total + image.bytes, 0);
   const summary = `${images.length} unused, ${Math.ceil(size / 1024)} KB`;

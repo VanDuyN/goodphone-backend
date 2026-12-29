@@ -57,7 +57,7 @@ The two demo accounts, one admin and one customer, are the `SEED_*` values in [`
 | `npm run bench` | Times the read routes in memory with 5,000 products and 100,000 orders |
 | `npm run create-admin` | Creates the first admin of a real installation |
 | `npm run backup` | Copies the database and the photos to a new folder in `backups/`, also while the server runs |
-| `npm run clean-uploads` | Lists the photos that no product or order shows; `npm run clean-uploads -- --delete` removes them |
+| `npm run clean-uploads` | Lists the photos that no product or order shows; `npm run clean-uploads -- --delete` removes them. It refuses when the database never had a product |
 
 ## Run it in Docker
 
