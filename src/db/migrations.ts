@@ -378,4 +378,16 @@ export const migrations: Migration[] = [
     name: 'blocked customers',
     sql: 'ALTER TABLE users ADD COLUMN blocked_at TEXT;',
   },
+  {
+    id: 22,
+    name: 'stock alerts',
+    sql: `
+      CREATE TABLE stock_alerts (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL REFERENCES products(id),
+        added_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, product_id)
+      ) STRICT, WITHOUT ROWID;
+    `,
+  },
 ];

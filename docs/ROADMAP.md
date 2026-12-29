@@ -81,5 +81,6 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Taking a phone off sale for a while | The only way was to delete it, which throws away its photos and cannot be undone. Now an admin hides it, or prepares a new one before anybody sees it | xong `feat/hidden-products` |
 | Answering reviews | Admins could only delete a bad review, and had to open every phone to find new ones. Now one list with what waits for an answer, and a reply below the review | xong `feat/review-replies` |
 | Blocking a customer | The shop could not stop an account that keeps placing orders it never accepts | xong `feat/block-customers` |
+| Alert when a sold-out phone is back | Whoever finds a phone sold out leaves, and the shop never learns that they wanted it | xong `feat/stock-alerts` |
 | Related phones on the screen of a product | A phone that is not quite right was a dead end. Now others of the brand and price | xong `feat/related-products` |
 | Variants of a phone: storage and colour, each with its price and stock | The app and the catalogue have one price and one stock per phone, so this changes every screen that sells. Plan: a table `variants` that carts and orders point to, one default variant for each phone of today, and then the app | chưa làm |

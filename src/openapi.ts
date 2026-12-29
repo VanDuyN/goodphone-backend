@@ -13,6 +13,7 @@ import { favouriteDocs } from './modules/favourites/openapi.js';
 import { orderDocs } from './modules/orders/openapi.js';
 import { productDocs } from './modules/products/openapi.js';
 import { reviewDocs } from './modules/reviews/openapi.js';
+import { stockAlertDocs } from './modules/stock-alerts/openapi.js';
 import { statsDocs } from './modules/stats/openapi.js';
 
 const GROUPS: Record<string, ModuleDocs> = {
@@ -21,6 +22,7 @@ const GROUPS: Record<string, ModuleDocs> = {
   Products: productDocs,
   Reviews: reviewDocs,
   Favourites: favouriteDocs,
+  'Stock alerts': stockAlertDocs,
   Cart: cartDocs,
   Addresses: addressDocs,
   Orders: orderDocs,

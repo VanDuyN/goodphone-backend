@@ -86,8 +86,8 @@ describe('an id', () => {
   it.each(table(withParameter))('that nobody has gives an error in %s', async (_name, route) => {
     for (const id of ['does-not-exist', '%00', '..%2F..%2Fetc', "'%20OR%201=1", 'x'.repeat(3000)]) {
       const { status } = await call(route, id).send(route.body ? {} : undefined);
-      // Taking away a favourite that is not there has the wanted result, so it succeeds.
-      const harmless = route.id === 'removeFavourite' ? [204] : [];
+      // Taking away what is not there has the wanted result, so these two succeed.
+      const harmless = ['removeFavourite', 'removeStockAlert'].includes(route.id) ? [204] : [];
       expect([400, 404, ...harmless], id).toContain(status);
     }
   });

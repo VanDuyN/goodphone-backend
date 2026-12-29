@@ -112,6 +112,8 @@ flowchart LR
   reviews --> products
   stats --> orders
   stats --> products
+  stock-alerts --> mail-queue
+  stock-alerts --> products
 ```
 
 ESLint checks the imports, file by file (`eslint.config.js`). Circles, table owners, the shape of a module

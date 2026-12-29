@@ -31,6 +31,7 @@ const owners: Record<string, string> = {
   products: 'products',
   refreshTokens: 'auth',
   reviews: 'reviews',
+  stockAlerts: 'stock-alerts',
   users: 'auth',
 };
 
