@@ -1,4 +1,4 @@
-import { eq, lte, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, sql } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
 import { refreshTokens, users } from '../../db/schema.js';
 
@@ -60,6 +60,19 @@ export class UserRepository {
       })
       .where(eq(users.id, id))
       .run();
+  }
+
+  /** An account that is blocked already keeps its first date. */
+  block(id: string, now: string) {
+    this.db
+      .update(users)
+      .set({ blocked_at: now, token_version: sql`${users.token_version} + 1` })
+      .where(and(eq(users.id, id), isNull(users.blocked_at)))
+      .run();
+  }
+
+  unblock(id: string) {
+    this.db.update(users).set({ blocked_at: null }).where(eq(users.id, id)).run();
   }
 
   /** Sign-ins, cart, addresses, favourites and reviews go with it. Orders have to be let go first. */

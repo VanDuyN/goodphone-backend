@@ -18,6 +18,7 @@ export const users = sqliteTable('users', {
   token_version: integer().notNull().default(0),
   created_at: text().notNull(),
   updated_at: text().notNull(),
+  blocked_at: text(),
 });
 
 export const refreshTokens = sqliteTable('refresh_tokens', {

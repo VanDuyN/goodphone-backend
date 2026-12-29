@@ -23,7 +23,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Make discount codes with a period, a lowest order value and a number of uses
 - Move orders through their steps or cancel them with a reason, and see who did each step; cancelled stock goes back on the shelf
 - Download the orders as a CSV file for a spreadsheet
-- Look up customers, with their number of orders and what they spent
+- Look up customers, with their number of orders and what they spent, and block an account
 - See orders per status, revenue by day and month, and products that are running out
 - See the reviews that wait for an answer, answer or remove them
 

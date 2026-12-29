@@ -4,6 +4,10 @@ import { pageQuery } from '../../lib/pagination.js';
 export const listCustomersSchema = z.object({
   q: z.string().trim().max(100).optional(),
   sort: z.enum(['newest', 'top_spending']).default('newest'),
+  isBlocked: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
   ...pageQuery,
 });
 
@@ -21,6 +25,7 @@ export const customerSchema = z
     createdAt: z.iso.datetime(),
     orderCount: z.number().int(),
     totalSpent: z.number().int(),
+    isBlocked: z.boolean(),
   })
   .meta({ id: 'Customer' });
 

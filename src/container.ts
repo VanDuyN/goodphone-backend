@@ -88,7 +88,7 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
     addresses,
     auth,
     cart,
-    customers: new CustomerService(new CustomerRepository(queries)),
+    customers: new CustomerService(new CustomerRepository(queries), auth),
     discounts,
     emailChange: new EmailChangeService(codes, auth, mailQueue, sendMail, transact, logger),
     favourites: new FavouriteService(new FavouriteRepository(queries), products),
