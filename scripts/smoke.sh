@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Calls every endpoint of a running, seeded server with curl and checks each
+# status code. It adds a customer, a product and orders: use a local database.
+#   npm run seed && npm run dev      (in one terminal)
+#   npm run smoke                    (in another)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+setting() { sed -n "s/^$1=//p" .env | tail -1; }
+PORT=$(setting PORT)
+ROOT=${1:-http://localhost:${PORT:-4000}}
+API=$ROOT/api/v1
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+BODY=$WORK/body
+TOKEN=
+CALLS=0
+
+# call <expected status> <method> <url> [curl options]
+call() {
+  local expected=$1 method=$2 url=$3 status
+  shift 3
+  status=$(curl -sS -o "$BODY" -w '%{http_code}' -X "$method" "$url" \
+    ${TOKEN:+-H "Authorization: Bearer $TOKEN"} "$@")
+  CALLS=$((CALLS + 1))
+  printf '%s  %-6s %s\n' "$status" "$method" "${url#"$ROOT"}"
+  if [ "$status" != "$expected" ]; then
+    echo "expected $expected, got:" >&2
+    head -c 600 "$BODY" >&2
+    exit 1
+  fi
+}
+json() { call "$1" "$2" "$3" -H 'Content-Type: application/json' -d "$4"; }
+# field <path>: reads a value of the last answer, for example items.0.id
+field() {
+  node -e '
+    let value = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    for (const key of process.argv[2].split(".")) value = value?.[key];
+    if (value === undefined) { console.error("no field " + process.argv[2]); process.exit(1); }
+    console.log(value);' "$BODY" "$1"
+}
+
+call 200 GET "$ROOT/health"
+
+# Catalogue
+call 200 GET "$API/products?q=demo&sort=price_asc&limit=5"
+PRODUCT=$(field items.0.id)
+IMAGE=$(field items.0.imageUrl)
+call 200 GET "$API/products/home"
+call 200 GET "$API/brands"
+call 200 GET "$API/products/$PRODUCT"
+call 200 GET "$ROOT$IMAGE"
+cp "$BODY" "$WORK/phone.png"
+
+# Account
+EMAIL="smoke-$(date +%s)-$$@example.com"
+json 201 POST "$API/auth/register" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-1\",\"firstName\":\"Smoke\",\"lastName\":\"Test\",\"phone\":\"0900000009\"}"
+json 200 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-1\"}"
+json 200 POST "$API/auth/refresh" "{\"refreshToken\":\"$(field refreshToken)\"}"
+TOKEN=$(field accessToken)
+call 200 GET "$API/me"
+json 200 PATCH "$API/me" '{"firstName":"Smoky"}'
+json 204 POST "$API/me/password" '{"currentPassword":"smoke-test-1","newPassword":"smoke-test-2"}'
+call 401 GET "$API/me"
+TOKEN=
+json 200 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-2\"}"
+TOKEN=$(field accessToken)
+REFRESH=$(field refreshToken)
+
+# Addresses
+json 201 POST "$API/addresses" '{"street":"1 Smoke Street","ward":"Ward 1","district":"District 1"}'
+ADDRESS=$(field id)
+json 200 PATCH "$API/addresses/$ADDRESS" '{"street":"2 Smoke Street"}'
+call 200 GET "$API/addresses"
+call 204 DELETE "$API/addresses/$ADDRESS"
+
+# Cart
+json 200 POST "$API/cart/items" "{\"productId\":\"$PRODUCT\",\"quantity\":1}"
+json 200 PUT "$API/cart/items/$PRODUCT" '{"quantity":2}'
+call 200 GET "$API/cart"
+call 200 DELETE "$API/cart/items/$PRODUCT"
+call 200 DELETE "$API/cart"
+json 200 POST "$API/cart/items" "{\"productId\":\"$PRODUCT\",\"quantity\":1}"
+
+# Orders
+DELIVERY='"recipientName":"Smoke Test","phone":"0900000009","shippingAddress":{"street":"1 Smoke Street","ward":"Ward 1","district":"District 1"}'
+json 200 POST "$API/orders/quote" "{\"cartProductIds\":[\"$PRODUCT\"]}"
+json 201 POST "$API/orders" "{\"cartProductIds\":[\"$PRODUCT\"],$DELIVERY}"
+ORDER=$(field id)
+json 201 POST "$API/orders" "{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\":1}],\"paymentMethod\":\"mock_card\",$DELIVERY}"
+UNWANTED=$(field id)
+call 200 GET "$API/orders?group=active"
+call 200 GET "$API/orders/$ORDER"
+json 200 POST "$API/orders/$UNWANTED/cancel" '{"reason":"Smoke test cancels this"}'
+CUSTOMER_TOKEN=$TOKEN
+TOKEN=
+json 201 POST "$API/orders" "{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\":1}],$DELIVERY}"
+GUEST_ORDER=$(field id)
+json 200 POST "$API/orders/lookup" "{\"code\":\"$(field code)\",\"phone\":\"0900000009\"}"
+
+# Admin
+json 200 POST "$API/auth/login" "{\"email\":\"$(setting SEED_ADMIN_EMAIL)\",\"password\":\"$(setting SEED_ADMIN_PASSWORD)\"}"
+TOKEN=$(field accessToken)
+call 201 POST "$API/admin/products" -F 'data={"name":"Smoke phone","brand":"Nokia","price":1000000,"stock":3}' -F "image=@$WORK/phone.png;type=image/png"
+NEW_PRODUCT=$(field id)
+json 200 PATCH "$API/admin/products/$NEW_PRODUCT" '{"price":1100000}'
+call 200 PUT "$API/admin/products/$NEW_PRODUCT/image" -F "image=@$WORK/phone.png;type=image/png"
+call 204 DELETE "$API/admin/products/$NEW_PRODUCT"
+call 200 GET "$API/admin/orders?q=smoke"
+call 200 GET "$API/admin/orders/$ORDER"
+json 200 POST "$API/admin/orders/$GUEST_ORDER/cancel" '{"reason":"Smoke test cancels this"}'
+for STATUS in pending confirmed shipping; do
+  json 200 POST "$API/admin/orders/$ORDER/advance" "{\"from\":\"$STATUS\"}"
+done
+TOKEN=$CUSTOMER_TOKEN
+call 403 GET "$API/admin/orders"
+call 200 POST "$API/orders/$ORDER/confirm-received"
+json 204 POST "$API/auth/logout" "{\"refreshToken\":\"$REFRESH\"}"
+TOKEN=
+call 401 GET "$API/me"
+
+echo "All $CALLS calls answered as expected"
