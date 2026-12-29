@@ -36,7 +36,8 @@ export const documentedRoutes: DocumentedRoute[] = Object.entries(GROUPS).flatMa
   Object.entries(docs).map(([id, route]) => ({ ...route, id, tag })),
 );
 
-export const successStatus = ({ answer, status = 200 }: RouteDoc) => (answer ? status : 204);
+export const successStatus = ({ answer, csv, status = 200 }: RouteDoc) =>
+  (answer ?? csv) ? status : 204;
 
 const errorStatuses = Object.entries(ERROR_CODES) as [string, readonly ErrorCode[]][];
 
@@ -100,6 +101,12 @@ function requestBody({ body, image }: RouteDoc) {
   };
 }
 
+function success({ answer, csv }: RouteDoc) {
+  if (csv) return { description: 'A file', content: { 'text/csv': { schema: z.string() } } };
+  if (!answer) return { description: 'Done, with nothing to say' };
+  return { description: 'Done', content: { 'application/json': { schema: answer } } };
+}
+
 function pathParams(path: string) {
   const names = [...path.matchAll(/:(\w+)/g)].map(([, name = '']) => name);
   if (names.length === 0) return {};
@@ -122,7 +129,7 @@ export function createOpenApiDocument() {
   };
 
   for (const route of documentedRoutes) {
-    const { access, answer, headers, id, method, path, query, summary, tag } = route;
+    const { access, headers, id, method, path, query, summary, tag } = route;
     registry.registerPath({
       method,
       path: path.replace(/:(\w+)/g, '{$1}'),
@@ -137,9 +144,7 @@ export function createOpenApiDocument() {
         ...requestBody(route),
       },
       responses: {
-        [successStatus(route)]: answer
-          ? { description: 'Done', content: { 'application/json': { schema: answer } } }
-          : { description: 'Done, with nothing to say' },
+        [successStatus(route)]: success(route),
         ...errorResponses(route),
       },
     });

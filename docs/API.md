@@ -42,7 +42,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -529,6 +529,7 @@ No real payment takes place anywhere in this project.
 | Method and path | Access | Success |
 |---|---|---|
 | `GET /admin/orders` | admin | 200 page of AdminOrderSummary |
+| `GET /admin/orders/export` | admin | 200, a CSV file |
 | `GET /admin/orders/:id` | admin | 200 AdminOrder |
 | `POST /admin/orders/:id/advance` | admin | 200 AdminOrder |
 | `POST /admin/orders/:id/cancel` | admin | 200 AdminOrder |
@@ -565,6 +566,8 @@ No real payment takes place anywhere in this project.
 | `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, compared with `createdAt` |
 | `sort` | `newest` (default), `oldest`, `highest_total` |
 | `page`, `limit` | See Pagination |
+
+`GET /admin/orders/export` takes the same parameters except `page` and `limit`, and answers with `orders.csv` (`text/csv`, UTF-8) in place of JSON: one row per order, with Vietnamese column names, times in Vietnam and amounts in dong. It opens in Excel and Google Sheets. Text that a spreadsheet would run as a formula gets a `'` in front. More than 5,000 matching orders → 409 `EXPORT_TOO_LARGE`; choose fewer days with `from` and `to`. The file holds names, phone numbers and addresses, so keep it as safe as the database.
 
 `POST /admin/orders/:id/advance` takes `{ "from": "pending" }`, the status shown on the screen, and moves the order one step. If the order is no longer in that status, because someone else moved it or the button was pressed twice → 409 `INVALID_STATUS_CHANGE`, and nothing changes. An admin may also advance `delivered` to `completed` when a customer never confirms.
 
