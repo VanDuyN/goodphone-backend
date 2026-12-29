@@ -43,6 +43,14 @@ describe('a body', () => {
     expect([large.status, large.body.error.code]).toEqual([413, 'BODY_TOO_LARGE']);
   });
 
+  it('in an unknown encoding is refused', async () => {
+    const res = await request(ctx.app)
+      .post(`${API}/auth/login`)
+      .set('Content-Type', 'application/json; charset=klingon')
+      .send('{}');
+    expect([res.status, res.body.error.code]).toEqual([400, 'INVALID_BODY']);
+  });
+
   it.each(table(withBody))('of the wrong type is refused by %s', async (_name, route) => {
     for (const body of ['[]', '[null]', '{"items": 1, "email": {}, "productId": []}']) {
       const { status } = await call(route).type('json').send(body);

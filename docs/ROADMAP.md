@@ -29,6 +29,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
 | The start fails without a strong `JWT_SECRET`            | A random secret hides a forgotten setting and signs everybody out at each start      | xong `feat/required-secret` |
 | Forgotten password                                       | A customer without the password loses the account. Needs a mail service chosen by the owner; plan: one-time hashed token, 30 minutes, ends all sessions | xong `feat/password-reset`; the owner still has to choose a mail service |
+| Known holes in dependencies fail the build | Nobody reads advisories every week | xong `test/coverage` |
 
 ## Kiểm thử
 
@@ -36,6 +37,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | --------------------------------------------------------- | -------------------------------------------------------------------- | -------- |
 | Tests laid out like `src`, with factories for data        | A reader finds the test of a file; no copied set-up                  | xong `test/layout` |
 | Failure paths: broken JSON, large body, huge page, two admins at once | These are the requests a real network sends               | xong `test/failure-paths` |
+| Coverage measured, with a lower limit in CI | A new part without tests should not go unnoticed | xong `test/coverage` |
 
 ## Hiệu năng
 

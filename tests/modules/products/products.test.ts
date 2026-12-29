@@ -196,4 +196,18 @@ describe('product images', () => {
       .send('--x\r\nContent-Disposition: form-data; name="image"; filename="a.png"\r\n\r\nabc');
     expect(broken.status).toBe(400);
   });
+
+  it('names what is wrong with a form', async () => {
+    const post = () => request(ctx.app).post(`${API}/admin/products`).set(admin.auth);
+    const codes = [
+      await post().field('data', '{'),
+      await post().field('product', '{}'),
+      await post().field('data', '{}').attach('photo', PNG, 'photo.png'),
+    ].map((res) => [res.status, res.body.error.code]);
+    expect(codes).toEqual([
+      [400, 'INVALID_JSON'],
+      [400, 'INVALID_UPLOAD'],
+      [400, 'INVALID_UPLOAD'],
+    ]);
+  });
 });
