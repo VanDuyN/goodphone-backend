@@ -14,6 +14,7 @@ import { CustomerRepository } from './modules/customers/repository.js';
 import { CustomerService } from './modules/customers/service.js';
 import { FavouriteRepository } from './modules/favourites/repository.js';
 import { FavouriteService } from './modules/favourites/service.js';
+import { OrderMailer } from './modules/orders/mails.js';
 import { OrderRepository } from './modules/orders/repository.js';
 import { OrderService } from './modules/orders/service.js';
 import { PasswordResetRepository } from './modules/password-reset/repository.js';
@@ -62,6 +63,7 @@ export function createContainer({
     },
   );
   const cart = new CartService(carts, products, transact);
+  const orderMailer = new OrderMailer(auth, sendMail, logger);
   const orders = new OrderService(
     new OrderRepository(queries),
     products,
@@ -69,6 +71,9 @@ export function createContainer({
     addresses,
     transact,
     config.shippingFee,
+    (order) => {
+      orderMailer.send(order);
+    },
   );
   const reviews = new ReviewService(new ReviewRepository(queries), products, transact);
 

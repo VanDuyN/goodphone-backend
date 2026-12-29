@@ -59,6 +59,8 @@ export class OrderService {
     private readonly addresses: AddressService,
     private readonly transact: Transact,
     private readonly shippingFee: number,
+    /** Called after an order was placed, moved on or cancelled, once that is saved. */
+    private readonly onChange: (order: OrderRow) => void,
   ) {}
 
   quote(user: UserRow | undefined, purchase: Purchase): Quote {
@@ -78,10 +80,14 @@ export class OrderService {
    */
   create(user: UserRow | undefined, input: CreateOrderInput, requestKey?: string) {
     const request = requestKey ? { key: requestKey, hash: hashOf(input) } : undefined;
+    let isNew = true;
     const order = this.transact(() => {
       const placed = request && this.orders.findByRequestKey(user?.id, request.key);
       if (placed) {
-        if (placed.request_hash === request.hash) return placed;
+        if (placed.request_hash === request.hash) {
+          isNew = false;
+          return placed;
+        }
         throw conflict('IDEMPOTENCY_KEY_REUSED', 'This key already belongs to another order', [
           { field: 'code', message: placed.code },
         ]);
@@ -129,6 +135,7 @@ export class OrderService {
       }
       return row;
     });
+    if (isNew) this.onChange(order);
     return user ? this.getForCustomer(user, order.id) : this.view(this.require(order.id), []);
   }
 
@@ -154,6 +161,7 @@ export class OrderService {
 
   cancelAsCustomer(user: UserRow, id: string, reason: string) {
     this.transact(() => this.cancel(this.requireOwn(user, id), user, 'customer', reason));
+    this.onChange(this.require(id));
     return this.getForCustomer(user, id);
   }
 
@@ -163,6 +171,7 @@ export class OrderService {
       if (!canConfirmReceived(row.status)) throw invalidChange(row.status);
       this.moveTo(row, 'completed', user, 'customer');
     });
+    this.onChange(this.require(id));
     return this.getForCustomer(user, id);
   }
 
@@ -200,11 +209,13 @@ export class OrderService {
       if (row.status !== from || !next) throw invalidChange(row.status);
       this.moveTo(row, next, admin, 'admin');
     });
+    this.onChange(this.require(id));
     return this.getForAdmin(id);
   }
 
   cancelAsAdmin(admin: UserRow, id: string, reason: string) {
     this.transact(() => this.cancel(this.require(id), admin, 'admin', reason));
+    this.onChange(this.require(id));
     return this.getForAdmin(id);
   }
 

@@ -56,6 +56,10 @@ export class AuthService {
     return this.users.insert(user) ? user : undefined;
   }
 
+  findById(id: string): UserRow | undefined {
+    return this.users.findById(id);
+  }
+
   findByEmail(email: string): UserRow | undefined {
     return this.users.findByEmail(email);
   }

@@ -64,3 +64,4 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Clean-up of photos that nothing uses             | An interrupted upload leaves its file for ever                                             | xong `feat/maintenance` |
 | Real payment gateway                             | Card payment is a marked mock. Needs a merchant contract from the owner                    | chưa làm |
 | Push notifications for order status              | Needs a Firebase project and its key from the owner                                        | chưa làm |
+| Mails about an order: received, on its way, cancelled by the shop | Without push notifications a customer only learns of it by opening the app | xong `feat/order-mails` |
