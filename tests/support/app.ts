@@ -8,6 +8,7 @@ import { createContainer, type Container } from '../../src/container.js';
 import { openDatabase, type Db } from '../../src/db/index.js';
 import { createLogger } from '../../src/lib/logger.js';
 import type { Logger } from 'pino';
+import { checkAnswers } from './answers.js';
 
 export const API = '/api/v1';
 
@@ -34,5 +35,11 @@ export function createTestApp(env: NodeJS.ProcessEnv = {}): TestContext {
   const db = openDatabase(config.databasePath);
   const services = createContainer({ config, db });
   const logger = createLogger(config.logLevel);
-  return { app: createApp({ config, db, services, logger }), db, config, services, logger };
+  return {
+    app: checkAnswers(createApp({ config, db, services, logger })),
+    db,
+    config,
+    services,
+    logger,
+  };
 }

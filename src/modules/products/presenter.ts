@@ -1,7 +1,7 @@
 import type { ProductRow } from './repository.js';
-import type { Specs } from './schemas.js';
+import type { Product, ProductSummary, Specs } from './schemas.js';
 
-export function toProductSummary(row: ProductRow) {
+export function toProductSummary(row: ProductRow): ProductSummary {
   return {
     id: row.id,
     name: row.name,
@@ -15,7 +15,7 @@ export function toProductSummary(row: ProductRow) {
   };
 }
 
-export function toProduct(row: ProductRow) {
+export function toProduct(row: ProductRow): Product {
   return {
     ...toProductSummary(row),
     specs: JSON.parse(row.specs) as Specs,

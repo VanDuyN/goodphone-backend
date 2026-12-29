@@ -31,3 +31,31 @@ export interface PasswordChange {
   currentPassword: string;
   newPassword: string;
 }
+
+// What the module answers with.
+
+export const ROLES = ['customer', 'admin'] as const;
+
+export const userSchema = z
+  .object({
+    id: z.string(),
+    email: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    phone: z.string(),
+    role: z.enum(ROLES),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'User' });
+
+export const sessionSchema = z
+  .object({
+    user: userSchema,
+    accessToken: z.string(),
+    refreshToken: z.string(),
+    expiresIn: z.number().int().meta({ description: 'Life of the access token in seconds' }),
+  })
+  .meta({ id: 'Session' });
+
+export type User = z.infer<typeof userSchema>;
+export type Session = z.infer<typeof sessionSchema>;

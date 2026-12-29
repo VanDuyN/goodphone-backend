@@ -34,3 +34,21 @@ export const updateAddressSchema = z
 export type Place = z.infer<typeof placeSchema>;
 export type CreateAddressInput = z.infer<typeof createAddressSchema>;
 export type UpdateAddressInput = z.infer<typeof updateAddressSchema>;
+
+// What the module answers with.
+
+export const addressSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    street: z.string(),
+    ward: z.string(),
+    district: z.string(),
+    city: z.string(),
+    isDefault: z.boolean(),
+  })
+  .meta({ id: 'Address' });
+
+export const addressListSchema = z.object({ items: z.array(addressSchema) });
+
+export type Address = z.infer<typeof addressSchema>;

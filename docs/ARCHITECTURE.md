@@ -69,10 +69,11 @@ src/
 | File                          | Job                                                                | May import                                                                      |
 | ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `routes.ts`                   | Guard, parse the input with a schema, call one service method, set the status | Express, `middleware`, own `schemas`, `presenter` and `service`                 |
-| `schemas.ts`                  | Zod schemas of everything that comes in, and the types made from them | zod, `lib`, another module's `index`                                            |
+| `schemas.ts`                  | Zod schemas of what comes in and goes out, and the types made from them | zod, `lib`, another module's `index`                                            |
 | `service.ts`                  | Rules, ownership checks, transactions, errors                      | own files except `routes`, `lib`, another module's `index`; types only from `db` |
 | `repository.ts`               | Queries, nothing else                                              | `db`, `lib`, own `schemas`, another module's `index` for types                  |
 | `presenter.ts`                | Turns a row into the JSON of the API                               | own row types, `lib`, another module's `index`                                  |
+| `openapi.ts` | Says about each route who may call it, what it takes and answers, and its error codes | `schemas.ts`, `lib`, another module's `index` |
 | `index.ts`                    | What other modules may use. Everything else is private             | own files                                                                       |
 | others, such as `status.ts`   | Pure rules of the subject, without input or output                 | `lib`                                                                           |
 
@@ -118,9 +119,11 @@ seed and the commands all use this container, so they run the same code.
 
 1. Add a migration with the next number in `src/db/migrations.ts`. Never edit one that is merged.
    Describe the table in `src/db/schema.ts`; a test compares the two.
-2. Create `src/modules/<name>/` with `schemas.ts`, `repository.ts`, `service.ts` and `routes.ts`, and
+2. Create `src/modules/<name>/` with `schemas.ts`, `repository.ts`, `service.ts`, `routes.ts` and `openapi.ts`, and
    `index.ts` only when another module needs something from it.
 3. Build the repository and the service in `src/container.ts` and mount the router in `src/app.ts`.
-4. Describe every endpoint in `docs/API.md`. A test fails when a route or an error code is missing there.
+   Add its `openapi.ts` to `src/openapi.ts`.
+4. Describe every endpoint in `docs/API.md`. Tests fail when the routes, that file and the OpenAPI
+   description differ, or when an answer does not match its description.
 5. Add tests under `tests/modules/<name>/`, calling the API the way the app does.
 6. Run `npm run typecheck`, `npm run lint` and `npm test`.

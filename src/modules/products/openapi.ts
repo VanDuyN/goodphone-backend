@@ -1,0 +1,81 @@
+import { pageOf } from '../../lib/pagination.js';
+import type { ModuleDocs } from '../../lib/route-doc.js';
+import {
+  brandListSchema,
+  createProductSchema,
+  homeSchema,
+  homeSectionsSchema,
+  listProductsSchema,
+  productSchema,
+  productSummarySchema,
+  updateProductSchema,
+} from './schemas.js';
+
+export const productDocs: ModuleDocs = {
+  listProducts: {
+    method: 'get',
+    path: '/products',
+    access: 'public',
+    summary: 'Search, filter and sort the products',
+    query: listProductsSchema,
+    answer: pageOf(productSummarySchema),
+  },
+  getHome: {
+    method: 'get',
+    path: '/products/home',
+    access: 'public',
+    summary: 'The rows of the home screen',
+    query: homeSchema,
+    answer: homeSectionsSchema,
+  },
+  getProduct: {
+    method: 'get',
+    path: '/products/:id',
+    access: 'public',
+    summary: 'One product with its specifications',
+    answer: productSchema,
+    errors: ['NOT_FOUND'],
+  },
+  listBrands: {
+    method: 'get',
+    path: '/brands',
+    access: 'public',
+    summary: 'The brands and how many products each has',
+    answer: brandListSchema,
+  },
+  createProduct: {
+    method: 'post',
+    path: '/admin/products',
+    access: 'admin',
+    summary: 'Add a product',
+    body: createProductSchema,
+    image: 'optional',
+    status: 201,
+    answer: productSchema,
+  },
+  updateProduct: {
+    method: 'patch',
+    path: '/admin/products/:id',
+    access: 'admin',
+    summary: 'Change the fields that are sent',
+    body: updateProductSchema,
+    answer: productSchema,
+    errors: ['NOT_FOUND', 'STOCK_CHANGED'],
+  },
+  replaceProductImage: {
+    method: 'put',
+    path: '/admin/products/:id/image',
+    access: 'admin',
+    summary: 'Replace the photo of a product',
+    image: 'required',
+    answer: productSchema,
+    errors: ['NOT_FOUND'],
+  },
+  deleteProduct: {
+    method: 'delete',
+    path: '/admin/products/:id',
+    access: 'admin',
+    summary: 'Take a product out of the shop',
+    errors: ['NOT_FOUND'],
+  },
+};

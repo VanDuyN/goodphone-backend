@@ -8,6 +8,7 @@ import { pingDatabase, type Db } from './db/index.js';
 import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { ApiError } from './lib/errors.js';
+import { docsRoutes } from './docs.js';
 import { requestLog } from './middleware/request-log.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { addressRoutes } from './modules/addresses/routes.js';
@@ -31,6 +32,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   const app = express();
   app.set('trust proxy', config.trustProxy);
   app.use(requestLog(logger));
+  app.use('/docs', docsRoutes());
   app.use(helmet());
   // The Android app needs no CORS. It is for web pages, and only for the ones named here.
   if (config.corsOrigins.length > 0) {

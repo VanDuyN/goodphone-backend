@@ -3,7 +3,7 @@ import { conflict, notFound } from '../../lib/errors.js';
 import type { ProductService } from '../products/index.js';
 import { toLine } from './presenter.js';
 import type { CartLine, CartRepository } from './repository.js';
-import type { AddCartItemInput } from './schemas.js';
+import type { AddCartItemInput, Cart } from './schemas.js';
 
 export const MAX_PER_PRODUCT = 10;
 
@@ -14,7 +14,7 @@ export class CartService {
     private readonly transact: Transact,
   ) {}
 
-  get(userId: string) {
+  get(userId: string): Cart {
     const items = this.cart.lines(userId).map((line) => toLine(line, line.quantity));
     return {
       items,

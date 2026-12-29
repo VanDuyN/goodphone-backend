@@ -15,12 +15,15 @@ import type {
   ListOrdersQuery,
   LookupOrderInput,
   Purchase,
+  Quote,
+  AdminOrder,
 } from './schemas.js';
 import {
   adminActions,
   canCancel,
   canConfirmReceived,
   customerActions,
+  type OrderAction,
   nextStatus,
   type Actor,
   type OrderStatus,
@@ -58,7 +61,7 @@ export class OrderService {
     private readonly shippingFee: number,
   ) {}
 
-  quote(user: UserRow | undefined, purchase: Purchase) {
+  quote(user: UserRow | undefined, purchase: Purchase): Quote {
     const lines = this.resolveLines(user, purchase);
     return {
       items: lines.map(({ product, quantity }) => toLine(product, quantity)),
@@ -175,7 +178,7 @@ export class OrderService {
     );
   }
 
-  getForAdmin(id: string) {
+  getForAdmin(id: string): AdminOrder {
     const row = this.require(id);
     return {
       ...this.view(row, adminActions(row.status)),
@@ -349,7 +352,7 @@ export class OrderService {
     throw new ApiError(500, 'INTERNAL_ERROR', 'Could not create an order code');
   }
 
-  private view(row: OrderSummaryRow, allowedActions: string[]) {
+  private view(row: OrderSummaryRow, allowedActions: OrderAction[]) {
     return toOrder(row, this.orders.items(row.id), allowedActions);
   }
 

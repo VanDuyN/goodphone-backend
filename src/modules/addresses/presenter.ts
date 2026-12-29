@@ -1,6 +1,7 @@
 import type { AddressRow } from './repository.js';
+import type { Address } from './schemas.js';
 
-export function toAddress(row: AddressRow) {
+export function toAddress(row: AddressRow): Address {
   return {
     id: row.id,
     label: row.label,

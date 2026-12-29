@@ -1,7 +1,8 @@
 import type { OrderItemRow, OrderSummaryRow } from './repository.js';
-import { nextStatus } from './status.js';
+import type { AdminOrder, Order, OrderSummary } from './schemas.js';
+import { nextStatus, type OrderAction } from './status.js';
 
-export function toOrderSummary(row: OrderSummaryRow, allowedActions: string[]) {
+export function toOrderSummary(row: OrderSummaryRow, allowedActions: OrderAction[]): OrderSummary {
   return {
     id: row.id,
     code: row.code,
@@ -30,7 +31,11 @@ export function toOrderSummary(row: OrderSummaryRow, allowedActions: string[]) {
   };
 }
 
-export function toOrder(row: OrderSummaryRow, items: OrderItemRow[], allowedActions: string[]) {
+export function toOrder(
+  row: OrderSummaryRow,
+  items: OrderItemRow[],
+  allowedActions: OrderAction[],
+): Order {
   return {
     ...toOrderSummary(row, allowedActions),
     shippingAddress: {
@@ -52,7 +57,7 @@ export function toOrder(row: OrderSummaryRow, items: OrderItemRow[], allowedActi
 }
 
 /** What only the shop sees. The customer is null on guest orders and closed accounts. */
-export function toAdminFields(row: OrderSummaryRow) {
+export function toAdminFields(row: OrderSummaryRow): Pick<AdminOrder, 'customer' | 'nextStatus'> {
   return {
     customer: row.user_id
       ? {
