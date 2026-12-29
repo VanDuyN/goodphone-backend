@@ -182,6 +182,16 @@ export const favourites = sqliteTable(
   (table) => [primaryKey({ columns: [table.user_id, table.product_id] })],
 );
 
+export const stockAlerts = sqliteTable(
+  'stock_alerts',
+  {
+    user_id: text().notNull(),
+    product_id: text().notNull(),
+    added_at: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.user_id, table.product_id] })],
+);
+
 export const discounts = sqliteTable('discounts', {
   code: text().primaryKey(),
   kind: text({ enum: ['percent', 'amount'] }).notNull(),

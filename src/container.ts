@@ -29,6 +29,8 @@ import { ProductRepository } from './modules/products/repository.js';
 import { ProductService } from './modules/products/service.js';
 import { ReviewRepository } from './modules/reviews/repository.js';
 import { ReviewService } from './modules/reviews/service.js';
+import { StockAlertRepository } from './modules/stock-alerts/repository.js';
+import { StockAlertService } from './modules/stock-alerts/service.js';
 import { StatsRepository } from './modules/stats/repository.js';
 import { StatsService } from './modules/stats/service.js';
 
@@ -97,6 +99,12 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
     passwordResets: new PasswordResetService(codes, auth, sendMail, logger),
     products,
     reviews,
+    stockAlerts: new StockAlertService(
+      new StockAlertRepository(queries),
+      products,
+      mailQueue,
+      transact,
+    ),
     stats: new StatsService(new StatsRepository(queries), products),
   };
 }

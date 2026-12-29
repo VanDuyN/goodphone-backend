@@ -86,6 +86,9 @@ call 204 PUT "$API/me/favourites/$PRODUCT"
 call 200 GET "$API/me/favourites"
 call 200 GET "$API/me/favourites/ids"
 call 204 DELETE "$API/me/favourites/$PRODUCT"
+call 409 PUT "$API/me/stock-alerts/$PRODUCT"
+call 200 GET "$API/me/stock-alerts"
+call 204 DELETE "$API/me/stock-alerts/$PRODUCT"
 
 # Cart
 json 200 POST "$API/cart/items" "{\"productId\":\"$PRODUCT\",\"quantity\":1}"

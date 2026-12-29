@@ -11,6 +11,7 @@ erDiagram
   users ||--o{ addresses : saves
   users ||--o{ cart_items : "has in the cart"
   users ||--o{ favourites : likes
+  users ||--o{ stock_alerts : "waits for"
   users ||--o{ reviews : writes
   users |o--o{ orders : places
   orders ||--|{ order_items : contains
@@ -18,6 +19,7 @@ erDiagram
   users |o--o{ order_events : did
   products ||--o{ cart_items : ""
   products ||--o{ favourites : ""
+  products ||--o{ stock_alerts : ""
   products ||--o{ product_photos : shows
   products ||--o{ product_events : records
   discounts |o--o{ orders : lowers
@@ -94,6 +96,12 @@ Columns: `id`, `product_id`, `url`, `added_at`.
 
 Columns: `user_id`, `product_id`, `added_at`.
 
+### `stock_alerts`
+
+Who wants a mail when a sold-out product is back. The server deletes the row when it writes the mail.
+
+Columns: `user_id`, `product_id`, `added_at`.
+
 ### `addresses`
 
 The address book. An index allows one default per account.
@@ -132,4 +140,4 @@ Columns: `id`, `name`, `applied_at`.
 
 ## When an account is deleted
 
-Its tokens, addresses, cart, favourites and reviews go. Its orders stay, because the shop needs them for its books, but without the account, the name, the phone number, the street and the note. An account with an order on its way cannot be deleted.
+Its tokens, addresses, cart, favourites, stock alerts and reviews go. Its orders stay, because the shop needs them for its books, but without the account, the name, the phone number, the street and the note. An account with an order on its way cannot be deleted.

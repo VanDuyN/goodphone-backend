@@ -22,6 +22,7 @@ import { favouriteRoutes } from './modules/favourites/routes.js';
 import { adminOrderRoutes, orderRoutes } from './modules/orders/routes.js';
 import { adminProductRoutes, productRoutes } from './modules/products/routes.js';
 import { adminReviewRoutes, reviewRoutes } from './modules/reviews/routes.js';
+import { stockAlertRoutes } from './modules/stock-alerts/routes.js';
 import { adminStatsRoutes } from './modules/stats/routes.js';
 
 export interface AppDeps {
@@ -76,6 +77,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   v1.use('/auth/password-reset', passwordResetRoutes(services.passwordResets));
   v1.use('/auth', authRoutes(services.auth));
   v1.use('/me/favourites', favouriteRoutes(services.favourites, guards));
+  v1.use('/me/stock-alerts', stockAlertRoutes(services.stockAlerts, guards));
   v1.use('/me', accountRoutes(services.account, services.emailChange, services.auth, guards));
   v1.use(productRoutes(services.products));
   v1.use(reviewRoutes(services.reviews, guards));

@@ -42,7 +42,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED`, `ACCOUNT_BLOCKED` (only at sign-in) |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE`, `DISCOUNT_NOT_VALID`, `DISCOUNT_BELOW_MINIMUM`, `DISCOUNT_EXISTS` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `IN_STOCK`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE`, `DISCOUNT_NOT_VALID`, `DISCOUNT_BELOW_MINIMUM`, `DISCOUNT_EXISTS` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -168,7 +168,7 @@ The email is the sign-in name, so changing it takes two steps:
 1. `POST /me/email` with `{ "email", "password" }` mails a code of 8 digits to the new address. A wrong password gives 401 `INVALID_CREDENTIALS`, an address that has an account 409 `EMAIL_TAKEN`. A second request within a minute gives 429 `TOO_MANY_REQUESTS`, without a `Retry-After` header. 503 `MAIL_UNAVAILABLE` means that the mail could not be sent; it can be tried again at once.
 2. `POST /me/email/confirm` with `{ "code" }` changes the address. A code works once, for 15 minutes and at most 5 wrong tries; a wrong, old or used one gives 400 `INVALID_EMAIL_CODE`. The account stays signed in, and the old address gets a notice.
 
-`POST /me/delete` takes `{ "password" }` and deletes the account for good, with its cart, addresses, favourites and reviews. Finished orders stay for the shop's sales figures, but without the account, recipient, phone, street, note and the customer's reason for cancelling: those become empty strings. The email can be registered again.
+`POST /me/delete` takes `{ "password" }` and deletes the account for good, with its cart, addresses, favourites, stock alerts and reviews. Finished orders stay for the shop's sales figures, but without the account, recipient, phone, street, note and the customer's reason for cancelling: those become empty strings. The email can be registered again.
 
 - wrong password → 401 `INVALID_CREDENTIALS`
 - an order that is not yet `completed` or `cancelled` → 409 `ORDERS_IN_PROGRESS`
@@ -365,6 +365,16 @@ Only a customer with a `completed` order that contains the product may write one
 | `DELETE /me/favourites/:productId` | user | 204 |
 
 `PUT` and `DELETE` may be repeated without an error. `/ids` returns all of them at once, so a product list can fill in the hearts with a single request. A product that the shop has deleted drops out of both lists.
+
+## Stock alerts
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /me/stock-alerts` | user | 200 `{ "productIds": ["c1d2..."] }`, last added first |
+| `PUT /me/stock-alerts/:productId` | user | 204 |
+| `DELETE /me/stock-alerts/:productId` | user | 204 |
+
+For the button "tell me when it is back" on a sold-out phone. The server looks every five minutes for phones that are back, sends one mail to everybody who waits and forgets the alert. The mail reserves nothing. A phone that is in stock → 409 `IN_STOCK`. `PUT` and `DELETE` may be repeated. A phone that is hidden or deleted drops out of the list, and a hidden one returns with its alerts. A server without a mail server in its settings sends nothing.
 
 ## Cart
 

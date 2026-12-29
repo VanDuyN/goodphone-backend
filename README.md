@@ -16,6 +16,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Order from the cart or with "buy now", with an account or as a guest, and lower the price with a discount code
 - Follow an order, cancel it while it is still pending, confirm that it arrived
 - Rate and review a phone they received
+- Get a mail when a sold-out phone is back
 
 **Admins**
 
