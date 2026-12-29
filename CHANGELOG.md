@@ -49,6 +49,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 ### Fixed
 
+- Phone numbers that begin with 055, in use since 2020, are accepted
 - `npm run clean-uploads -- --delete` with a wrong `DATABASE_PATH` no longer deletes every photo
 - A command that starts together with the server after an update no longer fails because both change the database
 - An empty number filter, such as `?maxPrice=`, is no filter. It was read as 0, which left an empty list

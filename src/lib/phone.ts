@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// The same pattern the Android app checks before it sends the form.
-const PHONE_PATTERN = /^(\+?84|0)(1[2689]|3[2-9]|5[2689]|7[06789]|8[0-9]|9[0-9])(\d{7})$/;
+// Keep it in step with the Android app, which checks a form before it sends it.
+const PHONE_PATTERN = /^(\+?84|0)(1[2689]|3[2-9]|5[25689]|7[06789]|8[0-9]|9[0-9])(\d{7})$/;
 
 export const normalizePhone = (phone: string) => phone.replace(/^\+?84/, '0');
 
