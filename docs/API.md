@@ -14,7 +14,7 @@ This file is the agreement between the backend and the Android app. When the two
 | Products and brands | implemented |
 | Cart | implemented |
 | Addresses | implemented |
-| Checkout and customer orders | planned |
+| Checkout and customer orders | implemented |
 | Admin orders | planned |
 
 A row changes to `implemented` in the same merge that adds the code.
@@ -320,7 +320,7 @@ As in the app, a visitor can order without an account. Send the token when there
 
 **What to buy**, in both `quote` and `orders`, is exactly one of:
 
-- `"items": [{ "productId": "...", "quantity": 1 }]`: buy now, no cart involved. Up to 10 of one product signed in, up to 5 as a guest → 409 `QUANTITY_LIMIT`
+- `"items": [{ "productId": "...", "quantity": 1 }]`: buy now, no cart involved. Up to 10 of one product signed in, up to 5 as a guest → 409 `QUANTITY_LIMIT`. A product may appear once in the list, which holds at most 50
 - `"cartProductIds": ["..."]`: the ticked cart lines, quantities taken from the server's cart. Needs a token. An id that is not in the cart → 409 `CART_ITEM_MISSING`
 
 `POST /orders/quote` answers with the numbers for the payment screen, without creating anything:
@@ -359,7 +359,7 @@ As in the app, a visitor can order without an account. Send the token when there
 - `recipientName` 1 to 100 characters; `phone` as in registration; address fields as in Addresses, `city` optional
 - `note` optional, at most 500 characters
 - `paymentMethod`: `cod` (default) or `mock_card`, see Payment
-- `saveAddress` optional: also stores the address as the customer's default. Ignored for guests
+- `saveAddress` optional: also makes this address the customer's default, saving it first if it is new. Ignored for guests
 - `expectedTotal` optional: the total the customer saw. If the server computes another one → 409 `TOTAL_CHANGED`, and nothing is created. Ask for a new quote and show it
 
 The server reads prices and stock itself inside one transaction, takes the stock, writes the order and its lines, and removes the bought lines from the cart. Either all of it happens or none. Too little stock → 409 `INSUFFICIENT_STOCK` with one entry in `details` per product, `field` being the product id. A deleted product → 409 `PRODUCT_UNAVAILABLE`.
@@ -418,7 +418,7 @@ The server reads prices and stock itself inside one transaction, takes the stock
 | `completed` | Thành công | final |
 | `cancelled` | `Quản lý hủy` when `cancelledBy` is `admin`, `Khách hàng hủy` when it is `customer` | final |
 
-Any other move → 409 `INVALID_STATUS_CHANGE`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
+Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered` step, because a guest cannot confirm the delivery; its `deliveredAt` equals its `completedAt`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
 
 `allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `confirm_received`. For an admin: `cancel`, `advance`. Through `lookup` it is always empty.
 
