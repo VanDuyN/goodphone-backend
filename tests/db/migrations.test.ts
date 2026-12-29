@@ -59,3 +59,27 @@ it('keeps a password code that was already mailed, and where it went', () => {
     },
   ]);
 });
+
+it('keeps the mails that were waiting, and still drops them with their account', () => {
+  const db = databaseAt(25);
+  db.exec(`
+    INSERT INTO users (id, email, password_hash, first_name, last_name, phone, role, created_at, updated_at)
+    VALUES ('u', 'u@example.com', '', '', '', '', 'customer', '', '');
+    INSERT INTO mails VALUES ('m', 'u', 'u@example.com', 'Subject', 'Body', 3, 'later', 'then');
+  `);
+  migrate(db);
+  expect(db.prepare('SELECT * FROM mails').all()).toEqual([
+    {
+      id: 'm',
+      user_id: 'u',
+      recipient: 'u@example.com',
+      subject: 'Subject',
+      body: 'Body',
+      tries: 3,
+      try_at: 'later',
+      created_at: 'then',
+    },
+  ]);
+  db.exec('DELETE FROM users');
+  expect(db.prepare('SELECT COUNT(*) FROM mails').pluck().get()).toBe(0);
+});
