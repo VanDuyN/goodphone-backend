@@ -1,62 +1,47 @@
-import type { Db } from '../../db/index.js';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { addresses } from '../../db/schema.js';
 
-export interface AddressRow {
-  id: string;
-  user_id: string;
-  label: string;
-  street: string;
-  ward: string;
-  district: string;
-  city: string;
-  is_default: 0 | 1;
-  created_at: string;
-}
+export type AddressRow = typeof addresses.$inferSelect;
 
 export class AddressRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   /** The default first, then the most recent. */
   list(userId: string): AddressRow[] {
     return this.db
-      .prepare<[string], AddressRow>(
-        `SELECT * FROM addresses WHERE user_id = ?
-         ORDER BY is_default DESC, created_at DESC, rowid DESC`,
-      )
-      .all(userId);
+      .select()
+      .from(addresses)
+      .where(eq(addresses.user_id, userId))
+      .orderBy(desc(addresses.is_default), desc(addresses.created_at), sql`rowid DESC`)
+      .all();
   }
 
   find(userId: string, id: string): AddressRow | undefined {
     return this.db
-      .prepare<[string, string], AddressRow>('SELECT * FROM addresses WHERE id = ? AND user_id = ?')
-      .get(id, userId);
+      .select()
+      .from(addresses)
+      .where(and(eq(addresses.id, id), eq(addresses.user_id, userId)))
+      .get();
   }
 
   insert(row: AddressRow) {
-    this.db
-      .prepare(
-        `INSERT INTO addresses (id, user_id, label, street, ward, district, city, is_default,
-                                created_at)
-         VALUES (@id, @user_id, @label, @street, @ward, @district, @city, @is_default,
-                 @created_at)`,
-      )
-      .run(row);
+    this.db.insert(addresses).values(row).run();
   }
 
-  update(row: AddressRow) {
+  update({ id, label, street, ward, district, city, is_default }: AddressRow) {
     this.db
-      .prepare(
-        `UPDATE addresses SET label = @label, street = @street, ward = @ward,
-                              district = @district, city = @city, is_default = @is_default
-         WHERE id = @id`,
-      )
-      .run(row);
+      .update(addresses)
+      .set({ label, street, ward, district, city, is_default })
+      .where(eq(addresses.id, id))
+      .run();
   }
 
   delete(id: string) {
-    this.db.prepare('DELETE FROM addresses WHERE id = ?').run(id);
+    this.db.delete(addresses).where(eq(addresses.id, id)).run();
   }
 
   clearDefault(userId: string) {
-    this.db.prepare('UPDATE addresses SET is_default = 0 WHERE user_id = ?').run(userId);
+    this.db.update(addresses).set({ is_default: 0 }).where(eq(addresses.user_id, userId)).run();
   }
 }

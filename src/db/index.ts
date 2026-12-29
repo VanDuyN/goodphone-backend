@@ -1,10 +1,17 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import Database from 'better-sqlite3';
+import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { toSearchText } from '../lib/search.js';
 import { migrations } from './migrations.js';
 
+/** The open file: for starting, migrating, transactions and closing. */
 export type Db = Database.Database;
+
+/** What repositories work with: typed queries on that same connection. */
+export type Queries = BetterSQLite3Database;
+
+export const createQueries = (db: Db): Queries => drizzle({ client: db });
 
 /**
  * Runs work that must happen completely or not at all. It takes the write lock at the start, so what

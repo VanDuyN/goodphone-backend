@@ -117,6 +117,7 @@ seed and the commands all use this container, so they run the same code.
 ## Adding a module
 
 1. Add a migration with the next number in `src/db/migrations.ts`. Never edit one that is merged.
+   Describe the table in `src/db/schema.ts`; a test compares the two.
 2. Create `src/modules/<name>/` with `schemas.ts`, `repository.ts`, `service.ts` and `routes.ts`, and
    `index.ts` only when another module needs something from it.
 3. Build the repository and the service in `src/container.ts` and mount the router in `src/app.ts`.

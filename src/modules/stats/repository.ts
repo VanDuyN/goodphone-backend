@@ -1,4 +1,6 @@
-import type { Db } from '../../db/index.js';
+import { and, count, eq, gte, sql } from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { orders } from '../../db/schema.js';
 import type { OrderStatus } from '../orders/index.js';
 
 export interface DaySales {
@@ -8,24 +10,25 @@ export interface DaySales {
 }
 
 export class StatsRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   ordersByStatus(): { status: OrderStatus; count: number }[] {
     return this.db
-      .prepare<[], { status: OrderStatus; count: number }>(
-        'SELECT status, COUNT(*) AS count FROM orders GROUP BY status',
-      )
+      .select({ status: orders.status, count: count() })
+      .from(orders)
+      .groupBy(orders.status)
       .all();
   }
 
   /** Completed orders from a moment on, per calendar day in Vietnam. Days without any are left out. */
   salesByDay(since: string): DaySales[] {
+    const day = sql<string>`date(${orders.completed_at}, '+7 hours')`;
     return this.db
-      .prepare<[string], DaySales>(
-        `SELECT date(completed_at, '+7 hours') AS day, COUNT(*) AS orders, SUM(total) AS revenue
-         FROM orders WHERE status = 'completed' AND completed_at >= ?
-         GROUP BY day ORDER BY day`,
-      )
-      .all(since);
+      .select({ day, orders: count(), revenue: sql<number>`SUM(${orders.total})` })
+      .from(orders)
+      .where(and(eq(orders.status, 'completed'), gte(orders.completed_at, since)))
+      .groupBy(day)
+      .orderBy(day)
+      .all();
   }
 }

@@ -1,3 +1,4 @@
+import { createQueries } from '../../src/db/index.js';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { hashPassword } from '../../src/lib/password.js';
@@ -20,7 +21,7 @@ export async function signIn({ app, db }: TestContext, role: Role = 'customer') 
   const id = randomUUID();
   const email = `${id}@example.com`;
   const now = new Date().toISOString();
-  new UserRepository(db).insert({
+  new UserRepository(createQueries(db)).insert({
     id,
     email,
     // The cheapest cost keeps the suite fast; real hashes are covered by the register tests.

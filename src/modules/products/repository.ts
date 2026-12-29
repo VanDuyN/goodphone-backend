@@ -1,163 +1,160 @@
-import type { Db } from '../../db/index.js';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNull,
+  lte,
+  notInArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { orderItems, products } from '../../db/schema.js';
+import { contains, countRows } from '../../db/sql.js';
 import { offsetOf } from '../../lib/pagination.js';
-import { containsPattern, toSearchText } from '../../lib/search.js';
+import { toSearchText } from '../../lib/search.js';
 import { MAIN_BRANDS } from './brands.js';
 import type { ListProductsQuery } from './schemas.js';
 
-export interface ProductRow {
-  id: string;
-  name: string;
-  name_search: string;
-  brand: string;
-  price: number;
-  stock: number;
-  sold: number;
-  rating: number;
-  rating_count: number;
-  image_url: string | null;
-  specs: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at: string | null;
-}
+export type ProductRow = typeof products.$inferSelect;
 
 // `id` closes every order so that pages never overlap when values are equal.
-const ORDER_BY: Record<ListProductsQuery['sort'], string> = {
-  newest: 'created_at DESC, id',
-  price_asc: 'price ASC, id',
-  price_desc: 'price DESC, id',
-  best_selling: 'sold DESC, id',
-  name: 'name_search ASC, id',
-  stock_asc: 'stock ASC, id',
+const ORDER_BY: Record<ListProductsQuery['sort'], SQL> = {
+  newest: desc(products.created_at),
+  price_asc: asc(products.price),
+  price_desc: desc(products.price),
+  best_selling: desc(products.sold),
+  name: asc(products.name_search),
+  stock_asc: asc(products.stock),
 };
 
+function brandFilter(brand: string | undefined): SQL | undefined {
+  if (!brand) return undefined;
+  return brand.toLowerCase() === 'other'
+    ? notInArray(products.brand, [...MAIN_BRANDS])
+    : eq(products.brand, brand);
+}
+
 export class ProductRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   findById(id: string): ProductRow | undefined {
     return this.db
-      .prepare<[string], ProductRow>('SELECT * FROM products WHERE id = ? AND deleted_at IS NULL')
-      .get(id);
+      .select()
+      .from(products)
+      .where(and(eq(products.id, id), isNull(products.deleted_at)))
+      .get();
   }
 
   list(query: ListProductsQuery): { rows: ProductRow[]; total: number } {
-    const where = ['deleted_at IS NULL'];
-    const params: (string | number)[] = [];
-
-    if (query.q) {
-      where.push(`name_search LIKE ? ESCAPE '\\'`);
-      params.push(containsPattern(toSearchText(query.q)));
-    }
-    if (query.brand?.toLowerCase() === 'other') {
-      where.push(`brand NOT IN (${MAIN_BRANDS.map(() => '?').join(', ')})`);
-      params.push(...MAIN_BRANDS);
-    } else if (query.brand) {
-      where.push('brand = ?');
-      params.push(query.brand);
-    }
-    if (query.minPrice !== undefined) {
-      where.push('price >= ?');
-      params.push(query.minPrice);
-    }
-    if (query.maxPrice !== undefined) {
-      where.push('price <= ?');
-      params.push(query.maxPrice);
-    }
-    if (query.inStock === 'true') where.push('stock > 0');
-    if (query.maxStock !== undefined) {
-      where.push('stock <= ?');
-      params.push(query.maxStock);
-    }
-
-    const condition = where.join(' AND ');
+    const { q, minPrice, maxPrice, maxStock } = query;
+    const filter = and(
+      isNull(products.deleted_at),
+      q ? contains(products.name_search, toSearchText(q)) : undefined,
+      brandFilter(query.brand),
+      minPrice === undefined ? undefined : gte(products.price, minPrice),
+      maxPrice === undefined ? undefined : lte(products.price, maxPrice),
+      query.inStock === 'true' ? gt(products.stock, 0) : undefined,
+      maxStock === undefined ? undefined : lte(products.stock, maxStock),
+    );
     const rows = this.db
-      .prepare<(string | number)[], ProductRow>(
-        `SELECT * FROM products WHERE ${condition} ORDER BY ${ORDER_BY[query.sort]} LIMIT ? OFFSET ?`,
-      )
-      .all(...params, query.limit, offsetOf(query));
-    const count = this.db
-      .prepare<(string | number)[], { total: number }>(
-        `SELECT COUNT(*) AS total FROM products WHERE ${condition}`,
-      )
-      .get(...params);
-    return { rows, total: count?.total ?? 0 };
+      .select()
+      .from(products)
+      .where(filter)
+      .orderBy(ORDER_BY[query.sort], products.id)
+      .limit(query.limit)
+      .offset(offsetOf(query))
+      .all();
+    return { rows, total: countRows(this.db, products, filter) };
   }
 
   brands(): { name: string; productCount: number }[] {
     return this.db
-      .prepare<[], { name: string; productCount: number }>(
-        `SELECT MIN(brand) AS name, COUNT(*) AS productCount FROM products
-         WHERE deleted_at IS NULL GROUP BY brand ORDER BY brand`,
-      )
+      .select({ name: sql<string>`MIN(${products.brand})`, productCount: count() })
+      .from(products)
+      .where(isNull(products.deleted_at))
+      .groupBy(products.brand)
+      .orderBy(products.brand)
       .all();
   }
 
   /** Counts deleted products too. */
   hasAny(): boolean {
-    return this.db.prepare('SELECT 1 FROM products LIMIT 1').get() !== undefined;
+    return this.db.select({ id: products.id }).from(products).limit(1).get() !== undefined;
   }
 
   insert(row: ProductRow) {
-    this.db
-      .prepare(
-        `INSERT INTO products (id, name, name_search, brand, price, stock, sold, rating, image_url,
-                               specs, created_at, updated_at, deleted_at)
-         VALUES (@id, @name, @name_search, @brand, @price, @stock, @sold, @rating, @image_url,
-                 @specs, @created_at, @updated_at, @deleted_at)`,
-      )
-      .run(row);
+    this.db.insert(products).values(row).run();
   }
 
   /** Writes what an admin can edit. `sold` and `rating` belong to the order and review code. */
-  update(row: ProductRow) {
+  update({ id, name, name_search, brand, price, stock, specs, updated_at }: ProductRow) {
     this.db
-      .prepare(
-        `UPDATE products SET name = @name, name_search = @name_search, brand = @brand,
-                             price = @price, stock = @stock, specs = @specs, updated_at = @updated_at
-         WHERE id = @id`,
-      )
-      .run(row);
+      .update(products)
+      .set({ name, name_search, brand, price, stock, specs, updated_at })
+      .where(eq(products.id, id))
+      .run();
   }
 
   setImage(id: string, imageUrl: string, now: string) {
     this.db
-      .prepare('UPDATE products SET image_url = ?, updated_at = ? WHERE id = ?')
-      .run(imageUrl, now, id);
+      .update(products)
+      .set({ image_url: imageUrl, updated_at: now })
+      .where(eq(products.id, id))
+      .run();
   }
 
   /** Orders show the image the product had when it was bought. */
   isImageInOrders(id: string, imageUrl: string): boolean {
-    return (
-      this.db
-        .prepare('SELECT 1 FROM order_items WHERE product_id = ? AND image_url = ? LIMIT 1')
-        .get(id, imageUrl) !== undefined
-    );
+    const line = this.db
+      .select({ id: orderItems.order_id })
+      .from(orderItems)
+      .where(and(eq(orderItems.product_id, id), eq(orderItems.image_url, imageUrl)))
+      .limit(1)
+      .get();
+    return line !== undefined;
   }
 
   /** Returns false, and changes nothing, when fewer than `quantity` are left. */
   takeStock(id: string, quantity: number): boolean {
     const result = this.db
-      .prepare('UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?')
-      .run(quantity, id, quantity);
+      .update(products)
+      .set({ stock: sql`${products.stock} - ${quantity}` })
+      .where(and(eq(products.id, id), gte(products.stock, quantity)))
+      .run();
     return result.changes === 1;
   }
 
   returnStock(id: string, quantity: number) {
-    this.db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(quantity, id);
+    this.db
+      .update(products)
+      .set({ stock: sql`${products.stock} + ${quantity}` })
+      .where(eq(products.id, id))
+      .run();
   }
 
   addSold(id: string, quantity: number) {
-    this.db.prepare('UPDATE products SET sold = sold + ? WHERE id = ?').run(quantity, id);
+    this.db
+      .update(products)
+      .set({ sold: sql`${products.sold} + ${quantity}` })
+      .where(eq(products.id, id))
+      .run();
   }
 
   setRating(id: string, { average, count }: { average: number; count: number }) {
     this.db
-      .prepare('UPDATE products SET rating = ?, rating_count = ? WHERE id = ?')
-      .run(average, count, id);
+      .update(products)
+      .set({ rating: average, rating_count: count })
+      .where(eq(products.id, id))
+      .run();
   }
 
   /** The row stays, because order lines refer to it. */
   softDelete(id: string, now: string) {
-    this.db.prepare('UPDATE products SET deleted_at = ? WHERE id = ?').run(now, id);
+    this.db.update(products).set({ deleted_at: now }).where(eq(products.id, id)).run();
   }
 }

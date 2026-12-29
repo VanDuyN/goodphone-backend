@@ -18,13 +18,13 @@ const importsOf = (module: string) =>
 /** The module that writes each table. */
 const owners: Record<string, string> = {
   addresses: 'addresses',
-  cart_items: 'cart',
+  cartItems: 'cart',
   favourites: 'favourites',
-  order_events: 'orders',
-  order_items: 'orders',
+  orderEvents: 'orders',
+  orderItems: 'orders',
   orders: 'orders',
   products: 'products',
-  refresh_tokens: 'auth',
+  refreshTokens: 'auth',
   reviews: 'reviews',
   users: 'auth',
 };
@@ -59,7 +59,7 @@ describe('modules', () => {
     const foreign = modules
       .filter((name) => existsSync(new URL(`${name}/repository.ts`, root)))
       .flatMap((name) =>
-        [...read(`${name}/repository.ts`).matchAll(/(?:INSERT INTO|DELETE FROM|UPDATE) ([a-z_]+)/g)]
+        [...read(`${name}/repository.ts`).matchAll(/\.(?:insert|update|delete)\(([A-Za-z]+)\)/g)]
           .map(([, table]) => table ?? '')
           .filter((table) => owners[table] !== name)
           .map((table) => `${name} writes ${table}`),
