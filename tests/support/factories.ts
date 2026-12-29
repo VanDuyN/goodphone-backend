@@ -80,3 +80,18 @@ export function placeOrder({ app }: TestContext, body: object, session?: TestSes
     .set(session?.auth ?? {})
     .send({ ...delivery, ...body });
 }
+
+// The smallest PNG there is: one pixel.
+export const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** Gives a product its photo and returns the URL path. */
+export async function addPhoto({ app }: TestContext, admin: TestSession, productId: string) {
+  const { body } = await request(app)
+    .put(`${API}/admin/products/${productId}/image`)
+    .set(admin.auth)
+    .attach('image', PNG, 'photo.png');
+  return String(body.imageUrl);
+}

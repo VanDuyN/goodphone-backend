@@ -12,6 +12,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "create-admin": "node dist/create-admin.js",
+    "backup": "node dist/backup.js",
+    "clean-uploads": "node dist/clean-uploads.js",
     "setup": "tsx scripts/setup.ts",
     "seed": "tsx scripts/seed.ts",
     "smoke": "scripts/smoke.sh",

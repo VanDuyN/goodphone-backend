@@ -1,10 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { rm, writeFile } from 'node:fs/promises';
+import { readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { badRequest } from './errors.js';
 
 const URL_PREFIX = '/uploads/';
+
+/** The names that `save` gives. Other files in the folder are not ours to touch. */
+const OWN_NAME = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}\.(jpg|png|webp)$/;
+
+export interface StoredImage {
+  url: string;
+  bytes: number;
+  savedAt: Date;
+}
 
 /** Reads the type from the first bytes; the client's file name and MIME type are not trusted. */
 export function detectImageExtension(data: Buffer): 'jpg' | 'png' | 'webp' | undefined {
@@ -31,6 +40,16 @@ export class ImageStore {
     const name = `${randomUUID()}.${extension}`;
     await writeFile(join(this.directory, name), data, { flag: 'wx' });
     return URL_PREFIX + name;
+  }
+
+  async list(): Promise<StoredImage[]> {
+    const names = (await readdir(this.directory)).filter((name) => OWN_NAME.test(name));
+    return Promise.all(
+      names.map(async (name) => {
+        const { size, mtime } = await stat(join(this.directory, name));
+        return { url: URL_PREFIX + name, bytes: size, savedAt: mtime };
+      }),
+    );
   }
 
   async remove(url: string): Promise<void> {

@@ -9,13 +9,8 @@ import {
   sampleProduct,
   signIn,
   type TestSession,
+  PNG,
 } from '../../support/factories.js';
-
-// The smallest PNG there is: one pixel.
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-  'base64',
-);
 
 let ctx: TestContext;
 let admin: TestSession;

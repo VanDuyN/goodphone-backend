@@ -12,6 +12,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { union } from 'drizzle-orm/sqlite-core';
 import type { Queries } from '../../db/index.js';
 import { orderItems, products } from '../../db/schema.js';
 import { contains, countRows } from '../../db/sql.js';
@@ -117,6 +118,15 @@ export class ProductRepository {
       .limit(1)
       .get();
     return line !== undefined;
+  }
+
+  /** Every photo that a product or an order shows. */
+  listImagesInUse(): string[] {
+    const ofProducts = this.db.select({ url: products.image_url }).from(products);
+    const ofOrders = this.db.select({ url: orderItems.image_url }).from(orderItems);
+    return union(ofProducts, ofOrders)
+      .all()
+      .flatMap(({ url }) => url ?? []);
   }
 
   /** Returns false, and changes nothing, when fewer than `quantity` are left. */

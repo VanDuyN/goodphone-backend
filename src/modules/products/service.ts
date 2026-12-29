@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Transact } from '../../db/index.js';
 import { conflict, notFound } from '../../lib/errors.js';
-import type { ImageStore } from '../../lib/images.js';
+import type { ImageStore, StoredImage } from '../../lib/images.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
 import { toProduct, toProductSummary } from './presenter.js';
@@ -24,6 +24,8 @@ function mergeSpecs(...sources: (Partial<Record<keyof Specs, string | undefined>
     ]),
   );
 }
+
+const HOUR_MS = 60 * 60 * 1000;
 
 export class ProductService {
   constructor(
@@ -161,6 +163,22 @@ export class ProductService {
 
   setRating(id: string, rating: { average: number; count: number }) {
     this.products.setRating(id, rating);
+  }
+
+  /**
+   * Photos that no product or order shows. An upload that was cut off, or a crash, leaves them.
+   * Those of the last hour are left out, because their product may be about to be saved.
+   */
+  async findUnusedImages(now: Date): Promise<StoredImage[]> {
+    const saved = await this.images.list();
+    const inUse = new Set(this.products.listImagesInUse());
+    return saved.filter(
+      ({ url, savedAt }) => !inUse.has(url) && now.getTime() - savedAt.getTime() > HOUR_MS,
+    );
+  }
+
+  async removeImages(urls: string[]): Promise<void> {
+    for (const url of urls) await this.images.remove(url);
   }
 
   private async discardImage({ id, image_url }: ProductRow) {
