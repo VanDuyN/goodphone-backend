@@ -188,6 +188,23 @@ export class OrderRepository {
       .run();
   }
 
+  updateDelivery(order: OrderRow) {
+    this.db
+      .update(orders)
+      .set({
+        recipient_name: order.recipient_name,
+        recipient_search: order.recipient_search,
+        phone: order.phone,
+        street: order.street,
+        ward: order.ward,
+        district: order.district,
+        city: order.city,
+        note: order.note,
+      })
+      .where(eq(orders.id, order.id))
+      .run();
+  }
+
   /** Orders with the number of phones in them and who placed them. */
   private summaries() {
     return this.db

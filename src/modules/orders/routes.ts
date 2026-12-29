@@ -5,6 +5,7 @@ import {
   advanceOrderSchema,
   cancelByLookupSchema,
   cancelOrderSchema,
+  changeDeliverySchema,
   createOrderSchema,
   exportOrdersSchema,
   listAllOrdersSchema,
@@ -53,6 +54,11 @@ export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
     res.json(orders.cancelAsCustomer(currentUser(req), req.params.id, reason));
   });
 
+  router.patch('/:id/delivery', (req, res) => {
+    const input = changeDeliverySchema.parse(req.body);
+    res.json(orders.changeDeliveryAsCustomer(currentUser(req), req.params.id, input));
+  });
+
   router.post('/:id/confirm-received', (req, res) => {
     res.json(orders.confirmReceived(currentUser(req), req.params.id));
   });
@@ -91,6 +97,10 @@ export function adminOrderRoutes(orders: OrderService, guards: AuthGuards): Rout
         cancelOrderSchema.parse(req.body).reason,
       ),
     );
+  });
+
+  router.patch('/:id/delivery', (req, res) => {
+    res.json(orders.changeDeliveryAsAdmin(req.params.id, changeDeliverySchema.parse(req.body)));
   });
 
   return router;

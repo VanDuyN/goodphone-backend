@@ -443,6 +443,7 @@ For the button "tell me when it is back" on a sold-out phone. The server looks e
 | `GET /orders` | user | 200 page of OrderSummary |
 | `GET /orders/:id` | user | 200 Order |
 | `POST /orders/:id/cancel` | user | 200 Order |
+| `PATCH /orders/:id/delivery` | user | 200 Order |
 | `POST /orders/:id/confirm-received` | user | 200 Order |
 
 As in the app, a visitor can order without an account. Send the token when there is one: that is what ties the order to the customer. A token that is present but expired gives 401 instead of quietly creating a guest order.
@@ -532,7 +533,7 @@ The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the c
   "shippingFee": 30000,
   "total": 18010000,
   "payment": { "method": "cod", "status": "unpaid", "reference": null },
-  "allowedActions": ["cancel"],
+  "allowedActions": ["cancel", "change_delivery"],
   "createdAt": "2026-12-29T16:45:00.000Z",
   "confirmedAt": null,
   "shippedAt": null,
@@ -575,13 +576,15 @@ Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered`
 
 A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, and when the shop cancels it. Guests get none, and a server without `SMTP_URL` sends none.
 
-`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `confirm_received`. For an admin: `cancel`, `advance`. For a guest, in the answers to `POST /orders` and `lookup`: `cancel_by_lookup`. `lookup` of an order that belongs to an account offers nothing.
+`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `change_delivery`, `confirm_received`. For an admin: `cancel`, `change_delivery`, `advance`. For a guest, in the answers to `POST /orders` and `lookup`: `cancel_by_lookup`. `lookup` of an order that belongs to an account offers nothing.
 
 `GET /orders` returns the caller's own orders, newest first. Filters: `status` (one status), or `group` for the tabs of the app: `active` (everything not finished), `completed`, `cancelled`. Plus `page`, `limit`.
 
-`GET /orders/:id`, `cancel` and `confirm-received` answer 404 for an order of somebody else.
+`GET /orders/:id`, `cancel`, `delivery` and `confirm-received` answer 404 for an order of somebody else.
 
 `POST /orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters after trimming. Allowed for the customer while the order is `pending`, `confirmed` or `shipping`.
+
+`PATCH /orders/:id/delivery` corrects a wrong phone number or address: any of `recipientName`, `phone`, `shippingAddress` (complete, it replaces the old one) and `note`. Allowed for the customer while the order is `pending` and for an admin, under `/admin/orders`, also while it is `confirmed`; later → 409 `INVALID_STATUS_CHANGE`. The address book stays as it is.
 
 `POST /orders/:id/confirm-received` has no body. Allowed when the order is `delivered`; it becomes `completed`. A customer who never confirms leaves nothing open: the server completes an order seven days after the delivery (setting `COMPLETE_ORDERS_AFTER_DAYS`, 0 turns it off).
 
@@ -607,6 +610,7 @@ No real payment takes place anywhere in this project.
 | `GET /admin/orders/:id` | admin | 200 AdminOrder |
 | `POST /admin/orders/:id/advance` | admin | 200 AdminOrder |
 | `POST /admin/orders/:id/cancel` | admin | 200 AdminOrder |
+| `PATCH /admin/orders/:id/delivery` | admin | 200 AdminOrder |
 
 `AdminOrder` and `AdminOrderSummary` are Order and OrderSummary plus:
 

@@ -36,13 +36,18 @@ const oneSource = { message: 'Send either items or cartProductIds', path: ['item
 
 export const quoteSchema = z.object(purchase).refine(hasOneSource, oneSource);
 
+const delivery = {
+  recipientName: z.string().trim().min(1).max(100),
+  phone: phoneSchema,
+  shippingAddress: placeSchema,
+};
+const note = z.string().trim().max(500);
+
 export const createOrderSchema = z
   .object({
     ...purchase,
-    recipientName: z.string().trim().min(1).max(100),
-    phone: phoneSchema,
-    shippingAddress: placeSchema,
-    note: z.string().trim().max(500).default(''),
+    ...delivery,
+    note: note.default(''),
     paymentMethod: z.enum(PAYMENT_METHODS).default('cod'),
     saveAddress: z.boolean().default(false),
     expectedTotal: z.number().int().optional(),
@@ -53,6 +58,13 @@ export const createOrderSchema = z
 export const orderHeadersSchema = z.object({
   'Idempotency-Key': z.string().trim().min(8).max(100).optional(),
 });
+
+export const changeDeliverySchema = z
+  .object({ ...delivery, note })
+  .partial()
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Send at least one field to change',
+  });
 
 export const cancelOrderSchema = z.object({ reason: z.string().trim().min(10).max(500) });
 
@@ -84,6 +96,7 @@ export const advanceOrderSchema = z.object({ from: z.enum(ORDER_STATUSES) });
 
 export type Purchase = z.infer<typeof quoteSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type ChangeDeliveryInput = z.infer<typeof changeDeliverySchema>;
 export type LookupOrderInput = z.infer<typeof lookupOrderSchema>;
 export type CancelByLookupInput = z.infer<typeof cancelByLookupSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>;

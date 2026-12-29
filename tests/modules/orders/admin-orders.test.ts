@@ -150,7 +150,7 @@ describe('admin orders', () => {
     expect(all.items[1]).toMatchObject({
       customer: { id: customer.id, email: customer.email },
       nextStatus: 'confirmed',
-      allowedActions: ['cancel', 'advance'],
+      allowedActions: ['cancel', 'change_delivery', 'advance'],
       itemCount: 2,
     });
     expect(await ids('?group=active')).toEqual([mine.id]);

@@ -43,15 +43,26 @@ export function canCancel(status: OrderStatus, actor: Actor): boolean {
   return actor === 'admin' || status !== 'delivered';
 }
 
+/** The shop packs what it has confirmed, so from then on a change of address goes through the shop. */
+export const canChangeDelivery = (status: OrderStatus, actor: Actor) =>
+  status === 'pending' || (actor === 'admin' && status === 'confirmed');
+
 export const canConfirmReceived = (status: OrderStatus) => status === 'delivered';
 
-export const ORDER_ACTIONS = ['cancel', 'cancel_by_lookup', 'confirm_received', 'advance'] as const;
+export const ORDER_ACTIONS = [
+  'cancel',
+  'cancel_by_lookup',
+  'change_delivery',
+  'confirm_received',
+  'advance',
+] as const;
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
 
 /** What the customer's app should offer now. */
 export function customerActions(status: OrderStatus): OrderAction[] {
   const actions: OrderAction[] = [];
   if (canCancel(status, 'customer')) actions.push('cancel');
+  if (canChangeDelivery(status, 'customer')) actions.push('change_delivery');
   if (canConfirmReceived(status)) actions.push('confirm_received');
   return actions;
 }
@@ -64,6 +75,7 @@ export const guestActions = (status: OrderStatus): OrderAction[] =>
 export function adminActions(status: OrderStatus): OrderAction[] {
   const actions: OrderAction[] = [];
   if (canCancel(status, 'admin')) actions.push('cancel');
+  if (canChangeDelivery(status, 'admin')) actions.push('change_delivery');
   if (nextStatus(status, false)) actions.push('advance');
   return actions;
 }

@@ -17,6 +17,7 @@ import type {
   ListAllOrdersQuery,
   ListOrdersQuery,
   CancelByLookupInput,
+  ChangeDeliveryInput,
   LookupOrderInput,
   Purchase,
   Quote,
@@ -25,6 +26,7 @@ import type {
 import {
   adminActions,
   canCancel,
+  canChangeDelivery,
   canConfirmReceived,
   customerActions,
   guestActions,
@@ -190,6 +192,13 @@ export class OrderService {
     return this.getForCustomer(user, id);
   }
 
+  changeDeliveryAsCustomer(user: UserRow, id: string, input: ChangeDeliveryInput) {
+    this.transact(() => {
+      this.changeDelivery(this.requireOwn(user, id), 'customer', input);
+    });
+    return this.getForCustomer(user, id);
+  }
+
   confirmReceived(user: UserRow, id: string) {
     this.transact(() => {
       const row = this.requireOwn(user, id);
@@ -267,12 +276,32 @@ export class OrderService {
     return this.getForAdmin(id);
   }
 
+  changeDeliveryAsAdmin(id: string, input: ChangeDeliveryInput) {
+    this.transact(() => {
+      this.changeDelivery(this.require(id), 'admin', input);
+    });
+    return this.getForAdmin(id);
+  }
+
   /** Lets go of a customer who closes the account. What was sold stays, who bought it goes. */
   forgetCustomer(userId: string) {
     if (this.orders.countOpen(userId) > 0) {
       throw conflict('ORDERS_IN_PROGRESS', 'Finish or cancel every order first');
     }
     this.orders.removePersonalData(userId);
+  }
+
+  private changeDelivery(row: OrderRow, actor: Actor, input: ChangeDeliveryInput) {
+    if (!canChangeDelivery(row.status, actor)) throw invalidChange(row.status);
+    const recipientName = input.recipientName ?? row.recipient_name;
+    this.orders.updateDelivery({
+      ...row,
+      recipient_name: recipientName,
+      recipient_search: toSearchText(recipientName),
+      phone: input.phone ?? row.phone,
+      note: input.note ?? row.note,
+      ...input.shippingAddress,
+    });
   }
 
   /** Records a step forward, together with what it means for sales and payment. */
