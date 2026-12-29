@@ -209,7 +209,8 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 | `brand` | Brand name, case ignored. `other` means every brand except iPhone, Samsung, Xiaomi and OPPO |
 | `minPrice`, `maxPrice` | Price range in dong, both ends included |
 | `inStock` | `true` keeps only products with stock |
-| `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `name` |
+| `maxStock` | Keeps products with at most this many in stock |
+| `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `name`, `stock_asc` |
 | `page`, `limit` | See Pagination |
 
 `GET /products/home?limit=10` returns what the home screen shows in one request. `limit` is per section, 1 to 20, default 10. Sections come in this order; an empty one has an empty `items`. `key` is the value to pass as `brand` to open the full list; for `all`, leave `brand` out.
@@ -540,3 +541,28 @@ No real payment takes place anywhere in this project.
 `orderCount` counts every order, cancelled ones too. `totalSpent` adds up the `total` of `completed` orders only. Admin accounts are not customers and never appear.
 
 `GET /admin/customers` takes `q` (part of the name, email or phone; the name in either order, with or without accents), `sort` (`newest` by default, or `top_spending`), `page` and `limit`. The orders of one customer are `GET /admin/orders?customer=<id>`.
+
+## Admin statistics
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /admin/stats` | admin | 200 Stats |
+
+**Stats**
+
+```json
+{
+  "ordersByStatus": {
+    "pending": 3, "confirmed": 1, "shipping": 0, "delivered": 0, "completed": 12, "cancelled": 2
+  },
+  "revenueToday": 8020000,
+  "revenueMonth": 96480000,
+  "salesByDay": [{ "day": "2026-12-24", "orders": 2, "revenue": 15040000 }],
+  "lowStock": [],
+  "lowStockTotal": 0
+}
+```
+
+Revenue is the `total` of `completed` orders, shipping fee included, counted on the day the order was completed. Days and months are those of Vietnam (UTC+7). `salesByDay` always has seven entries, oldest first, today last; days without sales are 0.
+
+`lowStock` holds up to 10 ProductSummary with 5 or fewer in stock, the fewest first, and `lowStockTotal` how many there are in all. The full list is `GET /products?maxStock=5&sort=stock_asc`.

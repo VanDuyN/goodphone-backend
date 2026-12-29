@@ -30,6 +30,7 @@ const ORDER_BY: Record<ListProductsQuery['sort'], string> = {
   price_desc: 'price DESC, id',
   best_selling: 'sold DESC, id',
   name: 'name_search ASC, id',
+  stock_asc: 'stock ASC, id',
 };
 
 export class ProductRepository {
@@ -65,6 +66,10 @@ export class ProductRepository {
       params.push(query.maxPrice);
     }
     if (query.inStock === 'true') where.push('stock > 0');
+    if (query.maxStock !== undefined) {
+      where.push('stock <= ?');
+      params.push(query.maxStock);
+    }
 
     const condition = where.join(' AND ');
     const rows = this.db
