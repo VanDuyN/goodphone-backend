@@ -187,6 +187,10 @@ export const adminOrderSummarySchema = orderSummarySchema
 export const adminOrderSchema = adminOrderSummarySchema
   .extend({
     ...details,
+    deliveryChange: z
+      .object({ at: z.iso.datetime(), by: z.enum(['customer', 'admin']) })
+      .nullable()
+      .meta({ description: 'The last correction of recipient, phone, address or note' }),
     history: z.array(
       z.object({
         status: z.enum(ORDER_STATUSES),

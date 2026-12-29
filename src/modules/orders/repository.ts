@@ -200,6 +200,8 @@ export class OrderRepository {
         district: order.district,
         city: order.city,
         note: order.note,
+        delivery_changed_at: order.delivery_changed_at,
+        delivery_changed_by: order.delivery_changed_by,
       })
       .where(eq(orders.id, order.id))
       .run();

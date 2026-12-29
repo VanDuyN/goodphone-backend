@@ -110,9 +110,9 @@ Columns: `id`, `user_id`, `label`, `street`, `ward`, `district`, `city`, `is_def
 
 ### `orders`
 
-`user_id` is empty for a guest and after an account is deleted. The recipient and the address are copied into the order, so editing the address book changes nothing that is already on its way. `request_key` and `request_hash` recognise an order that is sent twice. `total` is worked out by SQLite from `subtotal`, `discount` and `shipping_fee`, so it always agrees with them.
+`user_id` is empty for a guest and after an account is deleted. The recipient and the address are copied into the order, so editing the address book changes nothing that is already on its way. `delivery_changed_at` and `delivery_changed_by` tell when and by whom the recipient or address was last corrected. `request_key` and `request_hash` recognise an order that is sent twice. `total` is worked out by SQLite from `subtotal`, `discount` and `shipping_fee`, so it always agrees with them.
 
-Columns: `id`, `code`, `user_id`, `status`, `cancelled_by`, `cancel_reason`, `recipient_name`, `recipient_search`, `phone`, `street`, `ward`, `district`, `city`, `note`, `subtotal`, `shipping_fee`, `payment_method`, `payment_status`, `payment_reference`, `created_at`, `confirmed_at`, `shipped_at`, `delivered_at`, `completed_at`, `cancelled_at`, `request_key`, `request_hash`, `discount`, `discount_code`, `total`.
+Columns: `id`, `code`, `user_id`, `status`, `cancelled_by`, `cancel_reason`, `recipient_name`, `recipient_search`, `phone`, `street`, `ward`, `district`, `city`, `note`, `subtotal`, `shipping_fee`, `payment_method`, `payment_status`, `payment_reference`, `created_at`, `confirmed_at`, `shipped_at`, `delivered_at`, `completed_at`, `cancelled_at`, `request_key`, `request_hash`, `discount`, `discount_code`, `total`, `delivery_changed_at`, `delivery_changed_by`.
 
 ### `order_items`
 
