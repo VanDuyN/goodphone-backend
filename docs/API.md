@@ -491,6 +491,8 @@ The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the c
 
 Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered` step, because a guest cannot confirm the delivery; its `deliveredAt` equals its `completedAt`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
 
+A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, and when the shop cancels it. Guests get none, and a server without `SMTP_URL` sends none.
+
 `allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `confirm_received`. For an admin: `cancel`, `advance`. Through `lookup` it is always empty.
 
 `GET /orders` returns the caller's own orders, newest first. Filters: `status` (one status), or `group` for the tabs of the app: `active` (everything not finished), `completed`, `cancelled`. Plus `page`, `limit`.

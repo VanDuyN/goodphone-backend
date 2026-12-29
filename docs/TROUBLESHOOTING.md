@@ -29,7 +29,7 @@ Open `/health` in the browser of the phone or emulator first. When that answers 
   npm start | grep the-id-from-the-answer
   ```
 
-- **503 `MAIL_UNAVAILABLE`**: a production server needs `SMTP_URL` and `MAIL_FROM`. When it answers 204 but no mail arrives, look for `password reset mail not sent` in the log, then in the spam folder.
+- **503 `MAIL_UNAVAILABLE`**: a production server needs `SMTP_URL` and `MAIL_FROM`. When it answers 204 but no mail arrives, look for `password reset mail not sent` (or `order mail not sent`) in the log, then in the spam folder.
 - For everything else, `error.code` is explained in [API.md](API.md).
 
 ## Start again with demo data
