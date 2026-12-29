@@ -328,6 +328,9 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 | `GET /products/:id/reviews/me` | user | 200 `{ "canReview": true, "review": Review or null }` |
 | `PUT /products/:id/reviews/me` | user | 200 Review |
 | `DELETE /products/:id/reviews/me` | user | 204, also when there was no review |
+| `GET /admin/reviews` | admin | 200 page of AdminReview, newest first |
+| `PUT /admin/reviews/:id/reply` | admin | 200 AdminReview |
+| `DELETE /admin/reviews/:id/reply` | admin | 204, also when there was no reply |
 | `DELETE /admin/reviews/:id` | admin | 204 |
 
 **Review**
@@ -339,13 +342,18 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
   "comment": "Fast delivery, good battery",
   "authorName": "An N.",
   "createdAt": "2026-12-29T16:45:00.000Z",
-  "updatedAt": "2026-12-29T16:45:00.000Z"
+  "updatedAt": "2026-12-29T16:45:00.000Z",
+  "reply": { "text": "Thank you, see you again", "at": "2026-12-29T17:10:00.000Z" }
 }
 ```
+
+`reply` is what the shop answered, `null` without an answer. **AdminReview** is Review with one field more, `"product": { "id", "name", "imageUrl" }`.
 
 `GET /products/:id/reviews` takes `rating` (1 to 5) besides `page` and `limit`, to list only the reviews with that many stars. Next to `items` and `pagination` the answer has `"ratingCounts": { "1": 0, "2": 1, "3": 0, "4": 6, "5": 12 }`: how many customers gave each rating. The filter does not change these counts.
 
 Only a customer with a `completed` order that contains the product may write one; `canReview` says so in advance, to show or hide the button. Otherwise → 403 `NOT_PURCHASED`. `PUT` takes `{ "rating", "comment" }`: `rating` is a whole number from 1 to 5, `comment` is optional and at most 500 characters. Each customer has one review per product, so sending it again replaces it and keeps its place in the list. `authorName` is the first name and the first letter of the family name; reviews never carry an account id or email.
+
+`GET /admin/reviews` lists the reviews of every product that was not deleted. Besides `rating`, `page` and `limit` it takes `answered`: `false` for the reviews that wait for a reply, `true` for the others. A review that its customer changed after the reply waits again. `PUT /admin/reviews/:id/reply` takes `{ "text" }`, 1 to 500 characters, and replaces an earlier reply.
 
 ## Favourites
 

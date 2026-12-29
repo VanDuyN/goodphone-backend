@@ -160,6 +160,8 @@ export const reviews = sqliteTable('reviews', {
   comment: text().notNull(),
   created_at: text().notNull(),
   updated_at: text().notNull(),
+  reply: text(),
+  replied_at: text(),
 });
 
 export const productPhotos = sqliteTable('product_photos', {

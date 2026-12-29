@@ -364,4 +364,13 @@ export const migrations: Migration[] = [
         WHERE deleted_at IS NULL AND is_hidden = 0;
     `,
   },
+  {
+    id: 20,
+    name: 'replies to reviews',
+    sql: `
+      ALTER TABLE reviews ADD COLUMN reply TEXT;
+      ALTER TABLE reviews ADD COLUMN replied_at TEXT;
+      CREATE INDEX reviews_of_the_shop ON reviews(created_at DESC, id);
+    `,
+  },
 ];

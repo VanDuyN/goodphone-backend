@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { currentUser, type AuthGuards } from '../../middleware/auth.js';
-import { listReviewsSchema, reviewSchema } from './schemas.js';
+import { listAllReviewsSchema, listReviewsSchema, replySchema, reviewSchema } from './schemas.js';
 import type { ReviewService } from './service.js';
 
 export function reviewRoutes(reviews: ReviewService, guards: AuthGuards): Router {
@@ -30,6 +30,20 @@ export function reviewRoutes(reviews: ReviewService, guards: AuthGuards): Router
 export function adminReviewRoutes(reviews: ReviewService, guards: AuthGuards): Router {
   const router = Router();
   router.use(guards.requireAdmin);
+
+  router.get('/', (req, res) => {
+    res.json(reviews.listAll(listAllReviewsSchema.parse(req.query)));
+  });
+
+  router
+    .route('/:id/reply')
+    .put((req, res) => {
+      res.json(reviews.reply(req.params.id, replySchema.parse(req.body).text));
+    })
+    .delete((req, res) => {
+      reviews.removeReply(req.params.id);
+      res.status(204).end();
+    });
 
   router.delete('/:id', (req, res) => {
     reviews.removeAny(req.params.id);

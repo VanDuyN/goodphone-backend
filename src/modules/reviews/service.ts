@@ -3,9 +3,9 @@ import type { Transact } from '../../db/index.js';
 import { ApiError, notFound } from '../../lib/errors.js';
 import { toPage } from '../../lib/pagination.js';
 import type { ProductService } from '../products/index.js';
-import { toReview } from './presenter.js';
+import { toAdminReview, toReview } from './presenter.js';
 import type { ReviewRepository } from './repository.js';
-import type { ListReviewsQuery, ReviewInput } from './schemas.js';
+import type { ListAllReviewsQuery, ListReviewsQuery, ReviewInput } from './schemas.js';
 
 export class ReviewService {
   constructor(
@@ -51,6 +51,8 @@ export class ReviewService {
         comment: input.comment,
         created_at: now,
         updated_at: now,
+        reply: null,
+        replied_at: null,
       });
       this.refreshAverage(productId);
     });
@@ -70,6 +72,23 @@ export class ReviewService {
     this.transact(() => {
       for (const productId of this.reviews.deleteAllByUser(userId)) this.refreshAverage(productId);
     });
+  }
+
+  listAll(query: ListAllReviewsQuery) {
+    const { rows, total } = this.reviews.listAll(query);
+    return toPage(rows.map(toAdminReview), total, query);
+  }
+
+  /** The answer of the shop, shown below the review. A new one replaces the old. */
+  reply(id: string, text: string) {
+    this.reviews.setReply(id, text, new Date().toISOString());
+    const row = this.reviews.findWithProduct(id);
+    if (!row) throw notFound('Review');
+    return toAdminReview(row);
+  }
+
+  removeReply(id: string) {
+    if (!this.reviews.setReply(id, null, null)) throw notFound('Review');
   }
 
   removeAny(id: string) {

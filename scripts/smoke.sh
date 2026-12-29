@@ -156,6 +156,9 @@ call 200 GET "$API/products/$PRODUCT/reviews?rating=5"
 json 200 PUT "$API/products/$PRODUCT/reviews/me" '{"rating":4}'
 REVIEW=$(field id)
 TOKEN=$ADMIN_TOKEN
+call 200 GET "$API/admin/reviews?answered=false"
+json 200 PUT "$API/admin/reviews/$REVIEW/reply" '{"text":"Smoke reply"}'
+call 204 DELETE "$API/admin/reviews/$REVIEW/reply"
 call 204 DELETE "$API/admin/reviews/$REVIEW"
 TOKEN=$CUSTOMER_TOKEN
 call 204 DELETE "$API/products/$PRODUCT/reviews/me"
