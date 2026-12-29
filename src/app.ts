@@ -74,6 +74,16 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
 
   const guards = createAuthGuards(services.auth);
   const v1 = Router();
+  // Without a word about it, a client may guess how long an answer stays true. The catalogue may be
+  // kept but has to be checked by its ETag, because prices and stock move. The rest is personal.
+  v1.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  v1.use(['/products', '/brands'], (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-cache');
+    next();
+  });
   v1.use('/auth/password-reset', passwordResetRoutes(services.passwordResets));
   v1.use('/auth', authRoutes(services.auth));
   v1.use('/me/favourites', favouriteRoutes(services.favourites, guards));
