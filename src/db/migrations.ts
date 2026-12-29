@@ -60,4 +60,18 @@ export const migrations: Migration[] = [
       CREATE INDEX products_brand ON products(brand, created_at DESC) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    id: 3,
+    name: 'cart',
+    sql: `
+      CREATE TABLE cart_items (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
+        added_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, product_id)
+      ) STRICT, WITHOUT ROWID;
+      CREATE INDEX cart_items_product ON cart_items(product_id);
+    `,
+  },
 ];

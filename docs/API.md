@@ -12,7 +12,7 @@ This file is the agreement between the backend and the Android app. When the two
 | Health | implemented |
 | Auth and profile | implemented |
 | Products and brands | implemented |
-| Cart | planned |
+| Cart | implemented |
 | Addresses | planned |
 | Checkout and customer orders | planned |
 | Admin orders | planned |
