@@ -5,20 +5,6 @@ This file is the agreement between the backend and the Android app. When the two
 - Base URL in development: `http://localhost:4000`; from the Android emulator: `http://10.0.2.2:4000`
 - All routes below start with `/api/v1`, except `/health` and `/uploads/...`
 
-## Status of this contract
-
-| Area | State |
-|---|---|
-| Health | implemented |
-| Auth and profile | implemented |
-| Products and brands | implemented |
-| Cart | implemented |
-| Addresses | implemented |
-| Checkout and customer orders | implemented |
-| Admin orders | implemented |
-
-A row changes to `implemented` in the same merge that adds the code.
-
 ## Conventions
 
 | Topic | Rule |
