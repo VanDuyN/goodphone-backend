@@ -15,7 +15,7 @@ This file is the agreement between the backend and the Android app. When the two
 | Time | ISO 8601 in UTC, for example `2026-12-29T16:45:00.000Z`. A time that has not happened yet is `null`. |
 | Ids | Opaque strings. |
 | Auth | `Authorization: Bearer <accessToken>` |
-| Images | `imageUrl` is a path such as `/uploads/ab12.png`, or `null`. Put the base URL (without `/api/v1`) in front of it. |
+| Images | `imageUrl` is a path such as `/uploads/ab12.webp`, or `null`. Put the base URL (without `/api/v1`) in front of it. |
 | Unknown fields | Ignored in request bodies. |
 
 **Access** in the tables below: `public` needs no token, `user` needs any valid token, `admin` needs a token of an account whose role is `admin`. The role is read from the database on every request, never from what the client claims.
@@ -190,7 +190,7 @@ A forgotten password takes two steps:
   "sold": 3,
   "rating": 4.3,
   "ratingCount": 3,
-  "imageUrl": "/uploads/c1d2.png"
+  "imageUrl": "/uploads/c1d2.webp"
 }
 ```
 
@@ -273,7 +273,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 `stock` in a `PATCH` replaces the stored number, so an edit screen that was open while customers bought would put sold phones back on the shelf. Send `expectedStock`, the stock the screen loaded, next to `stock`: if the stored number is different by now, nothing is changed and the answer is 409 `STOCK_CHANGED`. Leave `stock` out when the admin did not touch it.
 
-`PUT /admin/products/:id/image` is `multipart/form-data` with one file part `image`: JPEG, PNG or WebP, at most 5 MB. The type is checked from the file content, not from its name → 400 `INVALID_UPLOAD`. The new image gets a new URL, so image caches in the app never show the old one.
+`PUT /admin/products/:id/image` is `multipart/form-data` with one file part `image`: JPEG, PNG or WebP, at most 5 MB. The type is checked from the file content, not from its name → 400 `INVALID_UPLOAD`. The new image gets a new URL, so image caches in the app never show the old one. Whatever was sent, the server keeps a WebP file of at most 1200 × 1200 pixels, turned upright and without camera data such as the place. A damaged file or one with more than 50 million pixels is refused with the same code.
 
 `DELETE /admin/products/:id` hides the product from every list, removes it from all carts and makes `GET /products/:id` answer 404. Existing orders keep their own copy of its name, image and price.
 
@@ -453,7 +453,7 @@ The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the c
     {
       "productId": "c1d2...",
       "name": "Sample Phone X",
-      "imageUrl": "/uploads/c1d2.png",
+      "imageUrl": "/uploads/c1d2.webp",
       "unitPrice": 8990000,
       "quantity": 2,
       "lineTotal": 17980000

@@ -16,7 +16,7 @@ it('fills an empty shop once', async () => {
   const { sections } = (await request(app).get(`${API}/products/home`)).body;
   for (const section of sections) expect(section.items.length).toBeGreaterThan(0);
   const image = await request(app).get(sections[0].items[0].imageUrl);
-  expect(image.headers['content-type']).toBe('image/png');
+  expect(image.headers['content-type']).toBe('image/webp');
 
   const login = await request(app).post(`${API}/auth/login`).send(accounts.admin);
   const orders = await request(app)
