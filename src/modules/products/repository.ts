@@ -12,6 +12,7 @@ export interface ProductRow {
   stock: number;
   sold: number;
   rating: number;
+  rating_count: number;
   image_url: string | null;
   specs: string;
   created_at: string;

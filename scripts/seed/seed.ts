@@ -7,6 +7,7 @@ import { AddressService } from '../../src/modules/addresses/service.js';
 import { UserRepository, type Role, type UserRow } from '../../src/modules/auth/repository.js';
 import { OrderService } from '../../src/modules/orders/service.js';
 import type { OrderStatus } from '../../src/modules/orders/status.js';
+import { ReviewService } from '../../src/modules/reviews/service.js';
 import { ProductService } from '../../src/modules/products/service.js';
 import { catalogue } from './catalogue.js';
 import { drawPhone } from './placeholder-image.js';
@@ -92,6 +93,10 @@ export async function seed(
   };
 
   order(customer, 'Demo Customer', 'completed', 3);
+  new ReviewService(db).save(ids[3] ?? '', customer.id, {
+    rating: 4,
+    comment: 'Sample review: arrived on time, the battery lasts two days.',
+  });
   order(customer, 'Demo Customer', 'delivered', 6);
   order(customer, 'Demo Customer', 'shipping', 9);
   order(undefined, 'Demo Guest', 'confirmed', 0);

@@ -101,6 +101,7 @@ json 200 POST "$API/orders/lookup" "{\"code\":\"$(field code)\",\"phone\":\"0900
 # Admin
 json 200 POST "$API/auth/login" "{\"email\":\"$(setting SEED_ADMIN_EMAIL)\",\"password\":\"$(setting SEED_ADMIN_PASSWORD)\"}"
 TOKEN=$(field accessToken)
+ADMIN_TOKEN=$TOKEN
 call 201 POST "$API/admin/products" -F 'data={"name":"Smoke phone","brand":"Nokia","price":1000000,"stock":3}' -F "image=@$WORK/phone.png;type=image/png"
 NEW_PRODUCT=$(field id)
 json 200 PATCH "$API/admin/products/$NEW_PRODUCT" '{"price":1100000}'
@@ -115,6 +116,15 @@ done
 TOKEN=$CUSTOMER_TOKEN
 call 403 GET "$API/admin/orders"
 call 200 POST "$API/orders/$ORDER/confirm-received"
+json 200 PUT "$API/products/$PRODUCT/reviews/me" '{"rating":5,"comment":"Smoke review"}'
+call 200 GET "$API/products/$PRODUCT/reviews/me"
+call 200 GET "$API/products/$PRODUCT/reviews"
+json 200 PUT "$API/products/$PRODUCT/reviews/me" '{"rating":4}'
+REVIEW=$(field id)
+TOKEN=$ADMIN_TOKEN
+call 204 DELETE "$API/admin/reviews/$REVIEW"
+TOKEN=$CUSTOMER_TOKEN
+call 204 DELETE "$API/products/$PRODUCT/reviews/me"
 json 204 POST "$API/auth/logout" "{\"refreshToken\":\"$REFRESH\"}"
 TOKEN=
 call 401 GET "$API/me"
