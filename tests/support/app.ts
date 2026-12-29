@@ -6,6 +6,8 @@ import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createContainer, type Container } from '../../src/container.js';
 import { openDatabase, type Db } from '../../src/db/index.js';
+import { createLogger } from '../../src/lib/logger.js';
+import type { Logger } from 'pino';
 
 export const API = '/api/v1';
 
@@ -17,11 +19,13 @@ export interface TestContext {
   db: Db;
   config: Config;
   services: Container;
+  logger: Logger;
 }
 
 export function createTestApp(env: NodeJS.ProcessEnv = {}): TestContext {
   const config = loadConfig({
     NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
     DATABASE_PATH: ':memory:',
     UPLOAD_DIR: uploadDir,
     JWT_SECRET: 'test-secret-that-is-long-enough-for-hs256',
@@ -29,5 +33,6 @@ export function createTestApp(env: NodeJS.ProcessEnv = {}): TestContext {
   });
   const db = openDatabase(config.databasePath);
   const services = createContainer({ config, db });
-  return { app: createApp({ config, db, services }), db, config, services };
+  const logger = createLogger(config.logLevel);
+  return { app: createApp({ config, db, services, logger }), db, config, services, logger };
 }

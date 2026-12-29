@@ -1,12 +1,14 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { LOG_LEVELS, type LogLevel } from './lib/logger.js';
 
 const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   JWT_SECRET: z
     .string({ error: 'Missing. `npm run setup` writes one into .env' })
     .min(32, 'Needs 32 characters or more. `npm run setup` fills in an empty one')
@@ -37,6 +39,7 @@ const schema = z.object({
 export interface Config {
   env: 'development' | 'test' | 'production';
   port: number;
+  logLevel: LogLevel;
   jwtSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlDays: number;
@@ -66,6 +69,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): Config {
   return {
     env: env.NODE_ENV,
     port: env.PORT,
+    logLevel: env.LOG_LEVEL,
     jwtSecret: env.JWT_SECRET,
     accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,

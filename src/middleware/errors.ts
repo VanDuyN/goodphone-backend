@@ -48,7 +48,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
     return;
   }
   const known = toApiError(err);
-  if (!known) console.error(`Request ${String(res.locals.requestId)} failed:`, err);
+  // The request log writes it down, next to the id of the request.
+  if (!known) res.err = err instanceof Error ? err : new Error(String(err));
   const error = known ?? new ApiError(500, 'INTERNAL_ERROR', 'Something went wrong');
   res.status(error.status).json({
     error: { code: error.code, message: error.message, details: error.details ?? [] },
