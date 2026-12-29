@@ -71,13 +71,13 @@ This runs in production mode, so the shop starts empty and `npm run seed` is not
 
 ## Connect the Android app
 
-Debug builds of the app already point at `http://10.0.2.2:4000/`, which is how the Android emulator reaches the computer it runs on. Start the server, then run the app.
+The `dev` builds of the app already point at `http://10.0.2.2:4000/`, which is how the Android emulator reaches the computer it runs on. Start the server, then run the app.
 
 A real phone connected by USB can use the same server through adb, without changing any setting of the app:
 
 ```bash
 adb reverse tcp:4000 tcp:4000
-./gradlew installDebug -Pgoodphone.apiBaseUrl=http://localhost:4000/
+./gradlew installDevDebug -Pgoodphone.apiBaseUrl=http://localhost:4000/
 ```
 
 Image URLs in the answers are paths such as `/uploads/abc.webp`, so they work with either address.
