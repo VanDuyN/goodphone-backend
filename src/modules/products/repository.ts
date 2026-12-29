@@ -116,8 +116,11 @@ export class ProductRepository {
       .run(imageUrl, now, id);
   }
 
-  /** The row stays, because order lines refer to it. */
+  /** The row stays, because order lines refer to it; carts forget the product. */
   softDelete(id: string, now: string) {
-    this.db.prepare('UPDATE products SET deleted_at = ? WHERE id = ?').run(now, id);
+    this.db.transaction(() => {
+      this.db.prepare('UPDATE products SET deleted_at = ? WHERE id = ?').run(now, id);
+      this.db.prepare('DELETE FROM cart_items WHERE product_id = ?').run(id);
+    })();
   }
 }

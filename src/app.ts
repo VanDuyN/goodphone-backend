@@ -8,6 +8,8 @@ import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { authRoutes, profileRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
+import { cartRoutes } from './modules/cart/routes.js';
+import { CartService } from './modules/cart/service.js';
 import { adminProductRoutes, productRoutes } from './modules/products/routes.js';
 import { ProductService } from './modules/products/service.js';
 
@@ -47,6 +49,7 @@ export function createApp({ config, db }: AppDeps): Express {
   v1.use('/auth', authRoutes(auth));
   v1.use('/me', profileRoutes(auth, guards));
   v1.use(productRoutes(products));
+  v1.use('/cart', cartRoutes(new CartService(db), guards));
   v1.use('/admin/products', adminProductRoutes(products, guards));
   app.use('/api/v1', v1);
 
