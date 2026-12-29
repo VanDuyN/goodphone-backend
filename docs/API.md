@@ -41,7 +41,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -404,6 +404,10 @@ As in the app, a visitor can order without an account. Send the token when there
 - `expectedTotal` optional: the total the customer saw. If the server computes another one → 409 `TOTAL_CHANGED`, and nothing is created. Ask for a new quote and show it
 
 The server reads prices and stock itself inside one transaction, takes the stock, writes the order and its lines, and removes the bought lines from the cart. Either all of it happens or none. Too little stock → 409 `INSUFFICIENT_STOCK` with one entry in `details` per product, `field` being the product id. A deleted product → 409 `PRODUCT_UNAVAILABLE`.
+
+**Repeating a request.** Send an `Idempotency-Key` header, 8 to 100 characters, for example a UUID made when the checkout screen opens. If the connection drops before the answer arrives, send the same request with the same key again: the answer is the order that was already placed, and no stock is taken twice. An order that failed does not use up its key. Keys never expire, and each account has its own; guests share one set, which is why the key should be random.
+
+The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the code of the order that was placed in `details` (`field` is `code`). `expectedTotal` is not compared. After a dropped connection, repeat the `POST` itself before asking for a new quote, because the bought lines may already have left the cart.
 
 **Order**
 

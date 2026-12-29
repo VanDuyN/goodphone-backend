@@ -26,6 +26,9 @@ export interface OrderRow {
   payment_method: 'cod' | 'mock_card';
   payment_status: 'unpaid' | 'paid' | 'refunded';
   payment_reference: string | null;
+  /** What the app sent to recognise a repeated request, and a hash of that request. */
+  request_key: string | null;
+  request_hash: string | null;
   created_at: string;
   confirmed_at: string | null;
   shipped_at: string | null;
@@ -74,6 +77,14 @@ export class OrderRepository {
       .get(code);
   }
 
+  findByRequestKey(userId: string | undefined, key: string): OrderRow | undefined {
+    return this.db
+      .prepare<[string, string], OrderRow>(
+        `SELECT * FROM orders WHERE COALESCE(user_id, '') = ? AND request_key = ?`,
+      )
+      .get(userId ?? '', key);
+  }
+
   items(orderId: string): OrderItemRow[] {
     return this.db
       .prepare<[string], OrderItemRow>(
@@ -118,11 +129,11 @@ export class OrderRepository {
         `INSERT INTO orders (id, code, user_id, status, cancelled_by, cancel_reason,
            recipient_name, recipient_search, phone, street, ward, district, city, note,
            subtotal, shipping_fee, total, payment_method, payment_status, payment_reference,
-           created_at)
+           request_key, request_hash, created_at)
          VALUES (@id, @code, @user_id, @status, @cancelled_by, @cancel_reason,
            @recipient_name, @recipient_search, @phone, @street, @ward, @district, @city, @note,
            @subtotal, @shipping_fee, @total, @payment_method, @payment_status, @payment_reference,
-           @created_at)`,
+           @request_key, @request_hash, @created_at)`,
       )
       .run(order);
     const insertItem = this.db.prepare(

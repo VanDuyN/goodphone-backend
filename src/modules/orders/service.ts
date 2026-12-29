@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { Db } from '../../db/index.js';
 import { ApiError, conflict, notFound, unauthorized } from '../../lib/errors.js';
 import { toPage } from '../../lib/pagination.js';
@@ -109,6 +109,12 @@ function adminActions({ status }: OrderRow): string[] {
 const invalidChange = (status: OrderStatus) =>
   conflict('INVALID_STATUS_CHANGE', `Not possible while the order is ${status}`);
 
+/** Leaves out `expectedTotal`: the price may have moved since, but the order is still the same. */
+const hashOf = (input: CreateOrderInput) =>
+  createHash('sha256')
+    .update(JSON.stringify({ ...input, expectedTotal: undefined }))
+    .digest('hex');
+
 export class OrderService {
   private readonly orders: OrderRepository;
   private readonly products: ProductRepository;
@@ -138,9 +144,22 @@ export class OrderService {
    * Everything happens in one write transaction: SQLite lets one writer in at a
    * time, so two customers can never both take the last phone.
    */
-  create(user: UserRow | undefined, input: CreateOrderInput) {
+  /**
+   * With a `requestKey`, sending the same order again returns the first one. A phone that lost its
+   * connection before the answer came can therefore safely repeat the request.
+   */
+  create(user: UserRow | undefined, input: CreateOrderInput, requestKey?: string) {
+    const request = requestKey ? { key: requestKey, hash: hashOf(input) } : undefined;
     const order = this.db
       .transaction(() => {
+        const placed = request && this.orders.findByRequestKey(user?.id, request.key);
+        if (placed) {
+          if (placed.request_hash === request.hash) return placed;
+          throw conflict('IDEMPOTENCY_KEY_REUSED', 'This key already belongs to another order', [
+            { field: 'code', message: placed.code },
+          ]);
+        }
+
         const lines = this.resolveLines(user, input);
         const missing = lines.filter(({ product, quantity }) => product.stock < quantity);
         if (missing.length > 0) {
@@ -159,7 +178,7 @@ export class OrderService {
           throw conflict('TOTAL_CHANGED', `The total is now ${totals.total}`);
         }
 
-        const row = this.buildOrder(user, input, totals);
+        const row = this.buildOrder(user, input, totals, request);
         for (const { product, quantity } of lines) this.products.takeStock(product.id, quantity);
         this.orders.insert(
           row,
@@ -353,6 +372,7 @@ export class OrderService {
     user: UserRow | undefined,
     input: CreateOrderInput,
     totals: { subtotal: number; shippingFee: number; total: number },
+    request?: { key: string; hash: string },
   ): OrderRow {
     // There is no payment provider: `mock_card` only pretends that one said yes.
     const isMockCard = input.paymentMethod === 'mock_card';
@@ -374,6 +394,8 @@ export class OrderService {
       payment_method: input.paymentMethod,
       payment_status: isMockCard ? 'paid' : 'unpaid',
       payment_reference: isMockCard ? `MOCK-${randomUUID()}` : null,
+      request_key: request?.key ?? null,
+      request_hash: request?.hash ?? null,
       created_at: new Date().toISOString(),
       confirmed_at: null,
       shipped_at: null,

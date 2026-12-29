@@ -100,8 +100,12 @@ call 200 GET "$API/orders/$ORDER"
 json 200 POST "$API/orders/$UNWANTED/cancel" '{"reason":"Smoke test cancels this"}'
 CUSTOMER_TOKEN=$TOKEN
 TOKEN=
-json 201 POST "$API/orders" "{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\":1}],$DELIVERY}"
+BUY_ONE="{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\":1}],$DELIVERY}"
+buy_once() { call 201 POST "$API/orders" -H 'Content-Type: application/json' -H "Idempotency-Key: $EMAIL" -d "$BUY_ONE"; }
+buy_once
 GUEST_ORDER=$(field id)
+buy_once
+[ "$(field id)" = "$GUEST_ORDER" ] || { echo 'the repeated request placed a second order' >&2; exit 1; }
 json 200 POST "$API/orders/lookup" "{\"code\":\"$(field code)\",\"phone\":\"0900000009\"}"
 
 # Admin

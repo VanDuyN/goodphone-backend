@@ -44,6 +44,11 @@ export const createOrderSchema = z
   })
   .refine(hasOneSource, oneSource);
 
+/** The `Idempotency-Key` header: any text the app makes up once per checkout, such as a UUID. */
+export const orderHeadersSchema = z.object({
+  'Idempotency-Key': z.string().trim().min(8).max(100).optional(),
+});
+
 export const cancelOrderSchema = z.object({ reason: z.string().trim().min(10).max(500) });
 
 export const lookupOrderSchema = z.object({
