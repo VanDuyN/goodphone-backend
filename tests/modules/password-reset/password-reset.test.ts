@@ -95,7 +95,7 @@ describe('a forgotten password', () => {
 
   it('keeps no readable code in the database', async () => {
     await ask();
-    const row = JSON.stringify(ctx.db.prepare('SELECT * FROM password_resets').all());
+    const row = JSON.stringify(ctx.db.prepare('SELECT * FROM one_time_codes').all());
     expect(row).not.toContain(lastCode());
   });
 

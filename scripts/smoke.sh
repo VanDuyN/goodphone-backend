@@ -64,6 +64,8 @@ json 200 POST "$API/auth/refresh" "{\"refreshToken\":\"$(field refreshToken)\"}"
 TOKEN=$(field accessToken)
 call 200 GET "$API/me"
 json 200 PATCH "$API/me" '{"firstName":"Smoky"}'
+json 401 POST "$API/me/email" '{"email":"smoke-new@example.com","password":"wrong"}'
+json 400 POST "$API/me/email/confirm" '{"code":"12345678"}'
 json 204 POST "$API/me/password" '{"currentPassword":"smoke-test-1","newPassword":"smoke-test-2"}'
 call 401 GET "$API/me"
 TOKEN=

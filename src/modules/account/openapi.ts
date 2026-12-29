@@ -1,6 +1,12 @@
 import type { ModuleDocs } from '../../lib/route-doc.js';
 import { userSchema } from '../auth/index.js';
-import { changePasswordSchema, deleteAccountSchema, updateProfileSchema } from './schemas.js';
+import {
+  changePasswordSchema,
+  confirmEmailSchema,
+  deleteAccountSchema,
+  requestEmailSchema,
+  updateProfileSchema,
+} from './schemas.js';
 
 export const accountDocs: ModuleDocs = {
   getProfile: {
@@ -25,6 +31,23 @@ export const accountDocs: ModuleDocs = {
     summary: 'Change the password, which ends every sign-in',
     body: changePasswordSchema,
     errors: ['INVALID_CREDENTIALS', 'TOO_MANY_REQUESTS'],
+  },
+  requestEmail: {
+    method: 'post',
+    path: '/me/email',
+    access: 'user',
+    summary: 'Mail a code to the address that the account should get',
+    body: requestEmailSchema,
+    errors: ['INVALID_CREDENTIALS', 'EMAIL_TAKEN', 'TOO_MANY_REQUESTS', 'MAIL_UNAVAILABLE'],
+  },
+  confirmEmail: {
+    method: 'post',
+    path: '/me/email/confirm',
+    access: 'user',
+    summary: 'Change the address with the code from the mail',
+    body: confirmEmailSchema,
+    answer: userSchema,
+    errors: ['INVALID_EMAIL_CODE', 'EMAIL_TAKEN', 'TOO_MANY_REQUESTS'],
   },
   deleteAccount: {
     method: 'post',

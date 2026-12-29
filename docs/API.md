@@ -38,7 +38,7 @@ Every error, whatever the route, has this shape:
 
 | Status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL`, `INVALID_RESET_CODE` |
+| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL`, `INVALID_RESET_CODE`, `INVALID_EMAIL_CODE` |
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
@@ -58,7 +58,9 @@ These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The 
 | `/auth/register` | 20 requests an hour |
 | `/auth/password-reset/request` | 10 requests an hour |
 | `/auth/password-reset/confirm` | 20 failures in 15 minutes |
-| `/me/password` and `/me/delete` together | 10 failures in 15 minutes per account |
+| `/me/password`, `/me/email` and `/me/delete` together | 10 failures in 15 minutes per account |
+| `/me/email` | 10 requests an hour |
+| `/me/email/confirm` | 20 failures in 15 minutes |
 | `/orders/lookup` | 30 failures in 15 minutes |
 | `/orders`, placing one without an account | 20 requests an hour |
 
@@ -98,6 +100,8 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 | `GET /me` | user | 200 User |
 | `PATCH /me` | user | 200 User |
 | `POST /me/password` | user | 204 |
+| `POST /me/email` | user | 204 |
+| `POST /me/email/confirm` | user | 200 User |
 | `POST /me/delete` | user | 204 |
 
 **User**
@@ -158,6 +162,11 @@ A forgotten password takes two steps:
 `PATCH /me` takes any of `firstName`, `lastName`, `phone`, at least one.
 
 `POST /me/password` takes `{ "currentPassword", "newPassword" }`. A wrong current password gives 401 `INVALID_CREDENTIALS`. Every sign-in of the account ends, including this one: access tokens already issued stop working too.
+
+The email is the sign-in name, so changing it takes two steps:
+
+1. `POST /me/email` with `{ "email", "password" }` mails a code of 8 digits to the new address. A wrong password gives 401 `INVALID_CREDENTIALS`, an address that has an account 409 `EMAIL_TAKEN`. A second request within a minute gives 429 `TOO_MANY_REQUESTS`, without a `Retry-After` header. 503 `MAIL_UNAVAILABLE` means that the mail could not be sent; it can be tried again at once.
+2. `POST /me/email/confirm` with `{ "code" }` changes the address. A code works once, for 15 minutes and at most 5 wrong tries; a wrong, old or used one gives 400 `INVALID_EMAIL_CODE`. The account stays signed in, and the old address gets a notice.
 
 `POST /me/delete` takes `{ "password" }` and deletes the account for good, with its cart, addresses, favourites and reviews. Finished orders stay for the shop's sales figures, but without the account, recipient, phone, street, note and the customer's reason for cancelling: those become empty strings. The email can be registered again.
 

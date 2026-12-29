@@ -73,7 +73,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   v1.use('/auth/password-reset', passwordResetRoutes(services.passwordResets));
   v1.use('/auth', authRoutes(services.auth));
   v1.use('/me/favourites', favouriteRoutes(services.favourites, guards));
-  v1.use('/me', accountRoutes(services.account, services.auth, guards));
+  v1.use('/me', accountRoutes(services.account, services.emailChange, services.auth, guards));
   v1.use(productRoutes(services.products));
   v1.use(reviewRoutes(services.reviews, guards));
   v1.use('/cart', cartRoutes(services.cart, guards));

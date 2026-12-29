@@ -331,4 +331,24 @@ export const migrations: Migration[] = [
       CREATE INDEX product_events_user ON product_events(user_id);
     `,
   },
+  {
+    id: 18,
+    name: 'one-time codes for more than passwords',
+    sql: `
+      CREATE TABLE one_time_codes (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL,
+        sent_to TEXT NOT NULL,
+        code_hash TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, purpose)
+      ) STRICT, WITHOUT ROWID;
+      INSERT INTO one_time_codes
+        SELECT r.user_id, 'password-reset', u.email, r.code_hash, r.attempts, r.created_at, r.expires_at
+        FROM password_resets r JOIN users u ON u.id = r.user_id;
+      DROP TABLE password_resets;
+    `,
+  },
 ];
