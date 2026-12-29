@@ -56,6 +56,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Architecture, with the alternatives considered   | The next module should look like the last one        | xong `docs/architecture` |
 | Data model                                       | The tables can only be read from ten migrations      | xong `docs/guides` |
 | Troubleshooting and changelog                    | Setup problems repeat; readers want to see what changed | xong `docs/guides` |
+| Drawings of the modules, the steps of an order and the checkout | Quicker to grasp than pages of text. Tests compare the first two with the code | xong `docs/diagrams` |
 
 ## Vận hành
 

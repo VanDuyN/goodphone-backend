@@ -86,8 +86,35 @@ A file that would be empty is left out. `lib` imports only packages and `lib`. N
 service, never the repository. A repository writes only to the tables of its own module; it may join
 other tables to read. Modules must not depend on each other in a circle.
 
-ESLint checks the imports, file by file (`eslint.config.js`). Circles, table owners and the shape of a
-module need several files at once and are checked by `tests/architecture.test.ts`.
+An arrow means "uses". The modules `addresses`, `auth`, `discounts`, `mail-queue` and `one-time-codes` use no
+other one.
+
+```mermaid
+flowchart LR
+  account --> auth
+  account --> mail-queue
+  account --> one-time-codes
+  account --> orders
+  account --> reviews
+  cart --> products
+  customers --> auth
+  favourites --> products
+  orders --> addresses
+  orders --> auth
+  orders --> cart
+  orders --> discounts
+  orders --> mail-queue
+  orders --> products
+  password-reset --> auth
+  password-reset --> one-time-codes
+  products --> auth
+  reviews --> products
+  stats --> orders
+  stats --> products
+```
+
+ESLint checks the imports, file by file (`eslint.config.js`). Circles, table owners, the shape of a module
+and this drawing need several files at once and are checked by `tests/architecture.test.ts`.
 
 ## Where things live
 
@@ -129,3 +156,27 @@ seed and the commands all use this container, so they run the same code.
    description differ, or when an answer does not match its description.
 5. Add tests under `tests/modules/<name>/`, calling the API the way the app does.
 6. Run `npm run typecheck`, `npm run lint` and `npm test`.
+
+## An order from tap to mail
+
+What happens when the app sends `POST /orders`. Everything between the two notes is one
+transaction: it happens completely or not at all.
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant Orders
+  participant Others as Cart, products, discounts
+  participant Mails as Mail queue
+  App->>Orders: POST /orders with an Idempotency-Key
+  Note over Orders,Mails: Transaction begins
+  Orders->>Orders: Key seen before? Then answer with that order
+  Orders->>Others: Read lines and prices from the database
+  Orders->>Others: Take the stock, count the discount
+  Orders->>Orders: Save order, lines and first step of the history
+  Orders->>Mails: Save the mail
+  Orders->>Others: Take the ordered lines out of the cart
+  Note over Orders,Mails: Transaction ends
+  Orders-->>App: 201 with the order
+  Mails--)Mails: Send, and try again for a day if that fails
+```
