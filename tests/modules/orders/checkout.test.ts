@@ -42,7 +42,7 @@ describe('buy now', () => {
       itemCount: 2,
       note: 'Call first',
       payment: { method: 'cod', status: 'unpaid', reference: null },
-      allowedActions: ['cancel'],
+      allowedActions: ['cancel', 'change_delivery'],
       shippingAddress: { city: 'TP. Hồ Chí Minh' },
       items: [{ productId: id, unitPrice: 7_000_000, quantity: 2, lineTotal: 14_000_000 }],
     });

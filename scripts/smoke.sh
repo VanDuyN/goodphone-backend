@@ -107,6 +107,7 @@ json 201 POST "$API/orders" "{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\
 UNWANTED=$(field id)
 call 200 GET "$API/orders?group=active"
 call 200 GET "$API/orders/$ORDER"
+json 200 PATCH "$API/orders/$UNWANTED/delivery" '{"phone":"0900000008"}'
 json 200 POST "$API/orders/$UNWANTED/cancel" '{"reason":"Smoke test cancels this"}'
 CUSTOMER_TOKEN=$TOKEN
 TOKEN=
@@ -149,6 +150,7 @@ call 200 GET "$API/admin/customers?q=$EMAIL"
 call 200 GET "$API/admin/customers/$(field items.0.id)"
 call 200 GET "$API/admin/orders/export?customer=registered"
 call 200 GET "$API/admin/orders/$ORDER"
+json 200 PATCH "$API/admin/orders/$GUEST_ORDER/delivery" '{"note":"Call first"}'
 json 200 POST "$API/admin/orders/$GUEST_ORDER/cancel" '{"reason":"Smoke test cancels this"}'
 for STATUS in pending confirmed shipping; do
   json 200 POST "$API/admin/orders/$ORDER/advance" "{\"from\":\"$STATUS\"}"
