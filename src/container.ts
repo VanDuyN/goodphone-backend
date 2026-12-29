@@ -1,5 +1,5 @@
 import type { Config } from './config.js';
-import { createTransact, type Db } from './db/index.js';
+import { createQueries, createTransact, type Db } from './db/index.js';
 import { ImageStore } from './lib/images.js';
 import { AccountService } from './modules/account/service.js';
 import { AddressRepository } from './modules/addresses/repository.js';
@@ -26,12 +26,13 @@ export type Container = ReturnType<typeof createContainer>;
 /** The one place where services and repositories are built and handed to each other. */
 export function createContainer({ config, db }: { config: Config; db: Db }) {
   const transact = createTransact(db);
-  const carts = new CartRepository(db);
+  const queries = createQueries(db);
+  const carts = new CartRepository(queries);
 
-  const auth = new AuthService(new UserRepository(db), transact, config);
-  const addresses = new AddressService(new AddressRepository(db), transact);
+  const auth = new AuthService(new UserRepository(queries), transact, config);
+  const addresses = new AddressService(new AddressRepository(queries), transact);
   const products = new ProductService(
-    new ProductRepository(db),
+    new ProductRepository(queries),
     new ImageStore(config.uploadDir),
     transact,
     (productId) => {
@@ -40,25 +41,25 @@ export function createContainer({ config, db }: { config: Config; db: Db }) {
   );
   const cart = new CartService(carts, products, transact);
   const orders = new OrderService(
-    new OrderRepository(db),
+    new OrderRepository(queries),
     products,
     cart,
     addresses,
     transact,
     config.shippingFee,
   );
-  const reviews = new ReviewService(new ReviewRepository(db), products, transact);
+  const reviews = new ReviewService(new ReviewRepository(queries), products, transact);
 
   return {
     account: new AccountService(auth, orders, reviews, transact),
     addresses,
     auth,
     cart,
-    customers: new CustomerService(new CustomerRepository(db)),
-    favourites: new FavouriteService(new FavouriteRepository(db), products),
+    customers: new CustomerService(new CustomerRepository(queries)),
+    favourites: new FavouriteService(new FavouriteRepository(queries), products),
     orders,
     products,
     reviews,
-    stats: new StatsService(new StatsRepository(db), products),
+    stats: new StatsService(new StatsRepository(queries), products),
   };
 }

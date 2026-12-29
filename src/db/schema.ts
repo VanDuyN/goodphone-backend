@@ -1,0 +1,152 @@
+import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+/*
+ * The tables as the migrations leave them, for typed queries. A change starts with a migration;
+ * tests/db/schema.test.ts fails while the two differ. Checks, references and indexes are only written
+ * down in the migrations. Properties are named like their columns.
+ */
+
+export const users = sqliteTable('users', {
+  id: text().primaryKey(),
+  email: text().notNull(),
+  password_hash: text().notNull(),
+  first_name: text().notNull(),
+  last_name: text().notNull(),
+  phone: text().notNull(),
+  role: text({ enum: ['customer', 'admin'] }).notNull(),
+  token_version: integer().notNull().default(0),
+  created_at: text().notNull(),
+  updated_at: text().notNull(),
+});
+
+export const refreshTokens = sqliteTable('refresh_tokens', {
+  token_hash: text().primaryKey(),
+  user_id: text().notNull(),
+  family_id: text().notNull(),
+  expires_at: text().notNull(),
+  used_at: text(),
+});
+
+export const products = sqliteTable('products', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  name_search: text().notNull(),
+  brand: text().notNull(),
+  price: integer().notNull(),
+  stock: integer().notNull(),
+  sold: integer().notNull().default(0),
+  rating: real().notNull().default(0),
+  image_url: text(),
+  specs: text().notNull(),
+  created_at: text().notNull(),
+  updated_at: text().notNull(),
+  deleted_at: text(),
+  rating_count: integer().notNull().default(0),
+});
+
+export const cartItems = sqliteTable(
+  'cart_items',
+  {
+    user_id: text().notNull(),
+    product_id: text().notNull(),
+    quantity: integer().notNull(),
+    added_at: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.user_id, table.product_id] })],
+);
+
+export const addresses = sqliteTable('addresses', {
+  id: text().primaryKey(),
+  user_id: text().notNull(),
+  label: text().notNull(),
+  street: text().notNull(),
+  ward: text().notNull(),
+  district: text().notNull(),
+  city: text().notNull(),
+  is_default: integer().$type<0 | 1>().notNull(),
+  created_at: text().notNull(),
+});
+
+const orderStatus = {
+  enum: ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'],
+} as const;
+
+export const orders = sqliteTable('orders', {
+  id: text().primaryKey(),
+  code: text().notNull(),
+  user_id: text(),
+  status: text(orderStatus).notNull(),
+  cancelled_by: text({ enum: ['customer', 'admin'] }),
+  cancel_reason: text(),
+  recipient_name: text().notNull(),
+  recipient_search: text().notNull(),
+  phone: text().notNull(),
+  street: text().notNull(),
+  ward: text().notNull(),
+  district: text().notNull(),
+  city: text().notNull(),
+  note: text().notNull(),
+  subtotal: integer().notNull(),
+  shipping_fee: integer().notNull(),
+  total: integer().notNull(),
+  payment_method: text({ enum: ['cod', 'mock_card'] }).notNull(),
+  payment_status: text({ enum: ['unpaid', 'paid', 'refunded'] }).notNull(),
+  payment_reference: text(),
+  created_at: text().notNull(),
+  confirmed_at: text(),
+  shipped_at: text(),
+  delivered_at: text(),
+  completed_at: text(),
+  cancelled_at: text(),
+  /** What the app sent to recognise a repeated request, and a hash of that request. */
+  request_key: text(),
+  request_hash: text(),
+});
+
+export const orderItems = sqliteTable(
+  'order_items',
+  {
+    order_id: text().notNull(),
+    product_id: text().notNull(),
+    position: integer().notNull(),
+    name: text().notNull(),
+    image_url: text(),
+    unit_price: integer().notNull(),
+    quantity: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.order_id, table.product_id] })],
+);
+
+export const orderEvents = sqliteTable(
+  'order_events',
+  {
+    order_id: text().notNull(),
+    position: integer().notNull(),
+    status: text(orderStatus).notNull(),
+    /** Null when it is not known, on orders older than the history. */
+    actor: text({ enum: ['customer', 'guest', 'admin'] }),
+    user_id: text(),
+    created_at: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.order_id, table.position] })],
+);
+
+export const reviews = sqliteTable('reviews', {
+  id: text().primaryKey(),
+  product_id: text().notNull(),
+  user_id: text().notNull(),
+  rating: integer().notNull(),
+  comment: text().notNull(),
+  created_at: text().notNull(),
+  updated_at: text().notNull(),
+});
+
+export const favourites = sqliteTable(
+  'favourites',
+  {
+    user_id: text().notNull(),
+    product_id: text().notNull(),
+    added_at: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.user_id, table.product_id] })],
+);

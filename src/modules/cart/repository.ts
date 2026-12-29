@@ -1,56 +1,59 @@
-import type { Db } from '../../db/index.js';
+import { and, eq, getTableColumns, isNull } from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { cartItems, products } from '../../db/schema.js';
 import type { ProductRow } from '../products/index.js';
 
 export interface CartLine extends ProductRow {
   quantity: number;
 }
 
+const lineOf = (userId: string, productId: string) =>
+  and(eq(cartItems.user_id, userId), eq(cartItems.product_id, productId));
+
 export class CartRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   /** Cart lines with their products, in the order they were added. */
   lines(userId: string): CartLine[] {
     return this.db
-      .prepare<[string], CartLine>(
-        `SELECT products.*, cart_items.quantity
-         FROM cart_items JOIN products ON products.id = cart_items.product_id
-         WHERE cart_items.user_id = ? AND products.deleted_at IS NULL
-         ORDER BY cart_items.added_at, products.id`,
-      )
-      .all(userId);
+      .select({ ...getTableColumns(products), quantity: cartItems.quantity })
+      .from(cartItems)
+      .innerJoin(products, eq(products.id, cartItems.product_id))
+      .where(and(eq(cartItems.user_id, userId), isNull(products.deleted_at)))
+      .orderBy(cartItems.added_at, products.id)
+      .all();
   }
 
   quantityOf(userId: string, productId: string): number {
-    const row = this.db
-      .prepare<[string, string], { quantity: number }>(
-        'SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?',
-      )
-      .get(userId, productId);
-    return row?.quantity ?? 0;
+    const line = this.db
+      .select({ quantity: cartItems.quantity })
+      .from(cartItems)
+      .where(lineOf(userId, productId))
+      .get();
+    return line?.quantity ?? 0;
   }
 
   setQuantity(userId: string, productId: string, quantity: number, now: string) {
     this.db
-      .prepare(
-        `INSERT INTO cart_items (user_id, product_id, quantity, added_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = excluded.quantity`,
-      )
-      .run(userId, productId, quantity, now);
+      .insert(cartItems)
+      .values({ user_id: userId, product_id: productId, quantity, added_at: now })
+      .onConflictDoUpdate({
+        target: [cartItems.user_id, cartItems.product_id],
+        set: { quantity },
+      })
+      .run();
   }
 
   /** Returns false when the product was not in the cart. */
   remove(userId: string, productId: string): boolean {
-    const result = this.db
-      .prepare('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?')
-      .run(userId, productId);
-    return result.changes === 1;
+    return this.db.delete(cartItems).where(lineOf(userId, productId)).run().changes === 1;
   }
 
   removeFromAll(productId: string) {
-    this.db.prepare('DELETE FROM cart_items WHERE product_id = ?').run(productId);
+    this.db.delete(cartItems).where(eq(cartItems.product_id, productId)).run();
   }
 
   clear(userId: string) {
-    this.db.prepare('DELETE FROM cart_items WHERE user_id = ?').run(userId);
+    this.db.delete(cartItems).where(eq(cartItems.user_id, userId)).run();
   }
 }

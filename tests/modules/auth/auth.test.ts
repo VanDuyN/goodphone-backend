@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createQueries } from '../../../src/db/index.js';
 import { UserRepository } from '../../../src/modules/auth/repository.js';
 import { API, createTestApp, type TestContext } from '../../support/app.js';
 import { PASSWORD, signIn } from '../../support/factories.js';
@@ -138,7 +139,7 @@ describe('refresh and logout', () => {
 describe('two requests at once', () => {
   it('refuses a sign-in or second change that started with the old password', async () => {
     const { id, auth, email } = await signIn(ctx);
-    const users = new UserRepository(ctx.db);
+    const users = new UserRepository(createQueries(ctx.db));
     const { auth: service } = ctx.services;
     const before = users.findById(id);
     if (!before) throw new Error('missing user');

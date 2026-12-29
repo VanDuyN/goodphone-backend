@@ -1,46 +1,59 @@
-import type { Db } from '../../db/index.js';
+import { and, count, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { favourites, products } from '../../db/schema.js';
 import { offsetOf, type PageRequest } from '../../lib/pagination.js';
 import type { ProductRow } from '../products/index.js';
 
+const ofProduct = eq(products.id, favourites.product_id);
 // Deleted products stay in the table but are never shown.
-const FROM = `FROM favourites JOIN products ON products.id = favourites.product_id
-              WHERE favourites.user_id = ? AND products.deleted_at IS NULL`;
-const NEWEST = 'ORDER BY favourites.added_at DESC, products.id';
+const shownTo = (userId: string) =>
+  and(eq(favourites.user_id, userId), isNull(products.deleted_at));
 
 export class FavouriteRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   list(userId: string, page: PageRequest): { rows: ProductRow[]; total: number } {
     const rows = this.db
-      .prepare<[string, number, number], ProductRow>(
-        `SELECT products.* ${FROM} ${NEWEST} LIMIT ? OFFSET ?`,
-      )
-      .all(userId, page.limit, offsetOf(page));
-    const count = this.db
-      .prepare<[string], { total: number }>(`SELECT COUNT(*) AS total ${FROM}`)
-      .get(userId);
-    return { rows, total: count?.total ?? 0 };
+      .select(getTableColumns(products))
+      .from(favourites)
+      .innerJoin(products, ofProduct)
+      .where(shownTo(userId))
+      .orderBy(desc(favourites.added_at), products.id)
+      .limit(page.limit)
+      .offset(offsetOf(page))
+      .all();
+    const counted = this.db
+      .select({ total: count() })
+      .from(favourites)
+      .innerJoin(products, ofProduct)
+      .where(shownTo(userId))
+      .get();
+    return { rows, total: counted?.total ?? 0 };
   }
 
   productIds(userId: string): string[] {
     return this.db
-      .prepare<[string], { id: string }>(`SELECT products.id ${FROM} ${NEWEST}`)
-      .all(userId)
+      .select({ id: products.id })
+      .from(favourites)
+      .innerJoin(products, ofProduct)
+      .where(shownTo(userId))
+      .orderBy(desc(favourites.added_at), products.id)
+      .all()
       .map((row) => row.id);
   }
 
   add(userId: string, productId: string, now: string) {
     this.db
-      .prepare(
-        `INSERT INTO favourites (user_id, product_id, added_at) VALUES (?, ?, ?)
-         ON CONFLICT DO NOTHING`,
-      )
-      .run(userId, productId, now);
+      .insert(favourites)
+      .values({ user_id: userId, product_id: productId, added_at: now })
+      .onConflictDoNothing()
+      .run();
   }
 
   remove(userId: string, productId: string) {
     this.db
-      .prepare('DELETE FROM favourites WHERE user_id = ? AND product_id = ?')
-      .run(userId, productId);
+      .delete(favourites)
+      .where(and(eq(favourites.user_id, userId), eq(favourites.product_id, productId)))
+      .run();
   }
 }

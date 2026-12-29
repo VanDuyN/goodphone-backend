@@ -1,106 +1,89 @@
-import type { Db } from '../../db/index.js';
+import { eq, lte, sql } from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { refreshTokens, users } from '../../db/schema.js';
 
-export type Role = 'customer' | 'admin';
-
-export interface UserRow {
-  id: string;
-  email: string;
-  password_hash: string;
-  first_name: string;
-  last_name: string;
-  phone: string;
-  role: Role;
-  token_version: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface RefreshTokenRow {
-  token_hash: string;
-  user_id: string;
-  family_id: string;
-  expires_at: string;
-  used_at: string | null;
-}
+export type UserRow = typeof users.$inferSelect;
+export type Role = UserRow['role'];
+export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
 
 export class UserRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   findById(id: string): UserRow | undefined {
-    return this.db.prepare<[string], UserRow>('SELECT * FROM users WHERE id = ?').get(id);
+    return this.db.select().from(users).where(eq(users.id, id)).get();
   }
 
   findByEmail(email: string): UserRow | undefined {
-    return this.db.prepare<[string], UserRow>('SELECT * FROM users WHERE email = ?').get(email);
+    return this.db.select().from(users).where(eq(users.email, email)).get();
   }
 
   /** Returns false when the email is already registered. */
   insert(user: UserRow): boolean {
     const result = this.db
-      .prepare(
-        `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, role,
-                            token_version, created_at, updated_at)
-         VALUES (@id, @email, @password_hash, @first_name, @last_name, @phone, @role,
-                 @token_version, @created_at, @updated_at)
-         ON CONFLICT (email) DO NOTHING`,
-      )
-      .run(user);
+      .insert(users)
+      .values(user)
+      .onConflictDoNothing({ target: users.email })
+      .run();
     return result.changes === 1;
   }
 
-  updateProfile(user: Pick<UserRow, 'id' | 'first_name' | 'last_name' | 'phone' | 'updated_at'>) {
+  updateProfile({
+    id,
+    first_name,
+    last_name,
+    phone,
+    updated_at,
+  }: Pick<UserRow, 'id' | 'first_name' | 'last_name' | 'phone' | 'updated_at'>) {
     this.db
-      .prepare(
-        `UPDATE users SET first_name = @first_name, last_name = @last_name, phone = @phone,
-                          updated_at = @updated_at
-         WHERE id = @id`,
-      )
-      .run(user);
+      .update(users)
+      .set({ first_name, last_name, phone, updated_at })
+      .where(eq(users.id, id))
+      .run();
   }
 
   /** Raising token_version makes every access token issued so far invalid. */
   updatePassword(id: string, passwordHash: string, now: string) {
     this.db
-      .prepare(
-        `UPDATE users SET password_hash = ?, token_version = token_version + 1, updated_at = ?
-         WHERE id = ?`,
-      )
-      .run(passwordHash, now, id);
+      .update(users)
+      .set({
+        password_hash: passwordHash,
+        token_version: sql`${users.token_version} + 1`,
+        updated_at: now,
+      })
+      .where(eq(users.id, id))
+      .run();
   }
 
   /** Sign-ins, cart, addresses, favourites and reviews go with it. Orders have to be let go first. */
   delete(id: string) {
-    this.db.prepare('DELETE FROM users WHERE id = ?').run(id);
+    this.db.delete(users).where(eq(users.id, id)).run();
   }
 
   insertRefreshToken(token: Omit<RefreshTokenRow, 'used_at'>) {
-    this.db
-      .prepare(
-        `INSERT INTO refresh_tokens (token_hash, user_id, family_id, expires_at)
-         VALUES (@token_hash, @user_id, @family_id, @expires_at)`,
-      )
-      .run(token);
+    this.db.insert(refreshTokens).values(token).run();
   }
 
   findRefreshToken(hash: string): RefreshTokenRow | undefined {
-    return this.db
-      .prepare<[string], RefreshTokenRow>('SELECT * FROM refresh_tokens WHERE token_hash = ?')
-      .get(hash);
+    return this.db.select().from(refreshTokens).where(eq(refreshTokens.token_hash, hash)).get();
   }
 
   markRefreshTokenUsed(hash: string, now: string) {
-    this.db.prepare('UPDATE refresh_tokens SET used_at = ? WHERE token_hash = ?').run(now, hash);
+    this.db
+      .update(refreshTokens)
+      .set({ used_at: now })
+      .where(eq(refreshTokens.token_hash, hash))
+      .run();
   }
 
   deleteRefreshFamily(familyId: string) {
-    this.db.prepare('DELETE FROM refresh_tokens WHERE family_id = ?').run(familyId);
+    this.db.delete(refreshTokens).where(eq(refreshTokens.family_id, familyId)).run();
   }
 
   deleteRefreshTokensOfUser(userId: string) {
-    this.db.prepare('DELETE FROM refresh_tokens WHERE user_id = ?').run(userId);
+    this.db.delete(refreshTokens).where(eq(refreshTokens.user_id, userId)).run();
   }
 
   deleteExpiredRefreshTokens(now: string) {
-    this.db.prepare('DELETE FROM refresh_tokens WHERE expires_at <= ?').run(now);
+    this.db.delete(refreshTokens).where(lte(refreshTokens.expires_at, now)).run();
   }
 }

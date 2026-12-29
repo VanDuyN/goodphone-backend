@@ -4,7 +4,7 @@
 
 REST API for [Good Phone](https://github.com/VanDuyN/Good_Phone), an Android phone-shop app written in Java. The app used to read and write Firebase straight from its screens, so prices, stock and the admin role were all decided on the phone. This server takes over those decisions.
 
-Node.js 22 or newer, TypeScript, Express 5 and SQLite. No other service is needed to run it.
+Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service is needed to run it.
 
 ## What it does
 
@@ -68,15 +68,17 @@ Image URLs in the answers are paths such as `/uploads/abc.png`, so they work wit
 ```
 src/
   server.ts        starts and stops the process
-  app.ts           puts the modules together
+  app.ts           the HTTP pipeline
+  container.ts     builds the services and hands them to each other
   config.ts        reads and checks the environment
-  db/              connection and migrations
+  cli/             commands run by hand
+  db/              connection, table definitions and migrations
   middleware/      sign-in checks, uploads, error answers
   lib/             small helpers without business rules
-  modules/<name>/  routes → service → repository, one folder per area
+  modules/<name>/  routes → service → repository, one folder per subject
 ```
 
-- **Routes** check the input with zod and pick the guard. **Services** hold the rules. **Repositories** hold the SQL.
+- **Routes** check the input with zod and pick the guard. **Services** hold the rules. **Repositories** hold the queries, written with Drizzle.
 - The role is read from the database on every request, never from what the app claims.
 - Checkout runs in one transaction: prices come from the database, stock is checked and taken, the cart is emptied. Two buyers cannot both get the last phone.
 - Sending the same order twice with one `Idempotency-Key`, as a phone does after losing its connection, places it once.

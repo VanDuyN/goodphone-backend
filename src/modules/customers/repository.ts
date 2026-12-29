@@ -1,6 +1,9 @@
-import type { Db } from '../../db/index.js';
+import { and, desc, eq, getTableColumns, or, sql, type SQL } from 'drizzle-orm';
+import type { Queries } from '../../db/index.js';
+import { orders, users } from '../../db/schema.js';
+import { contains, countRows, perRow } from '../../db/sql.js';
 import { offsetOf } from '../../lib/pagination.js';
-import { containsPattern, toSearchText } from '../../lib/search.js';
+import { toSearchText } from '../../lib/search.js';
 import type { UserRow } from '../auth/index.js';
 import type { ListCustomersQuery } from './schemas.js';
 
@@ -9,43 +12,54 @@ export interface CustomerRow extends UserRow {
   total_spent: number;
 }
 
-const SELECT_CUSTOMER = `
-  SELECT users.*,
-         (SELECT COUNT(*) FROM orders WHERE user_id = users.id) AS order_count,
-         (SELECT COALESCE(SUM(total), 0) FROM orders
-          WHERE user_id = users.id AND status = 'completed') AS total_spent
-  FROM users WHERE users.role = 'customer'`;
+const isCustomer = eq(users.role, 'customer');
 
-const ORDER_BY: Record<ListCustomersQuery['sort'], string> = {
-  newest: 'users.created_at DESC, users.id',
-  top_spending: 'total_spent DESC, users.id',
+const orderCount = perRow<number>(
+  sql`SELECT COUNT(*) FROM ${orders} WHERE ${orders.user_id} = ${users.id}`,
+);
+const totalSpent = perRow<number>(
+  sql`SELECT COALESCE(SUM(${orders.total}), 0) FROM ${orders}
+      WHERE ${orders.user_id} = ${users.id} AND ${orders.status} = 'completed'`,
+);
+
+const ORDER_BY: Record<ListCustomersQuery['sort'], SQL> = {
+  newest: desc(users.created_at),
+  top_spending: desc(totalSpent),
 };
 
+// The first name stands on both sides, so "An Nguyen" and "Nguyen An" both match.
+const searchedName = sql`search_text(${users.first_name} || ' ' || ${users.last_name} || ' ' || ${users.first_name})`;
+
 export class CustomerRepository {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Queries) {}
 
   findById(id: string): CustomerRow | undefined {
-    return this.db.prepare<[string], CustomerRow>(`${SELECT_CUSTOMER} AND users.id = ?`).get(id);
+    return this.withOrders()
+      .where(and(isCustomer, eq(users.id, id)))
+      .get();
   }
 
-  list(query: ListCustomersQuery): { rows: CustomerRow[]; total: number } {
-    // The first name stands on both sides, so "An Nguyen" and "Nguyen An" both match.
-    const filter = query.q
-      ? `AND (search_text(first_name || ' ' || last_name || ' ' || first_name) LIKE ? ESCAPE '\\'
-              OR email LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\')`
-      : '';
-    const pattern = containsPattern(query.q ?? '');
-    const params = query.q ? [containsPattern(toSearchText(query.q)), pattern, pattern] : [];
-    const rows = this.db
-      .prepare<(string | number)[], CustomerRow>(
-        `${SELECT_CUSTOMER} ${filter} ORDER BY ${ORDER_BY[query.sort]} LIMIT ? OFFSET ?`,
-      )
-      .all(...params, query.limit, offsetOf(query));
-    const count = this.db
-      .prepare<string[], { total: number }>(
-        `SELECT COUNT(*) AS total FROM users WHERE role = 'customer' ${filter}`,
-      )
-      .get(...params);
-    return { rows, total: count?.total ?? 0 };
+  list({ q, ...query }: ListCustomersQuery): { rows: CustomerRow[]; total: number } {
+    const matches = q
+      ? or(
+          contains(searchedName, toSearchText(q)),
+          contains(users.email, q),
+          contains(users.phone, q),
+        )
+      : undefined;
+    const filter = and(isCustomer, matches);
+    const rows = this.withOrders()
+      .where(filter)
+      .orderBy(ORDER_BY[query.sort], users.id)
+      .limit(query.limit)
+      .offset(offsetOf(query))
+      .all();
+    return { rows, total: countRows(this.db, users, filter) };
+  }
+
+  private withOrders() {
+    return this.db
+      .select({ ...getTableColumns(users), order_count: orderCount, total_spent: totalSpent })
+      .from(users);
   }
 }

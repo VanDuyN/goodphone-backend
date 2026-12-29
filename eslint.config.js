@@ -8,7 +8,7 @@ const express = {
 };
 const middleware = { regex: '/middleware/', message: 'Only routes use middleware.' };
 const database = {
-  regex: '^better-sqlite3$|/db/',
+  regex: '^(better-sqlite3|drizzle-orm)(/|$)|/db/',
   allowTypeImports: true,
   message: 'Only repositories talk to the database.',
 };
