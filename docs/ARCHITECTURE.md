@@ -57,7 +57,7 @@ src/
   app.ts          the HTTP pipeline: middleware, then the routers of the modules
   container.ts    the composition root: the only place that builds repositories and services
   config.ts       the only file that reads environment variables
-  cli/            commands run by hand, built from the same container
+  cli/            commands run by hand, on the same container; `src/<command>.ts` starts each one
   db/             connection, transactions, schema and migrations
   middleware/     Express middleware shared by modules
   lib/            helpers that know nothing about phones, orders or any other module

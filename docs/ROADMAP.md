@@ -57,7 +57,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------- |
 | Readiness check beside `/health`                 | A host must stop sending requests while the server closes                                  | xong `feat/readiness` |
 | Dockerfile and compose file                      | One way to run it anywhere                                                                 | xong `feat/docker` |
-| Backup command                                   | Copying a live SQLite file can give a broken copy                                          | chưa làm |
-| Clean-up of photos that nothing uses             | An interrupted upload leaves its file for ever                                             | chưa làm |
+| Backup command                                   | Copying a live SQLite file can give a broken copy                                          | xong `feat/maintenance` |
+| Clean-up of photos that nothing uses             | An interrupted upload leaves its file for ever                                             | xong `feat/maintenance` |
 | Real payment gateway                             | Card payment is a marked mock. Needs a merchant contract from the owner                    | chưa làm |
 | Push notifications for order status              | Needs a Firebase project and its key from the owner                                        | chưa làm |

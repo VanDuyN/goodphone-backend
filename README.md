@@ -49,6 +49,8 @@ The two demo accounts, one admin and one customer, are the `SEED_*` values in [`
 | `npm run lint`, `npm run typecheck` | ESLint, Prettier and the TypeScript compiler |
 | `npm run smoke` | Calls the endpoints of a running, seeded server with curl |
 | `npm run create-admin` | Creates the first admin of a real installation |
+| `npm run backup` | Copies the database and the photos to a new folder in `backups/`, also while the server runs |
+| `npm run clean-uploads` | Lists the photos that no product or order shows; `npm run clean-uploads -- --delete` removes them |
 
 ## Run it in Docker
 
