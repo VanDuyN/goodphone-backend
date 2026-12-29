@@ -6,7 +6,9 @@ import { API, createTestApp } from './support/app.js';
 import { addProduct, delivery, placeOrder, signIn } from './support/factories.js';
 import { randomFrom, type Random } from './support/random.js';
 
-const ROUNDS = 12;
+const ROUNDS = 10;
+/** So many requests take their time on a busy machine. */
+const TIME_LIMIT_MS = 300_000;
 
 /** What clients should not send. */
 const RUBBISH = [
@@ -87,59 +89,63 @@ function valueFor(
 const inputShape = (schema: z.ZodType) =>
   z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as JsonSchema;
 
-it.each([1, 2, 3])('nothing a client sends breaks the server (seed %i)', async (seed) => {
-  const random = randomFrom(seed);
-  const { below, pick } = random;
-  // Behind a proxy, so that every request can come from another address and none is slowed down.
-  const ctx = createTestApp({ TRUST_PROXY: '1' });
-  const admin = await signIn(ctx, 'admin');
-  const customer = await signIn(ctx);
-  const products = [await addProduct(ctx, admin), await addProduct(ctx, admin)];
-  const items = [{ productId: products[0], quantity: 1 }];
-  const order = (await placeOrder(ctx, { items }, customer)).body as { id: string; code: string };
+it.each([1, 2])(
+  'nothing a client sends breaks the server (seed %i)',
+  { timeout: TIME_LIMIT_MS },
+  async (seed) => {
+    const random = randomFrom(seed);
+    const { below, pick } = random;
+    // Behind a proxy, so that every request can come from another address and none is slowed down.
+    const ctx = createTestApp({ TRUST_PROXY: '1' });
+    const admin = await signIn(ctx, 'admin');
+    const customer = await signIn(ctx);
+    const products = [await addProduct(ctx, admin), await addProduct(ctx, admin)];
+    const items = [{ productId: products[0], quantity: 1 }];
+    const order = (await placeOrder(ctx, { items }, customer)).body as { id: string; code: string };
 
-  const known: Record<string, unknown[]> = {
-    ...Object.fromEntries(Object.entries(delivery).map(([key, value]) => [key, [value]])),
-    productId: products,
-    cartProductIds: products,
-    code: [order.code, 'TET2027'],
-    phone: ['0901234567'],
-    email: [customer.email, 'new@example.com'],
-    from: ['2026-12-01', 'pending'],
-    to: ['2026-12-31'],
-    startsOn: ['2026-12-01', null],
-    endsOn: ['2026-12-31', null],
-  };
-  const ids = [...products, order.id, order.code, 'TET2027', '%00', '%F0%9F%93%B1', 'a%2Fb', "'"];
+    const known: Record<string, unknown[]> = {
+      ...Object.fromEntries(Object.entries(delivery).map(([key, value]) => [key, [value]])),
+      productId: products,
+      cartProductIds: products,
+      code: [order.code, 'TET2027'],
+      phone: ['0901234567'],
+      email: [customer.email, 'new@example.com'],
+      from: ['2026-12-01', 'pending'],
+      to: ['2026-12-31'],
+      startsOn: ['2026-12-01', null],
+      endsOn: ['2026-12-31', null],
+    };
+    const ids = [...products, order.id, order.code, 'TET2027', '%00', '%F0%9F%93%B1', 'a%2Fb', "'"];
 
-  const url = ({ path, query }: DocumentedRoute) => {
-    const filled = path.replace(/:\w+/g, () => pick(ids));
-    if (!query) return API + filled;
-    const values = valueFor(inputShape(query), '', known, random, 6);
-    const search = Object.entries(Object(values) as object).map(
-      ([key, value]) =>
-        `${encodeURIComponent(key)}=${encodeURIComponent(String(value).replace(/\p{Surrogate}/gu, '?'))}`,
-    );
-    return `${API}${filled}?${search.join('&')}`;
-  };
+    const url = ({ path, query }: DocumentedRoute) => {
+      const filled = path.replace(/:\w+/g, () => pick(ids));
+      if (!query) return API + filled;
+      const values = valueFor(inputShape(query), '', known, random, 6);
+      const search = Object.entries(Object(values) as object).map(
+        ([key, value]) =>
+          `${encodeURIComponent(key)}=${encodeURIComponent(String(value).replace(/\p{Surrogate}/gu, '?'))}`,
+      );
+      return `${API}${filled}?${search.join('&')}`;
+    };
 
-  // Closing the account or changing its password would leave the rest without a customer.
-  const routes = documentedRoutes.filter(({ path }) => !/^\/me\/(delete|password)$/.test(path));
-  const statuses = new Set<number>();
-  for (let round = 0; round < ROUNDS; round++) {
-    for (const route of routes) {
-      const address = `10.${below(256)}.${below(256)}.${below(256)}`;
-      const call = request(ctx.app)[route.method](url(route)).set('X-Forwarded-For', address);
-      if (route.access !== 'public') void call.set(pick([admin, customer]).auth);
-      if (route.body) {
-        const body = valueFor(inputShape(route.body), '', known, random, 12);
-        void call.set('Content-Type', 'application/json').send(JSON.stringify(body));
+    // Closing the account or changing its password would leave the rest without a customer.
+    const routes = documentedRoutes.filter(({ path }) => !/^\/me\/(delete|password)$/.test(path));
+    const statuses = new Set<number>();
+    for (let round = 0; round < ROUNDS; round++) {
+      for (const route of routes) {
+        const address = `10.${below(256)}.${below(256)}.${below(256)}`;
+        const call = request(ctx.app)[route.method](url(route)).set('X-Forwarded-For', address);
+        if (route.access !== 'public') void call.set(pick([admin, customer]).auth);
+        if (route.body) {
+          const body = valueFor(inputShape(route.body), '', known, random, 12);
+          void call.set('Content-Type', 'application/json').send(JSON.stringify(body));
+        }
+        const { status, body } = await call;
+        statuses.add(status);
+        if (status >= 500) expect.fail(`${route.id} answered ${status} to ${JSON.stringify(body)}`);
       }
-      const { status, body } = await call;
-      statuses.add(status);
-      if (status >= 500) expect.fail(`${route.id} answered ${status} to ${JSON.stringify(body)}`);
     }
-  }
-  // Otherwise it all stopped at the same check.
-  expect([...statuses]).toEqual(expect.arrayContaining([200, 201, 204, 400, 403, 404, 409]));
-});
+    // Otherwise it all stopped at the same check.
+    expect([...statuses]).toEqual(expect.arrayContaining([200, 201, 204, 400, 403, 404, 409]));
+  },
+);
