@@ -74,4 +74,13 @@ describe('modules', () => {
       );
     expect(foreign).toEqual([]);
   });
+
+  it('are drawn in the documentation as they are', () => {
+    const page = readFileSync(new URL('../docs/ARCHITECTURE.md', import.meta.url), 'utf8');
+    const drawn = [...page.matchAll(/^ {2}([a-z-]+) --> ([a-z-]+)$/gm)].map(([line]) =>
+      line.trim(),
+    );
+    const real = modules.flatMap((name) => importsOf(name).map((used) => `${name} --> ${used}`));
+    expect(drawn.sort()).toEqual([...new Set(real)].sort());
+  });
 });

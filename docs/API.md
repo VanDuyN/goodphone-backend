@@ -531,6 +531,20 @@ The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the c
 | `completed` | Thành công | final |
 | `cancelled` | `Quản lý hủy` when `cancelledBy` is `admin`, `Khách hàng hủy` when it is `customer` | final |
 
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> confirmed
+  confirmed --> shipping
+  shipping --> delivered: account
+  shipping --> completed: guest
+  delivered --> completed
+  pending --> cancelled
+  confirmed --> cancelled
+  shipping --> cancelled
+  delivered --> cancelled: admin only
+```
+
 Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered` step, because a guest cannot confirm the delivery; its `deliveredAt` equals its `completedAt`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
 
 A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, and when the shop cancels it. Guests get none, and a server without `SMTP_URL` sends none.
