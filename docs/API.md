@@ -152,7 +152,7 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 - `email`: valid address, stored in lower case, unique → 409 `EMAIL_TAKEN`
 - `password`: 8 to 50 characters
 - `firstName`, `lastName`: 1 to 30 characters after trimming
-- `phone`: a Vietnamese mobile number, `0` or `84` or `+84` then 9 digits, checked with the same pattern the app uses
+- `phone`: a Vietnamese mobile number, `0` or `84` or `+84` then 9 digits, with a prefix that a network in Vietnam uses
 
 `POST /auth/login` takes `{ "email", "password" }`. A wrong email and a wrong password give the same 401 `INVALID_CREDENTIALS`. The right password of an account that the shop blocked gives 403 `ACCOUNT_BLOCKED`.
 

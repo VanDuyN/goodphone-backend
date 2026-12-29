@@ -11,3 +11,21 @@ it.each(['', '091234567', '09123456789', '0212345678', '+1912345678', '0912 345 
     expect(phoneSchema.safeParse(phone).success).toBe(false);
   },
 );
+
+it.each([
+  '032',
+  '039',
+  '052',
+  '055',
+  '056',
+  '058',
+  '059',
+  '070',
+  '079',
+  '086',
+  '087',
+  '092',
+  '099',
+])('knows the prefix %s', (prefix) => {
+  expect(phoneSchema.parse(`${prefix}1234567`)).toBe(`${prefix}1234567`);
+});
