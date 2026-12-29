@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { currentUser, type AuthGuards } from '../../middleware/auth.js';
 import { limitGuestOrders, limitLookups } from '../../middleware/rate-limit.js';
+import type { CheckoutService } from './checkout.js';
 import {
   advanceOrderSchema,
   cancelByLookupSchema,
@@ -16,19 +17,23 @@ import {
 } from './schemas.js';
 import type { OrderService } from './service.js';
 
-export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
+export function orderRoutes(
+  checkout: CheckoutService,
+  orders: OrderService,
+  guards: AuthGuards,
+): Router {
   const router = Router();
   const lookupLimit = limitLookups();
 
   router.post('/quote', guards.optionalUser, (req, res) => {
-    res.json(orders.quote(req.user, quoteSchema.parse(req.body)));
+    res.json(checkout.quote(req.user, quoteSchema.parse(req.body)));
   });
 
   router.post('/', guards.optionalUser, limitGuestOrders(), (req, res) => {
     const { 'Idempotency-Key': key } = orderHeadersSchema.parse({
       'Idempotency-Key': req.get('Idempotency-Key'),
     });
-    res.status(201).json(orders.create(req.user, createOrderSchema.parse(req.body), key));
+    res.status(201).json(checkout.create(req.user, createOrderSchema.parse(req.body), key));
   });
 
   router.post('/lookup', lookupLimit, (req, res) => {

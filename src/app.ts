@@ -83,7 +83,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   v1.use(reviewRoutes(services.reviews, guards));
   v1.use('/cart', cartRoutes(services.cart, guards));
   v1.use('/addresses', addressRoutes(services.addresses, guards));
-  v1.use('/orders', orderRoutes(services.orders, guards));
+  v1.use('/orders', orderRoutes(services.checkout, services.orders, guards));
   v1.use('/admin/products', adminProductRoutes(services.products, guards));
   v1.use('/admin/orders', adminOrderRoutes(services.orders, guards));
   v1.use('/admin/discounts', adminDiscountRoutes(services.discounts, guards));

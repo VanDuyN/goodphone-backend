@@ -21,6 +21,7 @@ import { MailRepository } from './modules/mail-queue/repository.js';
 import { MailQueue } from './modules/mail-queue/service.js';
 import { OneTimeCodeRepository } from './modules/one-time-codes/repository.js';
 import { OneTimeCodes } from './modules/one-time-codes/service.js';
+import { CheckoutService } from './modules/orders/checkout.js';
 import { OrderMailer } from './modules/orders/mails.js';
 import { OrderRepository } from './modules/orders/repository.js';
 import { OrderService } from './modules/orders/service.js';
@@ -71,18 +72,10 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
   const discounts = new DiscountService(new DiscountRepository(queries), transact);
   const mailQueue = new MailQueue(new MailRepository(queries), sendMail, logger);
   const orderMailer = new OrderMailer(auth, mailQueue);
-  const orders = new OrderService(
-    new OrderRepository(queries),
-    products,
-    cart,
-    addresses,
-    discounts,
-    transact,
-    config.shippingFee,
-    (order) => {
-      orderMailer.send(order);
-    },
-  );
+  const orderRepository = new OrderRepository(queries);
+  const orders = new OrderService(orderRepository, products, discounts, transact, (order) => {
+    orderMailer.send(order);
+  });
   const reviews = new ReviewService(new ReviewRepository(queries), products, transact);
 
   return {
@@ -90,6 +83,16 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
     addresses,
     auth,
     cart,
+    checkout: new CheckoutService(
+      orders,
+      orderRepository,
+      products,
+      cart,
+      addresses,
+      discounts,
+      transact,
+      config.shippingFee,
+    ),
     customers: new CustomerService(new CustomerRepository(queries), auth),
     discounts,
     emailChange: new EmailChangeService(codes, auth, mailQueue, sendMail, transact, logger),
