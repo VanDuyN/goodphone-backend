@@ -46,6 +46,7 @@ describe('any mix of orders, cancellations, deliveries and returns', () => {
       startsOn: null,
       endsOn: null,
       maxUses: MAX_USES,
+      oncePerCustomer: false,
       isActive: true,
     });
     const orderIds = () => ctx.db.prepare('SELECT id FROM orders').pluck().all() as string[];

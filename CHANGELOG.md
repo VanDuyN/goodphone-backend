@@ -15,7 +15,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Cart, address book and favourites
 - The history of a product: who changed the price, the stock or anything else
 - Mails about orders survive a restart and a mail server that is down
-- Discount codes with a period, a lowest order value and a number of uses
+- Discount codes with a period, a lowest order value and a number of uses, if wanted for one order per customer
 - Orders as a CSV file for a spreadsheet, with the filters of the order list
 - Checkout from the cart, "buy now" and guest orders, with stock taken in the same transaction
 - `Idempotency-Key`, so that an order sent twice is placed once

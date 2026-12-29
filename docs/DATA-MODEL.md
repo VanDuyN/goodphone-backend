@@ -70,9 +70,9 @@ Columns: `user_id`, `product_id`, `quantity`, `added_at`.
 
 ### `discounts`
 
-The codes a customer can type at the checkout. `value` is a percentage or an amount in dong, as `kind` says. The days are calendar days in Vietnam, both included. A code is switched off, never deleted, because orders point to it.
+The codes a customer can type at the checkout. `value` is a percentage or an amount in dong, as `kind` says. The days are calendar days in Vietnam, both included. A code with `once_per_customer` needs an account; whether it was used is looked up in the orders. A code is switched off, never deleted, because orders point to it.
 
-Columns: `code`, `kind`, `value`, `max_amount`, `min_subtotal`, `starts_on`, `ends_on`, `max_uses`, `times_used`, `is_active`, `created_at`.
+Columns: `code`, `kind`, `value`, `max_amount`, `min_subtotal`, `starts_on`, `ends_on`, `max_uses`, `times_used`, `is_active`, `created_at`, `once_per_customer`.
 
 ### `mails`
 

@@ -33,10 +33,11 @@ export class DiscountRepository {
   }
 
   updateLimits(row: DiscountRow) {
-    const { max_amount, min_subtotal, starts_on, ends_on, max_uses, is_active } = row;
+    const { max_amount, min_subtotal, starts_on, ends_on, max_uses, once_per_customer, is_active } =
+      row;
     this.db
       .update(discounts)
-      .set({ max_amount, min_subtotal, starts_on, ends_on, max_uses, is_active })
+      .set({ max_amount, min_subtotal, starts_on, ends_on, max_uses, once_per_customer, is_active })
       .where(eq(discounts.code, row.code))
       .run();
   }

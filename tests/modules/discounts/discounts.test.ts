@@ -141,6 +141,29 @@ describe('discount codes', () => {
     expect((await buy()).status).toBe(201);
   });
 
+  it('can be for one order per customer', async () => {
+    expect((await addCode({ oncePerCustomer: true })).body.oncePerCustomer).toBe(true);
+    const quoteAs = (session: TestSession) => quote('TET2027').set(session.auth);
+
+    expect(errorOf(await quote('TET2027'))).toEqual([409, 'DISCOUNT_NOT_VALID']);
+    expect((await quoteAs(customer)).status).toBe(200);
+    const placed = await buy();
+    expect(placed.status).toBe(201);
+    expect(errorOf(await quoteAs(customer))).toEqual([409, 'DISCOUNT_NOT_VALID']);
+    expect(errorOf(await buy())).toEqual([409, 'DISCOUNT_NOT_VALID']);
+    expect((await quoteAs(await signIn(ctx))).status).toBe(200);
+
+    await request(ctx.app)
+      .post(`${API}/orders/${placed.body.id}/cancel`)
+      .set(customer.auth)
+      .send({ reason: 'I found another phone' });
+    expect((await quoteAs(customer)).status).toBe(200);
+
+    expect((await buy()).status).toBe(201);
+    expect((await change('TET2027', { oncePerCustomer: false })).body.oncePerCustomer).toBe(false);
+    expect((await buy()).status).toBe(201);
+  });
+
   it('are not used up by an order that fails or is sent twice', async () => {
     await addCode({});
     expect((await buy({ expectedTotal: 1 })).status).toBe(409);

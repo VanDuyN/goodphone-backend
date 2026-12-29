@@ -20,6 +20,8 @@ const limits = {
   startsOn: daySchema.nullable(),
   endsOn: daySchema.nullable(),
   maxUses: z.number().int().min(1).max(1_000_000).nullable(),
+  /** One order per account; a guest cannot use the code. */
+  oncePerCustomer: z.boolean(),
   isActive: z.boolean(),
 };
 
@@ -33,6 +35,7 @@ export const createDiscountSchema = z
     startsOn: limits.startsOn.default(null),
     endsOn: limits.endsOn.default(null),
     maxUses: limits.maxUses.default(null),
+    oncePerCustomer: limits.oncePerCustomer.default(false),
     isActive: limits.isActive.default(true),
   })
   .refine(({ kind, value }) => kind === 'amount' || value <= 100, {

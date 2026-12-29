@@ -54,7 +54,7 @@ export class CheckoutService {
     const lines = this.resolveLines(user, purchase);
     return {
       items: lines.map(({ product, quantity }) => toLine(product, quantity)),
-      ...this.totals(lines, purchase.discountCode),
+      ...this.totals(user, lines, purchase.discountCode),
     };
   }
 
@@ -89,7 +89,7 @@ export class CheckoutService {
         );
       }
 
-      const totals = this.totals(lines, input.discountCode);
+      const totals = this.totals(user, lines, input.discountCode);
       if (input.expectedTotal !== undefined && input.expectedTotal !== totals.total) {
         throw conflict('TOTAL_CHANGED', `The total is now ${totals.total}`);
       }
@@ -151,12 +151,19 @@ export class CheckoutService {
     });
   }
 
-  private totals(lines: Line[], discountCode: string | null = null): Totals {
+  private totals(
+    user: UserRow | undefined,
+    lines: Line[],
+    discountCode: string | null = null,
+  ): Totals {
     const subtotal = lines.reduce(
       (sum, { product, quantity }) => sum + product.price * quantity,
       0,
     );
-    const discount = discountCode ? this.discounts.amountFor(discountCode, subtotal) : 0;
+    const buyer = user && {
+      hasUsed: (code: string) => this.repository.hasUsedDiscount(user.id, code),
+    };
+    const discount = discountCode ? this.discounts.amountFor(discountCode, subtotal, buyer) : 0;
     const { shippingFee } = this;
     return {
       subtotal,

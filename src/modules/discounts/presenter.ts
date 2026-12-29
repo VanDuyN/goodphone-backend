@@ -10,6 +10,7 @@ export const toDiscount = (row: DiscountRow): Discount => ({
   startsOn: row.starts_on,
   endsOn: row.ends_on,
   maxUses: row.max_uses,
+  oncePerCustomer: row.once_per_customer,
   isActive: row.is_active,
   timesUsed: row.times_used,
   createdAt: row.created_at,

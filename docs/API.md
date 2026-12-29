@@ -714,6 +714,7 @@ A request too late, a second one, or a step that does not fit → 409 `RETURN_NO
   "startsOn": "2027-01-20",
   "endsOn": "2027-02-10",
   "maxUses": 100,
+  "oncePerCustomer": false,
   "isActive": true,
   "timesUsed": 0,
   "createdAt": "2026-12-29T16:45:00.000Z"
@@ -729,7 +730,8 @@ A request too late, a second one, or a step that does not fit → 409 `RETURN_NO
 - `maxAmount`, optional and only for `percent`: the most the code takes off
 - `minSubtotal`, default 0: what the goods have to cost at least
 - `startsOn`, `endsOn`, optional: days in Vietnam, `YYYY-MM-DD`, both included, from 2000 to 2100
-- `maxUses`, optional: how many orders may use it, all customers together. There is no limit per customer, because a guest cannot be told apart from another
+- `maxUses`, optional: how many orders may use it, all customers together
+- `oncePerCustomer`, default `false`: each account can use it for one order; a cancelled order does not count. Guests cannot use such a code, because one cannot be told apart from another. In both cases quote and order answer 409 `DISCOUNT_NOT_VALID`, so send the access token with the quote too
 - `isActive`, default `true`
 
 `PATCH /admin/discounts/:code` changes any of the limits and `isActive`; `null` takes a limit away. `code`, `kind` and `value` stay as they were announced. A code cannot be deleted, only switched off. Orders that already used it keep their price.
