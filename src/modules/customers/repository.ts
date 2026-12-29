@@ -1,7 +1,7 @@
 import type { Db } from '../../db/index.js';
 import { offsetOf } from '../../lib/pagination.js';
 import { containsPattern, toSearchText } from '../../lib/search.js';
-import type { UserRow } from '../auth/repository.js';
+import type { UserRow } from '../auth/index.js';
 import type { ListCustomersQuery } from './schemas.js';
 
 export interface CustomerRow extends UserRow {

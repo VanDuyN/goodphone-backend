@@ -94,6 +94,11 @@ export class ProductRepository {
       .all();
   }
 
+  /** Counts deleted products too. */
+  hasAny(): boolean {
+    return this.db.prepare('SELECT 1 FROM products LIMIT 1').get() !== undefined;
+  }
+
   insert(row: ProductRow) {
     this.db
       .prepare(
@@ -147,11 +152,14 @@ export class ProductRepository {
     this.db.prepare('UPDATE products SET sold = sold + ? WHERE id = ?').run(quantity, id);
   }
 
-  /** The row stays, because order lines refer to it; carts forget the product. */
+  setRating(id: string, { average, count }: { average: number; count: number }) {
+    this.db
+      .prepare('UPDATE products SET rating = ?, rating_count = ? WHERE id = ?')
+      .run(average, count, id);
+  }
+
+  /** The row stays, because order lines refer to it. */
   softDelete(id: string, now: string) {
-    this.db.transaction(() => {
-      this.db.prepare('UPDATE products SET deleted_at = ? WHERE id = ?').run(now, id);
-      this.db.prepare('DELETE FROM cart_items WHERE product_id = ?').run(id);
-    })();
+    this.db.prepare('UPDATE products SET deleted_at = ? WHERE id = ?').run(now, id);
   }
 }

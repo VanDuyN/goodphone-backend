@@ -1,12 +1,11 @@
-import { existsSync } from 'node:fs';
 import { z } from 'zod';
-import { loadConfig } from '../src/config.js';
+import { loadConfig, readEnvironment } from '../src/config.js';
+import { createContainer } from '../src/container.js';
 import { openDatabase } from '../src/db/index.js';
 import { seed } from './seed/seed.js';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
-
-const config = loadConfig();
+const env = readEnvironment();
+const config = loadConfig(env);
 if (config.env === 'production') throw new Error('Sample data does not belong in production');
 
 const accounts = z
@@ -16,7 +15,7 @@ const accounts = z
     SEED_CUSTOMER_EMAIL: z.email(),
     SEED_CUSTOMER_PASSWORD: z.string().min(8).max(50),
   })
-  .safeParse(process.env);
+  .safeParse(env);
 
 if (!accounts.success) {
   console.error('Set the SEED_ values first: cp .env.example .env');
@@ -24,7 +23,7 @@ if (!accounts.success) {
 }
 
 const db = openDatabase(config.databasePath);
-const { products, orders } = await seed(db, config, {
+const { products, orders } = await seed(createContainer({ config, db }), {
   admin: {
     email: accounts.data.SEED_ADMIN_EMAIL.toLowerCase(),
     password: accounts.data.SEED_ADMIN_PASSWORD,

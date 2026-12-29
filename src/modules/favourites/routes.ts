@@ -1,17 +1,14 @@
 import { Router } from 'express';
-import { z } from 'zod';
-import { pageQuery } from '../../lib/pagination.js';
 import { currentUser, type AuthGuards } from '../../middleware/auth.js';
+import { listFavouritesSchema } from './schemas.js';
 import type { FavouriteService } from './service.js';
-
-const listSchema = z.object(pageQuery);
 
 export function favouriteRoutes(favourites: FavouriteService, guards: AuthGuards): Router {
   const router = Router();
   router.use(guards.requireUser);
 
   router.get('/', (req, res) => {
-    res.json(favourites.list(currentUser(req).id, listSchema.parse(req.query)));
+    res.json(favourites.list(currentUser(req).id, listFavouritesSchema.parse(req.query)));
   });
 
   router.get('/ids', (req, res) => {

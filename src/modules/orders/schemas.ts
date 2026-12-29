@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { pageQuery } from '../../lib/pagination.js';
 import { phoneSchema } from '../../lib/phone.js';
-import { placeSchema } from '../addresses/schemas.js';
+import { placeSchema } from '../addresses/index.js';
 import { daySchema } from '../../lib/vietnam-time.js';
 import { ORDER_STATUSES } from './status.js';
 

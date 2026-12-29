@@ -90,7 +90,7 @@ other tables to read. Modules must not depend on each other in a circle.
 | Validation       | `routes.ts`, with the schemas of the module, before the service is called. A service trusts the shape of its input               |
 | Authentication   | `middleware/auth.ts` (`optionalUser`, `requireUser`, `requireAdmin`), named on the route                                          |
 | Authorization    | By role on the route. By ownership in the service, which answers 404 for somebody else's data                                    |
-| Transactions     | The service, through the injected `transaction` function. Repositories never open one                                            |
+| Transactions     | The service, through the injected `transact` function. Repositories never open one                                            |
 | Errors           | Services throw `ApiError` with a code from the table in `lib/errors.ts`; `middleware/errors.ts` alone turns errors into responses |
 | Configuration    | `config.ts` checks everything at startup; services receive the values they need                                                   |
 | Passwords, dates, search text | `lib`                                                                                                                |

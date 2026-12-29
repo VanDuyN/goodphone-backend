@@ -6,6 +6,7 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { loadConfig, type Config } from '../src/config.js';
+import { createContainer, type Container } from '../src/container.js';
 import { openDatabase, type Db } from '../src/db/index.js';
 import { hashPassword } from '../src/lib/password.js';
 import { UserRepository, type Role } from '../src/modules/auth/repository.js';
@@ -20,6 +21,7 @@ export interface TestContext {
   app: Express;
   db: Db;
   config: Config;
+  services: Container;
 }
 
 export function createTestApp(env: NodeJS.ProcessEnv = {}): TestContext {
@@ -31,7 +33,8 @@ export function createTestApp(env: NodeJS.ProcessEnv = {}): TestContext {
     ...env,
   });
   const db = openDatabase(config.databasePath);
-  return { app: createApp({ config, db }), db, config };
+  const services = createContainer({ config, db });
+  return { app: createApp({ config, db, services }), db, config, services };
 }
 
 export interface TestSession {

@@ -1,6 +1,6 @@
 import type { Db } from '../../db/index.js';
 import { offsetOf, type PageRequest } from '../../lib/pagination.js';
-import type { ProductRow } from '../products/repository.js';
+import type { ProductRow } from '../products/index.js';
 
 // Deleted products stay in the table but are never shown.
 const FROM = `FROM favourites JOIN products ON products.id = favourites.product_id

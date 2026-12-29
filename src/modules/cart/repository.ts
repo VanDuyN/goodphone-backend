@@ -1,5 +1,5 @@
 import type { Db } from '../../db/index.js';
-import type { ProductRow } from '../products/repository.js';
+import type { ProductRow } from '../products/index.js';
 
 export interface CartLine extends ProductRow {
   quantity: number;
@@ -44,6 +44,10 @@ export class CartRepository {
       .prepare('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?')
       .run(userId, productId);
     return result.changes === 1;
+  }
+
+  removeFromAll(productId: string) {
+    this.db.prepare('DELETE FROM cart_items WHERE product_id = ?').run(productId);
   }
 
   clear(userId: string) {

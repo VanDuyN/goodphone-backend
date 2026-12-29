@@ -39,6 +39,9 @@ export interface OrderRow {
 
 export interface OrderSummaryRow extends OrderRow {
   item_count: number;
+  customer_email: string | null;
+  customer_first_name: string | null;
+  customer_last_name: string | null;
 }
 
 export interface OrderItemRow {
@@ -53,8 +56,10 @@ export interface OrderItemRow {
 
 const SELECT_ORDER = `
   SELECT orders.*,
-         (SELECT SUM(quantity) FROM order_items WHERE order_id = orders.id) AS item_count
-  FROM orders`;
+         (SELECT SUM(quantity) FROM order_items WHERE order_id = orders.id) AS item_count,
+         users.email AS customer_email, users.first_name AS customer_first_name,
+         users.last_name AS customer_last_name
+  FROM orders LEFT JOIN users ON users.id = orders.user_id`;
 
 const ORDER_BY: Record<ListAllOrdersQuery['sort'], string> = {
   newest: 'orders.created_at DESC, orders.id',

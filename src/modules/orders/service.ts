@@ -1,21 +1,14 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
-import type { Db } from '../../db/index.js';
+import type { Transact } from '../../db/index.js';
 import { ApiError, conflict, notFound, unauthorized } from '../../lib/errors.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
-import type { AddressService } from '../addresses/service.js';
-import { UserRepository, type UserRow } from '../auth/repository.js';
-import { CartRepository } from '../cart/repository.js';
-import { toLine } from '../cart/presenter.js';
-import { MAX_PER_PRODUCT } from '../cart/service.js';
-import { ProductRepository, type ProductRow } from '../products/repository.js';
-import { toOrder, toOrderSummary } from './presenter.js';
-import {
-  OrderRepository,
-  type OrderEventRow,
-  type OrderRow,
-  type OrderSummaryRow,
-} from './repository.js';
+import type { AddressService } from '../addresses/index.js';
+import type { UserRow } from '../auth/index.js';
+import { MAX_PER_PRODUCT, toLine, type CartService } from '../cart/index.js';
+import type { ProductRow, ProductService } from '../products/index.js';
+import { toAdminFields, toOrder, toOrderSummary } from './presenter.js';
+import type { OrderEventRow, OrderRepository, OrderRow, OrderSummaryRow } from './repository.js';
 import type {
   CreateOrderInput,
   ListAllOrdersQuery,
@@ -56,21 +49,14 @@ const hashOf = (input: CreateOrderInput) =>
     .digest('hex');
 
 export class OrderService {
-  private readonly orders: OrderRepository;
-  private readonly products: ProductRepository;
-  private readonly cart: CartRepository;
-  private readonly users: UserRepository;
-
   constructor(
-    private readonly db: Db,
+    private readonly orders: OrderRepository,
+    private readonly products: ProductService,
+    private readonly cart: CartService,
     private readonly addresses: AddressService,
+    private readonly transact: Transact,
     private readonly shippingFee: number,
-  ) {
-    this.orders = new OrderRepository(db);
-    this.products = new ProductRepository(db);
-    this.cart = new CartRepository(db);
-    this.users = new UserRepository(db);
-  }
+  ) {}
 
   quote(user: UserRow | undefined, purchase: Purchase) {
     const lines = this.resolveLines(user, purchase);
@@ -89,59 +75,57 @@ export class OrderService {
    */
   create(user: UserRow | undefined, input: CreateOrderInput, requestKey?: string) {
     const request = requestKey ? { key: requestKey, hash: hashOf(input) } : undefined;
-    const order = this.db
-      .transaction(() => {
-        const placed = request && this.orders.findByRequestKey(user?.id, request.key);
-        if (placed) {
-          if (placed.request_hash === request.hash) return placed;
-          throw conflict('IDEMPOTENCY_KEY_REUSED', 'This key already belongs to another order', [
-            { field: 'code', message: placed.code },
-          ]);
-        }
+    const order = this.transact(() => {
+      const placed = request && this.orders.findByRequestKey(user?.id, request.key);
+      if (placed) {
+        if (placed.request_hash === request.hash) return placed;
+        throw conflict('IDEMPOTENCY_KEY_REUSED', 'This key already belongs to another order', [
+          { field: 'code', message: placed.code },
+        ]);
+      }
 
-        const lines = this.resolveLines(user, input);
-        const missing = lines.filter(({ product, quantity }) => product.stock < quantity);
-        if (missing.length > 0) {
-          throw conflict(
-            'INSUFFICIENT_STOCK',
-            'Some products do not have enough stock',
-            missing.map(({ product }) => ({
-              field: product.id,
-              message: `Only ${product.stock} of ${product.name} left`,
-            })),
-          );
-        }
-
-        const totals = this.totals(lines);
-        if (input.expectedTotal !== undefined && input.expectedTotal !== totals.total) {
-          throw conflict('TOTAL_CHANGED', `The total is now ${totals.total}`);
-        }
-
-        const row = this.buildOrder(user, input, totals, request);
-        for (const { product, quantity } of lines) this.products.takeStock(product.id, quantity);
-        this.orders.insert(
-          row,
-          lines.map(({ product, quantity }, position) => ({
-            order_id: row.id,
-            product_id: product.id,
-            position,
-            name: product.name,
-            image_url: product.image_url,
-            unit_price: product.price,
-            quantity,
+      const lines = this.resolveLines(user, input);
+      const missing = lines.filter(({ product, quantity }) => product.stock < quantity);
+      if (missing.length > 0) {
+        throw conflict(
+          'INSUFFICIENT_STOCK',
+          'Some products do not have enough stock',
+          missing.map(({ product }) => ({
+            field: product.id,
+            message: `Only ${product.stock} of ${product.name} left`,
           })),
         );
-        this.record(row, 'pending', user ? 'customer' : 'guest', user, row.created_at);
+      }
 
-        if (user && input.cartProductIds) {
-          for (const { product } of lines) this.cart.remove(user.id, product.id);
-        }
-        if (user && input.saveAddress) {
-          this.addresses.saveAsDefault(user.id, input.shippingAddress);
-        }
-        return row;
-      })
-      .immediate();
+      const totals = this.totals(lines);
+      if (input.expectedTotal !== undefined && input.expectedTotal !== totals.total) {
+        throw conflict('TOTAL_CHANGED', `The total is now ${totals.total}`);
+      }
+
+      const row = this.buildOrder(user, input, totals, request);
+      for (const { product, quantity } of lines) this.products.takeStock(product.id, quantity);
+      this.orders.insert(
+        row,
+        lines.map(({ product, quantity }, position) => ({
+          order_id: row.id,
+          product_id: product.id,
+          position,
+          name: product.name,
+          image_url: product.image_url,
+          unit_price: product.price,
+          quantity,
+        })),
+      );
+      this.record(row, 'pending', user ? 'customer' : 'guest', user, row.created_at);
+
+      if (user && input.cartProductIds) {
+        this.cart.removeOrdered(user.id, input.cartProductIds);
+      }
+      if (user && input.saveAddress) {
+        this.addresses.saveAsDefault(user.id, input.shippingAddress);
+      }
+      return row;
+    });
     return user ? this.getForCustomer(user, order.id) : this.view(this.require(order.id), []);
   }
 
@@ -166,20 +150,16 @@ export class OrderService {
   }
 
   cancelAsCustomer(user: UserRow, id: string, reason: string) {
-    this.db
-      .transaction(() => this.cancel(this.requireOwn(user, id), user, 'customer', reason))
-      .immediate();
+    this.transact(() => this.cancel(this.requireOwn(user, id), user, 'customer', reason));
     return this.getForCustomer(user, id);
   }
 
   confirmReceived(user: UserRow, id: string) {
-    this.db
-      .transaction(() => {
-        const row = this.requireOwn(user, id);
-        if (!canConfirmReceived(row.status)) throw invalidChange(row.status);
-        this.moveTo(row, 'completed', user, 'customer');
-      })
-      .immediate();
+    this.transact(() => {
+      const row = this.requireOwn(user, id);
+      if (!canConfirmReceived(row.status)) throw invalidChange(row.status);
+      this.moveTo(row, 'completed', user, 'customer');
+    });
     return this.getForCustomer(user, id);
   }
 
@@ -188,7 +168,7 @@ export class OrderService {
     return toPage(
       rows.map((row) => ({
         ...toOrderSummary(row, adminActions(row.status)),
-        ...this.adminFields(row),
+        ...toAdminFields(row),
       })),
       total,
       query,
@@ -199,7 +179,7 @@ export class OrderService {
     const row = this.require(id);
     return {
       ...this.view(row, adminActions(row.status)),
-      ...this.adminFields(row),
+      ...toAdminFields(row),
       history: this.orders.events(id).map((event) => ({
         status: event.status,
         at: event.created_at,
@@ -211,35 +191,26 @@ export class OrderService {
 
   /** `from` is what the admin saw, so a second tap cannot skip a step. */
   advance(admin: UserRow, id: string, from: OrderStatus) {
-    this.db
-      .transaction(() => {
-        const row = this.require(id);
-        const next = nextStatus(row.status, row.user_id === null);
-        if (row.status !== from || !next) throw invalidChange(row.status);
-        this.moveTo(row, next, admin, 'admin');
-      })
-      .immediate();
+    this.transact(() => {
+      const row = this.require(id);
+      const next = nextStatus(row.status, row.user_id === null);
+      if (row.status !== from || !next) throw invalidChange(row.status);
+      this.moveTo(row, next, admin, 'admin');
+    });
     return this.getForAdmin(id);
   }
 
   cancelAsAdmin(admin: UserRow, id: string, reason: string) {
-    this.db.transaction(() => this.cancel(this.require(id), admin, 'admin', reason)).immediate();
+    this.transact(() => this.cancel(this.require(id), admin, 'admin', reason));
     return this.getForAdmin(id);
   }
 
-  private adminFields(row: OrderRow) {
-    const customer = row.user_id ? this.users.findById(row.user_id) : undefined;
-    return {
-      customer: customer
-        ? {
-            id: customer.id,
-            email: customer.email,
-            firstName: customer.first_name,
-            lastName: customer.last_name,
-          }
-        : null,
-      nextStatus: nextStatus(row.status, row.user_id === null),
-    };
+  /** Lets go of a customer who closes the account. What was sold stays, who bought it goes. */
+  forgetCustomer(userId: string) {
+    if (this.orders.countOpen(userId) > 0) {
+      throw conflict('ORDERS_IN_PROGRESS', 'Finish or cancel every order first');
+    }
+    this.orders.removePersonalData(userId);
   }
 
   /** Records a step forward, together with what it means for sales and payment. */
@@ -310,7 +281,7 @@ export class OrderService {
 
     const limit = user ? MAX_PER_PRODUCT : MAX_PER_PRODUCT_GUEST;
     return (purchase.items ?? []).map(({ productId, quantity }) => {
-      const product = this.products.findById(productId);
+      const product = this.products.find(productId);
       if (!product) {
         throw conflict('PRODUCT_UNAVAILABLE', 'A product is no longer sold', [
           { field: productId, message: 'No longer sold' },

@@ -11,8 +11,8 @@ const env = {
 
 describe('create-admin', () => {
   it('creates an account that can use admin routes', async () => {
-    const { app, db } = createTestApp();
-    expect(await createAdmin(db, env)).toBe('owner@example.com');
+    const { app, services } = createTestApp();
+    expect(await createAdmin(services.auth, env)).toBe('owner@example.com');
 
     const login = await request(app)
       .post(`${API}/auth/login`)
@@ -27,17 +27,17 @@ describe('create-admin', () => {
   it('leaves an existing account alone', async () => {
     const ctx = createTestApp();
     const customer = await signIn(ctx);
-    await expect(createAdmin(ctx.db, { ...env, ADMIN_EMAIL: customer.email })).rejects.toThrow(
-      'already registered',
-    );
+    await expect(
+      createAdmin(ctx.services.auth, { ...env, ADMIN_EMAIL: customer.email }),
+    ).rejects.toThrow('already registered');
     const me = await request(ctx.app).get(`${API}/me`).set(customer.auth);
     expect(me.body.role).toBe('customer');
   });
 
   it('names what is missing or invalid', async () => {
-    const { db } = createTestApp();
-    await expect(createAdmin(db, { ADMIN_EMAIL: 'nope', ADMIN_PASSWORD: 'short' })).rejects.toThrow(
-      /ADMIN_EMAIL[\s\S]*ADMIN_PASSWORD[\s\S]*ADMIN_PHONE/,
-    );
+    const { services } = createTestApp();
+    await expect(
+      createAdmin(services.auth, { ADMIN_EMAIL: 'nope', ADMIN_PASSWORD: 'short' }),
+    ).rejects.toThrow(/ADMIN_EMAIL[\s\S]*ADMIN_PASSWORD[\s\S]*ADMIN_PHONE/);
   });
 });

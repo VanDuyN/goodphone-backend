@@ -2,7 +2,6 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UserRepository } from '../src/modules/auth/repository.js';
-import { AuthService } from '../src/modules/auth/service.js';
 import { API, createTestApp, PASSWORD, signIn, type TestContext } from './helpers.js';
 
 const newcomer = {
@@ -173,7 +172,7 @@ describe('profile', () => {
   it('refuses a sign-in or second change that started with the old password', async () => {
     const { id, auth, email } = await signIn(ctx);
     const users = new UserRepository(ctx.db);
-    const service = new AuthService(ctx.db, ctx.config);
+    const { auth: service } = ctx.services;
     const before = users.findById(id);
     if (!before) throw new Error('missing user');
 

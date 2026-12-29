@@ -1,4 +1,5 @@
 import type { OrderItemRow, OrderSummaryRow } from './repository.js';
+import { nextStatus } from './status.js';
 
 export function toOrderSummary(row: OrderSummaryRow, allowedActions: string[]) {
   return {
@@ -47,5 +48,20 @@ export function toOrder(row: OrderSummaryRow, items: OrderItemRow[], allowedActi
       quantity: item.quantity,
       lineTotal: item.unit_price * item.quantity,
     })),
+  };
+}
+
+/** What only the shop sees. The customer is null on guest orders and closed accounts. */
+export function toAdminFields(row: OrderSummaryRow) {
+  return {
+    customer: row.user_id
+      ? {
+          id: row.user_id,
+          email: row.customer_email,
+          firstName: row.customer_first_name,
+          lastName: row.customer_last_name,
+        }
+      : null,
+    nextStatus: nextStatus(row.status, row.user_id === null),
   };
 }
