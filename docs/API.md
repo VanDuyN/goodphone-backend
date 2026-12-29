@@ -10,7 +10,7 @@ This file is the agreement between the backend and the Android app. When the two
 | Area | State |
 |---|---|
 | Health | implemented |
-| Auth and profile | planned |
+| Auth and profile | implemented |
 | Products and brands | planned |
 | Cart | planned |
 | Addresses | planned |
