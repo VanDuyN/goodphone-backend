@@ -20,7 +20,7 @@ Node.js 22 or newer, TypeScript, Express 5 and SQLite. No other service is neede
 **Admins**
 
 - Add, edit and delete products, with a photo
-- Move orders through their steps or cancel them with a reason; cancelled stock goes back on the shelf
+- Move orders through their steps or cancel them with a reason; cancelled stock goes back on the shelf, and see who did each step
 - Look up customers, with their number of orders and what they spent
 - See orders per status, revenue by day and month, and products that are running out
 - Remove a review

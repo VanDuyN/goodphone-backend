@@ -61,7 +61,7 @@ export async function seed(
   accounts: { admin: SeedAccount; customer: SeedAccount },
 ): Promise<{ products: number; orders: number }> {
   const users = new UserRepository(db);
-  await ensureUser(users, accounts.admin, 'admin');
+  const admin = await ensureUser(users, accounts.admin, 'admin');
   const customer = await ensureUser(users, accounts.customer, 'customer');
 
   const hasProducts = db.prepare('SELECT 1 FROM products LIMIT 1').get() !== undefined;
@@ -88,7 +88,7 @@ export async function seed(
       saveAddress: false,
     });
     let status: OrderStatus = created.status;
-    while (status !== stop) status = orders.advance(created.id, status).status;
+    while (status !== stop) status = orders.advance(admin, created.id, status).status;
     return created.id;
   };
 

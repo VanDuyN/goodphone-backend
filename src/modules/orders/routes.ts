@@ -66,11 +66,19 @@ export function adminOrderRoutes(orders: OrderService, guards: AuthGuards): Rout
   });
 
   router.post('/:id/advance', (req, res) => {
-    res.json(orders.advance(req.params.id, advanceOrderSchema.parse(req.body).from));
+    res.json(
+      orders.advance(currentUser(req), req.params.id, advanceOrderSchema.parse(req.body).from),
+    );
   });
 
   router.post('/:id/cancel', (req, res) => {
-    res.json(orders.cancelAsAdmin(req.params.id, cancelOrderSchema.parse(req.body).reason));
+    res.json(
+      orders.cancelAsAdmin(
+        currentUser(req),
+        req.params.id,
+        cancelOrderSchema.parse(req.body).reason,
+      ),
+    );
   });
 
   return router;

@@ -10,6 +10,7 @@ import { MAX_PER_PRODUCT, toLine } from '../cart/service.js';
 import { ProductRepository, type ProductRow } from '../products/repository.js';
 import {
   OrderRepository,
+  type OrderEventRow,
   type OrderItemRow,
   type OrderRow,
   type OrderSummaryRow,
@@ -192,6 +193,7 @@ export class OrderService {
             quantity,
           })),
         );
+        this.record(row, 'pending', user ? 'customer' : 'guest', user, row.created_at);
 
         if (user && input.cartProductIds) {
           for (const { product } of lines) this.cart.remove(user.id, product.id);
@@ -227,7 +229,7 @@ export class OrderService {
 
   cancelAsCustomer(user: UserRow, id: string, reason: string) {
     this.db
-      .transaction(() => this.cancel(this.requireOwn(user, id), 'customer', reason))
+      .transaction(() => this.cancel(this.requireOwn(user, id), user, 'customer', reason))
       .immediate();
     return this.getForCustomer(user, id);
   }
@@ -237,7 +239,7 @@ export class OrderService {
       .transaction(() => {
         const row = this.requireOwn(user, id);
         if (!canConfirmReceived(row.status)) throw invalidChange(row.status);
-        this.moveTo(row, 'completed');
+        this.moveTo(row, 'completed', user, 'customer');
       })
       .immediate();
     return this.getForCustomer(user, id);
@@ -254,24 +256,33 @@ export class OrderService {
 
   getForAdmin(id: string) {
     const row = this.require(id);
-    return { ...this.view(row, adminActions(row)), ...this.adminFields(row) };
+    return {
+      ...this.view(row, adminActions(row)),
+      ...this.adminFields(row),
+      history: this.orders.events(id).map((event) => ({
+        status: event.status,
+        at: event.created_at,
+        by: event.actor,
+        name: event.actor_name,
+      })),
+    };
   }
 
   /** `from` is what the admin saw, so a second tap cannot skip a step. */
-  advance(id: string, from: OrderStatus) {
+  advance(admin: UserRow, id: string, from: OrderStatus) {
     this.db
       .transaction(() => {
         const row = this.require(id);
         const next = nextStatus(row.status, row.user_id === null);
         if (row.status !== from || !next) throw invalidChange(row.status);
-        this.moveTo(row, next);
+        this.moveTo(row, next, admin, 'admin');
       })
       .immediate();
     return this.getForAdmin(id);
   }
 
-  cancelAsAdmin(id: string, reason: string) {
-    this.db.transaction(() => this.cancel(this.require(id), 'admin', reason)).immediate();
+  cancelAsAdmin(admin: UserRow, id: string, reason: string) {
+    this.db.transaction(() => this.cancel(this.require(id), admin, 'admin', reason)).immediate();
     return this.getForAdmin(id);
   }
 
@@ -291,7 +302,7 @@ export class OrderService {
   }
 
   /** Records a step forward, together with what it means for sales and payment. */
-  private moveTo(row: OrderRow, status: OrderStatus) {
+  private moveTo(row: OrderRow, status: OrderStatus, by: UserRow, actor: Actor) {
     const now = new Date().toISOString();
     const updated: OrderRow = { ...row, status };
     if (status === 'confirmed') updated.confirmed_at = now;
@@ -310,22 +321,35 @@ export class OrderService {
       updated.payment_status = 'paid';
     }
     this.orders.updateProgress(updated);
+    this.record(row, status, actor, by, now);
   }
 
-  private cancel(row: OrderRow, actor: Actor, reason: string) {
+  private cancel(row: OrderRow, by: UserRow, actor: Actor, reason: string) {
     if (!canCancel(row.status, actor)) throw invalidChange(row.status);
     for (const item of this.orders.items(row.id)) {
       this.products.returnStock(item.product_id, item.quantity);
       if (row.delivered_at) this.products.addSold(item.product_id, -item.quantity);
     }
+    const now = new Date().toISOString();
     this.orders.updateProgress({
       ...row,
       status: 'cancelled',
       cancelled_by: actor,
       cancel_reason: reason,
-      cancelled_at: new Date().toISOString(),
+      cancelled_at: now,
       payment_status: row.payment_status === 'paid' ? 'refunded' : row.payment_status,
     });
+    this.record(row, 'cancelled', actor, by, now);
+  }
+
+  private record(
+    order: OrderRow,
+    status: OrderStatus,
+    actor: OrderEventRow['actor'],
+    by: UserRow | undefined,
+    now: string,
+  ) {
+    this.orders.addEvent(order.id, { status, actor, user_id: by?.id ?? null, created_at: now });
   }
 
   private resolveLines(user: UserRow | undefined, purchase: Purchase): Line[] {

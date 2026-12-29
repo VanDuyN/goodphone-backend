@@ -62,6 +62,15 @@ const ORDER_BY: Record<ListAllOrdersQuery['sort'], string> = {
   highest_total: 'orders.total DESC, orders.id',
 };
 
+export interface OrderEventRow {
+  status: OrderStatus;
+  /** Null when it is not known, on orders older than the history. */
+  actor: 'customer' | 'guest' | 'admin' | null;
+  user_id: string | null;
+  actor_name: string | null;
+  created_at: string;
+}
+
 export class OrderRepository {
   constructor(private readonly db: Db) {}
 
@@ -107,6 +116,27 @@ export class OrderRepository {
          WHERE user_id = ?`,
       )
       .run(userId);
+  }
+
+  addEvent(orderId: string, event: Omit<OrderEventRow, 'actor_name'>) {
+    this.db
+      .prepare(
+        `INSERT INTO order_events (order_id, position, status, actor, user_id, created_at)
+         SELECT @order_id, COUNT(*) + 1, @status, @actor, @user_id, @created_at
+         FROM order_events WHERE order_id = @order_id`,
+      )
+      .run({ ...event, order_id: orderId });
+  }
+
+  events(orderId: string): OrderEventRow[] {
+    return this.db
+      .prepare<[string], OrderEventRow>(
+        `SELECT status, actor, user_id, order_events.created_at,
+                first_name || ' ' || last_name AS actor_name
+         FROM order_events LEFT JOIN users ON users.id = user_id
+         WHERE order_id = ? ORDER BY position`,
+      )
+      .all(orderId);
   }
 
   items(orderId: string): OrderItemRow[] {
