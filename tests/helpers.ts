@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
@@ -10,6 +13,9 @@ import { UserRepository, type Role } from '../src/modules/auth/repository.js';
 export const API = '/api/v1';
 export const PASSWORD = 'test-password';
 
+const uploadDir = mkdtempSync(join(tmpdir(), 'goodphone-test-'));
+process.on('exit', () => rmSync(uploadDir, { recursive: true, force: true }));
+
 export interface TestContext {
   app: Express;
   db: Db;
@@ -20,6 +26,7 @@ export function createTestApp(env: NodeJS.ProcessEnv = {}): TestContext {
   const config = loadConfig({
     NODE_ENV: 'test',
     DATABASE_PATH: ':memory:',
+    UPLOAD_DIR: uploadDir,
     JWT_SECRET: 'test-secret-that-is-long-enough-for-hs256',
     ...env,
   });
@@ -64,4 +71,25 @@ export async function signIn({ app, db }: TestContext, role: Role = 'customer') 
     auth: { Authorization: `Bearer ${accessToken}` },
   };
   return session;
+}
+
+export const sampleProduct = {
+  name: 'Sample Phone',
+  brand: 'Xiaomi',
+  price: 5_000_000,
+  stock: 20,
+  specs: { screenSize: '6.7 inch', ram: '8 GB' },
+};
+
+/** Adds a product through the admin API and returns its id. */
+export async function addProduct(
+  { app }: TestContext,
+  admin: TestSession,
+  fields: Partial<typeof sampleProduct> = {},
+): Promise<string> {
+  const res = await request(app)
+    .post(`${API}/admin/products`)
+    .set(admin.auth)
+    .send({ ...sampleProduct, ...fields });
+  return (res.body as { id: string }).id;
 }

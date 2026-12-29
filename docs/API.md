@@ -11,7 +11,7 @@ This file is the agreement between the backend and the Android app. When the two
 |---|---|
 | Health | implemented |
 | Auth and profile | implemented |
-| Products and brands | planned |
+| Products and brands | implemented |
 | Cart | planned |
 | Addresses | planned |
 | Checkout and customer orders | planned |
@@ -51,7 +51,7 @@ Every error, whatever the route, has this shape:
 
 | Status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_UPLOAD`, `INVALID_URL` |
+| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL` |
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
@@ -204,7 +204,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 | Name | Meaning |
 |---|---|
-| `q` | Text contained in the product name, upper and lower case treated alike |
+| `q` | Text contained in the product name; letter case and Vietnamese accents do not matter |
 | `brand` | Brand name, case ignored. `other` means every brand except iPhone, Samsung, Xiaomi and OPPO |
 | `minPrice`, `maxPrice` | Price range in dong, both ends included |
 | `inStock` | `true` keeps only products with stock |

@@ -3,10 +3,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
+import { ImageStore } from './lib/images.js';
 import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { authRoutes, profileRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
+import { adminProductRoutes, productRoutes } from './modules/products/routes.js';
+import { ProductService } from './modules/products/service.js';
 
 export interface AppDeps {
   config: Config;
@@ -24,12 +27,27 @@ export function createApp({ config, db }: AppDeps): Express {
     res.json({ status: 'ok' });
   });
 
+  // File names are random and never reused, so clients may cache them for good.
+  app.use(
+    '/uploads',
+    express.static(config.uploadDir, {
+      index: false,
+      immutable: true,
+      maxAge: '365d',
+      setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+    }),
+  );
+
   const auth = new AuthService(db, config);
   const guards = createAuthGuards(auth);
+
+  const products = new ProductService(db, new ImageStore(config.uploadDir));
 
   const v1 = Router();
   v1.use('/auth', authRoutes(auth));
   v1.use('/me', profileRoutes(auth, guards));
+  v1.use(productRoutes(products));
+  v1.use('/admin/products', adminProductRoutes(products, guards));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);
