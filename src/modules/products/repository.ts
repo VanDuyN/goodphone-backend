@@ -9,6 +9,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   notInArray,
   sql,
   type SQL,
@@ -78,6 +79,21 @@ export class ProductRepository {
     return { rows, total: countRows(this.db, products, filter) };
   }
 
+  /** Phones of the same brand first, then the nearest in price. */
+  related({ id, brand, price }: ProductRow, limit: number): ProductRow[] {
+    return this.db
+      .select()
+      .from(products)
+      .where(and(isNull(products.deleted_at), gt(products.stock, 0), ne(products.id, id)))
+      .orderBy(
+        desc(eq(products.brand, brand)),
+        asc(sql`abs(${products.price} - ${price})`),
+        products.id,
+      )
+      .limit(limit)
+      .all();
+  }
+
   brands(): { name: string; productCount: number }[] {
     return this.db
       .select({ name: sql<string>`MIN(${products.brand})`, productCount: count() })
@@ -88,13 +104,13 @@ export class ProductRepository {
       .all();
   }
 
-  /** Counts deleted products too. */
   /** Also true for a product that was deleted. */
   existed(id: string): boolean {
     const found = this.db.select({ id: products.id }).from(products).where(eq(products.id, id));
     return found.get() !== undefined;
   }
 
+  /** Counts deleted products too. */
   hasAny(): boolean {
     return this.db.select({ id: products.id }).from(products).limit(1).get() !== undefined;
   }

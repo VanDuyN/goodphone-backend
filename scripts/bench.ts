@@ -103,6 +103,7 @@ const paths = [
   '/products?sort=best_selling&page=50',
   '/products/home',
   `/products/${productId}`,
+  `/products/${productId}/related`,
   `/products/${productId}/reviews`,
   '/orders',
   '/admin/orders',

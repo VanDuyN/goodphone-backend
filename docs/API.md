@@ -181,6 +181,7 @@ The email is the sign-in name, so changing it takes two steps:
 | `GET /products` | public | 200 page of ProductSummary |
 | `GET /products/home` | public | 200 HomeSections |
 | `GET /products/:id` | public | 200 Product |
+| `GET /products/:id/related` | public | 200 `{ "items": [ProductSummary] }` |
 | `GET /brands` | public | 200 `{ "items": [{ "name": "Xiaomi", "productCount": 4 }] }` |
 | `POST /admin/products` | admin | 201 Product |
 | `PATCH /admin/products/:id` | admin | 200 Product |
@@ -254,6 +255,8 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 | `maxStock` | Keeps products with at most this many in stock |
 | `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `name`, `stock_asc` |
 | `page`, `limit` | See Pagination |
+
+`GET /products/:id/related?limit=10` suggests phones that are in stock: the same brand first, then the nearest in price. `limit` is 1 to 20, default 10; there may be fewer.
 
 `GET /products/home?limit=10` returns what the home screen shows in one request. `limit` is per section, 1 to 20, default 10. Sections come in this order; an empty one has an empty `items`. `key` is the value to pass as `brand` to open the full list; for `all`, leave `brand` out.
 

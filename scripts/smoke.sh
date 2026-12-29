@@ -51,6 +51,7 @@ IMAGE=$(field items.0.imageUrl)
 call 200 GET "$API/products/home"
 call 200 GET "$API/brands"
 call 200 GET "$API/products/$PRODUCT"
+call 200 GET "$API/products/$PRODUCT/related"
 call 200 GET "$ROOT$IMAGE"
 cp "$BODY" "$WORK/phone.png"
 

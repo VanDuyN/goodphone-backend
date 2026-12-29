@@ -4,7 +4,7 @@ import { currentUser, type AuthGuards } from '../../middleware/auth.js';
 import { imageUpload, readDataPart } from '../../middleware/upload.js';
 import {
   createProductSchema,
-  homeSchema,
+  rowSchema,
   listEventsSchema,
   listProductsSchema,
   updateProductSchema,
@@ -24,11 +24,15 @@ export function productRoutes(products: ProductService): Router {
   });
 
   router.get('/products/home', (req, res) => {
-    res.json(products.home(homeSchema.parse(req.query).limit));
+    res.json(products.home(rowSchema.parse(req.query).limit));
   });
 
   router.get('/products/:id', (req, res) => {
     res.json(products.get(req.params.id));
+  });
+
+  router.get('/products/:id/related', (req, res) => {
+    res.json(products.related(req.params.id, rowSchema.parse(req.query).limit));
   });
 
   router.get('/brands', (_req, res) => {
