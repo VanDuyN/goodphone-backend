@@ -6,6 +6,7 @@ import { toSearchText } from '../../lib/search.js';
 import type { AddressService } from '../addresses/index.js';
 import type { UserRow } from '../auth/index.js';
 import { MAX_PER_PRODUCT, toLine, type CartService } from '../cart/index.js';
+import type { DiscountService } from '../discounts/index.js';
 import type { ProductRow, ProductService } from '../products/index.js';
 import { toOrderCsv } from './export.js';
 import { toAdminFields, toOrder, toOrderSummary } from './presenter.js';
@@ -41,6 +42,14 @@ const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 const createCode = () =>
   `GP-${Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')}`;
 
+interface Totals {
+  subtotal: number;
+  discountCode: string | null;
+  discount: number;
+  shippingFee: number;
+  total: number;
+}
+
 interface Line {
   product: ProductRow;
   quantity: number;
@@ -61,6 +70,7 @@ export class OrderService {
     private readonly products: ProductService,
     private readonly cart: CartService,
     private readonly addresses: AddressService,
+    private readonly discounts: DiscountService,
     private readonly transact: Transact,
     private readonly shippingFee: number,
     /** Called after an order was placed, moved on or cancelled, once that is saved. */
@@ -71,7 +81,7 @@ export class OrderService {
     const lines = this.resolveLines(user, purchase);
     return {
       items: lines.map(({ product, quantity }) => toLine(product, quantity)),
-      ...this.totals(lines),
+      ...this.totals(lines, purchase.discountCode),
     };
   }
 
@@ -110,13 +120,14 @@ export class OrderService {
         );
       }
 
-      const totals = this.totals(lines);
+      const totals = this.totals(lines, input.discountCode);
       if (input.expectedTotal !== undefined && input.expectedTotal !== totals.total) {
         throw conflict('TOTAL_CHANGED', `The total is now ${totals.total}`);
       }
 
       const row = this.buildOrder(user, input, totals, request);
       for (const { product, quantity } of lines) this.products.takeStock(product.id, quantity);
+      if (totals.discountCode) this.discounts.countUse(totals.discountCode);
       this.orders.insert(
         row,
         lines.map(({ product, quantity }, position) => ({
@@ -271,6 +282,7 @@ export class OrderService {
       this.products.returnStock(item.product_id, item.quantity);
       if (row.delivered_at) this.products.addSold(item.product_id, -item.quantity);
     }
+    if (row.discount_code) this.discounts.giveBack(row.discount_code);
     const now = new Date().toISOString();
     this.orders.updateProgress({
       ...row,
@@ -325,18 +337,26 @@ export class OrderService {
     });
   }
 
-  private totals(lines: Line[]) {
+  private totals(lines: Line[], discountCode: string | null = null): Totals {
     const subtotal = lines.reduce(
       (sum, { product, quantity }) => sum + product.price * quantity,
       0,
     );
-    return { subtotal, shippingFee: this.shippingFee, total: subtotal + this.shippingFee };
+    const discount = discountCode ? this.discounts.amountFor(discountCode, subtotal) : 0;
+    const { shippingFee } = this;
+    return {
+      subtotal,
+      discountCode,
+      discount,
+      shippingFee,
+      total: subtotal - discount + shippingFee,
+    };
   }
 
   private buildOrder(
     user: UserRow | undefined,
     input: CreateOrderInput,
-    totals: { subtotal: number; shippingFee: number; total: number },
+    totals: Totals,
     request?: { key: string; hash: string },
   ): OrderRow {
     // There is no payment provider: `mock_card` only pretends that one said yes.
@@ -354,6 +374,8 @@ export class OrderService {
       ...input.shippingAddress,
       note: input.note,
       subtotal: totals.subtotal,
+      discount: totals.discount,
+      discount_code: totals.discountCode,
       shipping_fee: totals.shippingFee,
       total: totals.total,
       payment_method: input.paymentMethod,

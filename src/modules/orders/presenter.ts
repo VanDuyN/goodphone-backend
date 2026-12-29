@@ -14,6 +14,8 @@ export function toOrderSummary(row: OrderSummaryRow, allowedActions: OrderAction
     phone: row.phone,
     itemCount: row.item_count,
     subtotal: row.subtotal,
+    discountCode: row.discount_code,
+    discount: row.discount,
     shippingFee: row.shipping_fee,
     total: row.total,
     payment: {

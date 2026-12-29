@@ -31,7 +31,7 @@ it('describes every table that the migrations create', () => {
 
 it.each(tables)('describes the columns of $name as they are', ({ name, columns, primaryKeys }) => {
   const db = openDatabase(':memory:');
-  const actual = db.prepare<[], ColumnInfo>(`PRAGMA table_info(${name})`).all();
+  const actual = db.prepare<[], ColumnInfo>(`PRAGMA table_xinfo(${name})`).all();
   db.close();
   const keys = primaryKeys.flatMap((key) => key.columns.map((column) => column.name));
 
@@ -65,7 +65,7 @@ it('lists every table and column in docs/DATA-MODEL.md', () => {
   const actual = db
     .prepare<[], { name: string; columns: string }>(
       `SELECT t.name, group_concat(c.name) AS columns
-       FROM sqlite_master t, pragma_table_info(t.name) c
+       FROM sqlite_master t, pragma_table_xinfo(t.name) c
        WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%' GROUP BY t.name`,
     )
     .all();

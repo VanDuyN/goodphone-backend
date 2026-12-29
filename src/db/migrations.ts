@@ -267,4 +267,34 @@ export const migrations: Migration[] = [
     name: 'price before a sale',
     sql: 'ALTER TABLE products ADD COLUMN original_price INTEGER CHECK (original_price > price);',
   },
+  {
+    id: 15,
+    name: 'discount codes',
+    // The total was checked to be the goods plus the fee. Now it is worked out by SQLite, so that it
+    // cannot disagree with its parts; a stored column cannot get another check without a new table.
+    sql: `
+      CREATE TABLE discounts (
+        code TEXT PRIMARY KEY CHECK (code = UPPER(code)),
+        kind TEXT NOT NULL CHECK (kind IN ('percent', 'amount')),
+        value INTEGER NOT NULL CHECK (value > 0 AND (kind = 'amount' OR value <= 100)),
+        max_amount INTEGER CHECK (max_amount IS NULL OR (max_amount > 0 AND kind = 'percent')),
+        min_subtotal INTEGER NOT NULL CHECK (min_subtotal >= 0),
+        starts_on TEXT,
+        ends_on TEXT CHECK (ends_on >= starts_on),
+        max_uses INTEGER CHECK (max_uses > 0),
+        times_used INTEGER NOT NULL DEFAULT 0 CHECK (times_used >= 0),
+        is_active INTEGER NOT NULL CHECK (is_active IN (0, 1)),
+        created_at TEXT NOT NULL
+      ) STRICT;
+
+      ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0
+        CHECK (discount BETWEEN 0 AND subtotal);
+      ALTER TABLE orders ADD COLUMN discount_code TEXT REFERENCES discounts(code);
+      DROP INDEX orders_spending;
+      ALTER TABLE orders DROP COLUMN total;
+      ALTER TABLE orders ADD COLUMN total INTEGER NOT NULL
+        GENERATED ALWAYS AS (subtotal - discount + shipping_fee) VIRTUAL;
+      CREATE INDEX orders_spending ON orders(user_id, status, total);
+    `,
+  },
 ];

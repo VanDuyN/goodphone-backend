@@ -13,14 +13,16 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Register, sign in, edit the profile, change the password, sign out, delete the account
 - Browse and search products by name (with or without Vietnamese accents), brand, price and stock
 - Keep a cart, favourites and up to 20 delivery addresses
-- Order from the cart or with "buy now", with an account or as a guest
+- Order from the cart or with "buy now", with an account or as a guest, and lower the price with a discount code
 - Follow an order, cancel it while it is still pending, confirm that it arrived
 - Rate and review a phone they received
 
 **Admins**
 
-- Add, edit and delete products, with a photo
-- Move orders through their steps or cancel them with a reason; cancelled stock goes back on the shelf, and see who did each step
+- Add, edit and delete products, with several photos and a price before a sale
+- Make discount codes with a period, a lowest order value and a number of uses
+- Move orders through their steps or cancel them with a reason, and see who did each step; cancelled stock goes back on the shelf
+- Download the orders as a CSV file for a spreadsheet
 - Look up customers, with their number of orders and what they spent
 - See orders per status, revenue by day and month, and products that are running out
 - Remove a review

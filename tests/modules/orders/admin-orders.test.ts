@@ -72,7 +72,7 @@ describe('admin orders', () => {
   it('do not fit in one file when there are more than 5,000', async () => {
     const { id } = await order();
     const row = ctx.db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as object;
-    const names = Object.keys(row);
+    const names = Object.keys(row).filter((name) => name !== 'total');
     const insert = ctx.db.prepare(
       `INSERT INTO orders (${names.join()}) VALUES (${names.map((name) => `@${name}`).join()})`,
     );
