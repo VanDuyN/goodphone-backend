@@ -24,6 +24,7 @@ const owners: Record<string, string> = {
   orderItems: 'orders',
   orders: 'orders',
   products: 'products',
+  passwordResets: 'password-reset',
   refreshTokens: 'auth',
   reviews: 'reviews',
   users: 'auth',

@@ -25,7 +25,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - See orders per status, revenue by day and month, and products that are running out
 - Remove a review
 
-**Not included:** there is no payment gateway (`mock_card` only simulates one), and nothing sends email or push notifications, so a forgotten password cannot be reset yet.
+**Not included:** there is no payment gateway (`mock_card` only simulates one), and nothing sends push notifications. Mail for a forgotten password goes through any SMTP server you name in `.env`; until then the development server writes it to its log.
 
 ## Run it
 

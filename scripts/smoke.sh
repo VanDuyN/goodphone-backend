@@ -56,6 +56,8 @@ cp "$BODY" "$WORK/phone.png"
 
 # Account
 EMAIL="smoke-$(date +%s)-$$@example.com"
+json 204 POST "$API/auth/password-reset/request" '{"email":"nobody@example.com"}'
+json 400 POST "$API/auth/password-reset/confirm" '{"email":"nobody@example.com","code":"12345678","newPassword":"smoke-test-0"}'
 json 201 POST "$API/auth/register" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-1\",\"firstName\":\"Smoke\",\"lastName\":\"Test\",\"phone\":\"0900000009\"}"
 json 200 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-1\"}"
 json 200 POST "$API/auth/refresh" "{\"refreshToken\":\"$(field refreshToken)\"}"

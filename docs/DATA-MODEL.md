@@ -7,6 +7,7 @@ description, and the names in this file.
 ```mermaid
 erDiagram
   users ||--o{ refresh_tokens : "is signed in with"
+  users ||--o| password_resets : asks
   users ||--o{ addresses : saves
   users ||--o{ cart_items : "has in the cart"
   users ||--o{ favourites : likes
@@ -42,6 +43,12 @@ Columns: `id`, `email`, `password_hash`, `first_name`, `last_name`, `phone`, `ro
 One row per refresh token, stored as a hash. All tokens that follow from one sign-in share a `family_id`. Using a token a second time deletes its family, because one of the two users stole it.
 
 Columns: `token_hash`, `user_id`, `family_id`, `expires_at`, `used_at`.
+
+### `password_resets`
+
+The code for a forgotten password, one per account and stored as a keyed hash. A new request replaces it, five wrong tries (`attempts`) make it useless, and using it removes the row.
+
+Columns: `user_id`, `code_hash`, `attempts`, `created_at`, `expires_at`.
 
 ### `products`
 

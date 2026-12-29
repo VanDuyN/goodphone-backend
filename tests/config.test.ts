@@ -19,6 +19,13 @@ describe('config', () => {
     expect(start).not.toThrow(/my-weak-secret/);
   });
 
+  it.each([
+    { SMTP_URL: 'https://mail.example.com', MAIL_FROM: 'shop@example.com' },
+    { SMTP_URL: 'smtp://mail.example.com' },
+  ])('refuses mail settings that cannot work: %o', (settings) => {
+    expect(() => loadConfig({ JWT_SECRET, ...settings })).toThrow(/SMTP_URL|MAIL_FROM/);
+  });
+
   it.each(['*', 'https://admin.example.com/', 'admin.example.com'])(
     'refuses %s as a CORS origin',
     (origins) => {

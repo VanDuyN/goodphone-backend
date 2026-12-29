@@ -6,8 +6,8 @@ import { createLogger } from './lib/logger.js';
 
 const config = loadConfig(readEnvironment());
 const db = openDatabase(config.databasePath);
-const services = createContainer({ config, db });
 const logger = createLogger(config.logLevel);
+const services = createContainer({ config, db, logger });
 const server = createApp({ config, db, services, logger }).listen(config.port, (error) => {
   if (error) throw error;
   logger.info({ port: config.port }, 'listening');

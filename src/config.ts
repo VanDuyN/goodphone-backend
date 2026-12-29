@@ -5,36 +5,45 @@ import { LOG_LEVELS, type LogLevel } from './lib/logger.js';
 
 const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
 
-const schema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
-  JWT_SECRET: z
-    .string({ error: 'Missing. `npm run setup` writes one into .env' })
-    .min(32, 'Needs 32 characters or more. `npm run setup` fills in an empty one')
-    .refine(
-      (secret) => secret.length < 32 || new Set(secret).size >= 10,
-      'Too easy to guess: use random characters',
-    ),
-  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
-  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
-  DATABASE_PATH: z.string().min(1).default('./data/goodphone.db'),
-  UPLOAD_DIR: z.string().min(1).default('./uploads'),
-  CORS_ORIGINS: z
-    .string()
-    .default('')
-    .transform((list) =>
-      list
-        .split(',')
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-    )
-    .pipe(
-      z.array(z.url({ protocol: /^https?$/ }).refine(isOrigin, 'Expected only scheme and host')),
-    ),
-  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
-  SHIPPING_FEE: z.coerce.number().int().nonnegative().default(30_000),
-});
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    JWT_SECRET: z
+      .string({ error: 'Missing. `npm run setup` writes one into .env' })
+      .min(32, 'Needs 32 characters or more. `npm run setup` fills in an empty one')
+      .refine(
+        (secret) => secret.length < 32 || new Set(secret).size >= 10,
+        'Too easy to guess: use random characters',
+      ),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    DATABASE_PATH: z.string().min(1).default('./data/goodphone.db'),
+    UPLOAD_DIR: z.string().min(1).default('./uploads'),
+    CORS_ORIGINS: z
+      .string()
+      .default('')
+      .transform((list) =>
+        list
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      )
+      .pipe(
+        z.array(z.url({ protocol: /^https?$/ }).refine(isOrigin, 'Expected only scheme and host')),
+      ),
+    SMTP_URL: z
+      .union([z.literal(''), z.url({ protocol: /^smtps?$/ })], 'Expected smtp:// or smtps://')
+      .default(''),
+    MAIL_FROM: z.string().trim().default(''),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    SHIPPING_FEE: z.coerce.number().int().nonnegative().default(30_000),
+  })
+  .refine((env) => env.SMTP_URL === '' || env.MAIL_FROM.includes('@'), {
+    path: ['MAIL_FROM'],
+    message: 'Needed with SMTP_URL: the address that mails come from',
+  });
 
 export interface Config {
   env: 'development' | 'test' | 'production';
@@ -50,6 +59,8 @@ export interface Config {
   /** How many reverse proxies stand in front, to find the real client address. */
   trustProxy: number;
   shippingFee: number;
+  /** Undefined when this server cannot send mail. */
+  mail: { smtpUrl: string; from: string } | undefined;
 }
 
 /** The environment, with `.env` filled in underneath. Nothing else reads `process.env`. */
@@ -78,5 +89,6 @@ export function loadConfig(source: NodeJS.ProcessEnv): Config {
     corsOrigins: env.CORS_ORIGINS,
     trustProxy: env.TRUST_PROXY,
     shippingFee: env.SHIPPING_FEE,
+    mail: env.SMTP_URL ? { smtpUrl: env.SMTP_URL, from: env.MAIL_FROM } : undefined,
   };
 }

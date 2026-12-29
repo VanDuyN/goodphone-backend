@@ -7,6 +7,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 ### Added
 
 - Accounts: registration, sign-in, refresh tokens that work once, profile, password change and account deletion
+- Forgotten password: a code by mail, sent through the SMTP server in `SMTP_URL`
 - Catalogue with search, brand filter, sorting and home sections; admins edit products and photos
 - Cart, address book and favourites
 - Checkout from the cart, "buy now" and guest orders, with stock taken in the same transaction

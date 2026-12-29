@@ -1,6 +1,7 @@
 import { loadConfig, readEnvironment, type Config } from '../config.js';
 import { createContainer, type Container } from '../container.js';
 import { openDatabase, type Db } from '../db/index.js';
+import { createLogger } from '../lib/logger.js';
 
 interface Context {
   config: Config;
@@ -17,7 +18,7 @@ export async function runCommand(command: (context: Context) => Promise<string>)
     const config = loadConfig(env);
     const db = openDatabase(config.databasePath);
     try {
-      const services = createContainer({ config, db });
+      const services = createContainer({ config, db, logger: createLogger(config.logLevel) });
       console.log(await command({ config, db, services, env, args: process.argv.slice(2) }));
     } finally {
       db.close();
