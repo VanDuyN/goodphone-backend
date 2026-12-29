@@ -1,6 +1,6 @@
-import type { Logger } from 'pino';
-import type { Mail, SendMail } from '../../lib/mailer.js';
+import type { Mail } from '../../lib/mailer.js';
 import type { AuthService, UserRow } from '../auth/index.js';
+import type { MailQueue } from '../mail-queue/index.js';
 import type { OrderRow } from './repository.js';
 
 const money = new Intl.NumberFormat('vi-VN');
@@ -48,18 +48,12 @@ export function createOrderMail(order: OrderRow, user: UserRow): Mail | undefine
 export class OrderMailer {
   constructor(
     private readonly auth: AuthService,
-    /** Undefined when this server has no way to send mail. */
-    private readonly sendMail: SendMail | undefined,
-    private readonly logger: Logger,
+    private readonly queue: MailQueue,
   ) {}
 
-  /** Not waited for, and a mail that fails does not undo what happened to the order. */
   send(order: OrderRow) {
     const user = order.user_id === null ? undefined : this.auth.findById(order.user_id);
     const mail = user && createOrderMail(order, user);
-    if (!mail) return;
-    this.sendMail?.(mail).catch((error: unknown) => {
-      this.logger.error({ err: error, orderId: order.id }, 'order mail not sent');
-    });
+    if (mail) this.queue.add(user.id, mail);
   }
 }

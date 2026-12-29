@@ -297,4 +297,22 @@ export const migrations: Migration[] = [
       CREATE INDEX orders_spending ON orders(user_id, status, total);
     `,
   },
+  {
+    id: 16,
+    name: 'mail queue',
+    sql: `
+      CREATE TABLE mails (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        recipient TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        body TEXT NOT NULL,
+        tries INTEGER NOT NULL DEFAULT 0,
+        try_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX mails_due ON mails(try_at, created_at);
+      CREATE INDEX mails_user ON mails(user_id);
+    `,
+  },
 ];

@@ -73,7 +73,7 @@ export class OrderService {
     private readonly discounts: DiscountService,
     private readonly transact: Transact,
     private readonly shippingFee: number,
-    /** Called after an order was placed, moved on or cancelled, once that is saved. */
+    /** Called after an order was placed, moved on or cancelled, in the transaction that saves it. */
     private readonly onChange: (order: OrderRow) => void,
   ) {}
 
@@ -94,14 +94,10 @@ export class OrderService {
    */
   create(user: UserRow | undefined, input: CreateOrderInput, requestKey?: string) {
     const request = requestKey ? { key: requestKey, hash: hashOf(input) } : undefined;
-    let isNew = true;
     const order = this.transact(() => {
       const placed = request && this.orders.findByRequestKey(user?.id, request.key);
       if (placed) {
-        if (placed.request_hash === request.hash) {
-          isNew = false;
-          return placed;
-        }
+        if (placed.request_hash === request.hash) return placed;
         throw conflict('IDEMPOTENCY_KEY_REUSED', 'This key already belongs to another order', [
           { field: 'code', message: placed.code },
         ]);
@@ -140,7 +136,7 @@ export class OrderService {
           quantity,
         })),
       );
-      this.record(row, 'pending', user ? 'customer' : 'guest', user, row.created_at);
+      this.record(row, user ? 'customer' : 'guest', user, row.created_at);
 
       if (user && input.cartProductIds) {
         this.cart.removeOrdered(user.id, input.cartProductIds);
@@ -150,7 +146,6 @@ export class OrderService {
       }
       return row;
     });
-    if (isNew) this.onChange(order);
     return user ? this.getForCustomer(user, order.id) : this.view(this.require(order.id), []);
   }
 
@@ -175,8 +170,9 @@ export class OrderService {
   }
 
   cancelAsCustomer(user: UserRow, id: string, reason: string) {
-    this.transact(() => this.cancel(this.requireOwn(user, id), user, 'customer', reason));
-    this.onChange(this.require(id));
+    this.transact(() => {
+      this.cancel(this.requireOwn(user, id), user, 'customer', reason);
+    });
     return this.getForCustomer(user, id);
   }
 
@@ -186,7 +182,6 @@ export class OrderService {
       if (!canConfirmReceived(row.status)) throw invalidChange(row.status);
       this.moveTo(row, 'completed', user, 'customer');
     });
-    this.onChange(this.require(id));
     return this.getForCustomer(user, id);
   }
 
@@ -235,13 +230,13 @@ export class OrderService {
       if (row.status !== from || !next) throw invalidChange(row.status);
       this.moveTo(row, next, admin, 'admin');
     });
-    this.onChange(this.require(id));
     return this.getForAdmin(id);
   }
 
   cancelAsAdmin(admin: UserRow, id: string, reason: string) {
-    this.transact(() => this.cancel(this.require(id), admin, 'admin', reason));
-    this.onChange(this.require(id));
+    this.transact(() => {
+      this.cancel(this.require(id), admin, 'admin', reason);
+    });
     return this.getForAdmin(id);
   }
 
@@ -273,7 +268,7 @@ export class OrderService {
       updated.payment_status = 'paid';
     }
     this.orders.updateProgress(updated);
-    this.record(row, status, actor, by, now);
+    this.record(updated, actor, by, now);
   }
 
   private cancel(row: OrderRow, by: UserRow, actor: Actor, reason: string) {
@@ -284,25 +279,31 @@ export class OrderService {
     }
     if (row.discount_code) this.discounts.giveBack(row.discount_code);
     const now = new Date().toISOString();
-    this.orders.updateProgress({
+    const updated: OrderRow = {
       ...row,
       status: 'cancelled',
       cancelled_by: actor,
       cancel_reason: reason,
       cancelled_at: now,
       payment_status: row.payment_status === 'paid' ? 'refunded' : row.payment_status,
-    });
-    this.record(row, 'cancelled', actor, by, now);
+    };
+    this.orders.updateProgress(updated);
+    this.record(updated, actor, by, now);
   }
 
   private record(
     order: OrderRow,
-    status: OrderStatus,
     actor: OrderEventRow['actor'],
     by: UserRow | undefined,
     now: string,
   ) {
-    this.orders.addEvent(order.id, { status, actor, user_id: by?.id ?? null, created_at: now });
+    this.orders.addEvent(order.id, {
+      status: order.status,
+      actor,
+      user_id: by?.id ?? null,
+      created_at: now,
+    });
+    this.onChange(order);
   }
 
   private resolveLines(user: UserRow | undefined, purchase: Purchase): Line[] {

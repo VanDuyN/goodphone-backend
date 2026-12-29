@@ -185,3 +185,14 @@ export const discounts = sqliteTable('discounts', {
   is_active: integer({ mode: 'boolean' }).notNull(),
   created_at: text().notNull(),
 });
+
+export const mails = sqliteTable('mails', {
+  id: text().primaryKey(),
+  user_id: text().notNull(),
+  recipient: text().notNull(),
+  subject: text().notNull(),
+  body: text().notNull(),
+  tries: integer().notNull().default(0),
+  try_at: text().notNull(),
+  created_at: text().notNull(),
+});
