@@ -1,6 +1,8 @@
 import type { Config } from './config.js';
 import { createQueries, createTransact, type Db } from './db/index.js';
+import type { Logger } from 'pino';
 import { ImageStore } from './lib/images.js';
+import { createLogMailer, createSmtpMailer, type SendMail } from './lib/mailer.js';
 import { AccountService } from './modules/account/service.js';
 import { AddressRepository } from './modules/addresses/repository.js';
 import { AddressService } from './modules/addresses/service.js';
@@ -14,6 +16,8 @@ import { FavouriteRepository } from './modules/favourites/repository.js';
 import { FavouriteService } from './modules/favourites/service.js';
 import { OrderRepository } from './modules/orders/repository.js';
 import { OrderService } from './modules/orders/service.js';
+import { PasswordResetRepository } from './modules/password-reset/repository.js';
+import { PasswordResetService } from './modules/password-reset/service.js';
 import { ProductRepository } from './modules/products/repository.js';
 import { ProductService } from './modules/products/service.js';
 import { ReviewRepository } from './modules/reviews/repository.js';
@@ -23,8 +27,26 @@ import { StatsService } from './modules/stats/service.js';
 
 export type Container = ReturnType<typeof createContainer>;
 
+interface Parts {
+  config: Config;
+  db: Db;
+  logger: Logger;
+  /** Chosen from the settings when left out. */
+  sendMail?: SendMail | undefined;
+}
+
+function chooseMailer(config: Config, logger: Logger): SendMail | undefined {
+  if (config.mail) return createSmtpMailer(config.mail.smtpUrl, config.mail.from);
+  return config.env === 'production' ? undefined : createLogMailer(logger);
+}
+
 /** The one place where services and repositories are built and handed to each other. */
-export function createContainer({ config, db }: { config: Config; db: Db }) {
+export function createContainer({
+  config,
+  db,
+  logger,
+  sendMail = chooseMailer(config, logger),
+}: Parts) {
   const transact = createTransact(db);
   const queries = createQueries(db);
   const carts = new CartRepository(queries);
@@ -58,6 +80,14 @@ export function createContainer({ config, db }: { config: Config; db: Db }) {
     customers: new CustomerService(new CustomerRepository(queries)),
     favourites: new FavouriteService(new FavouriteRepository(queries), products),
     orders,
+    passwordResets: new PasswordResetService(
+      new PasswordResetRepository(queries),
+      auth,
+      transact,
+      sendMail,
+      config.jwtSecret,
+      logger,
+    ),
     products,
     reviews,
     stats: new StatsService(new StatsRepository(queries), products),

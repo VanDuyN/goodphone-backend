@@ -5,6 +5,7 @@ import type { ModuleDocs, RouteDoc } from './lib/route-doc.js';
 import { accountDocs } from './modules/account/openapi.js';
 import { addressDocs } from './modules/addresses/openapi.js';
 import { authDocs } from './modules/auth/openapi.js';
+import { passwordResetDocs } from './modules/password-reset/openapi.js';
 import { cartDocs } from './modules/cart/openapi.js';
 import { customerDocs } from './modules/customers/openapi.js';
 import { favouriteDocs } from './modules/favourites/openapi.js';
@@ -14,7 +15,7 @@ import { reviewDocs } from './modules/reviews/openapi.js';
 import { statsDocs } from './modules/stats/openapi.js';
 
 const GROUPS: Record<string, ModuleDocs> = {
-  Auth: authDocs,
+  Auth: { ...authDocs, ...passwordResetDocs },
   Profile: accountDocs,
   Products: productDocs,
   Reviews: reviewDocs,

@@ -12,6 +12,7 @@ import { docsRoutes } from './docs.js';
 import { requestLog } from './middleware/request-log.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { addressRoutes } from './modules/addresses/routes.js';
+import { passwordResetRoutes } from './modules/password-reset/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { cartRoutes } from './modules/cart/routes.js';
 import { adminCustomerRoutes } from './modules/customers/routes.js';
@@ -68,6 +69,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
 
   const guards = createAuthGuards(services.auth);
   const v1 = Router();
+  v1.use('/auth/password-reset', passwordResetRoutes(services.passwordResets));
   v1.use('/auth', authRoutes(services.auth));
   v1.use('/me/favourites', favouriteRoutes(services.favourites, guards));
   v1.use('/me', accountRoutes(services.account, services.auth, guards));

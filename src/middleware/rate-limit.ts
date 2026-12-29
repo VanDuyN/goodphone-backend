@@ -50,6 +50,11 @@ export const limitLogins = (): RequestHandler[] => [
 
 export const limitRegistrations = () => limiter({ minutes: 60, limit: 20 });
 
+/** Each request can send a mail to somebody else's address. */
+export const limitResetRequests = () => limiter({ minutes: 60, limit: 10 });
+
+export const limitResetTries = () => limiter({ minutes: 15, limit: 20, failuresOnly: true });
+
 /** Needs `requireUser` in front of it. */
 export const limitPasswordChecks = () =>
   limiter({

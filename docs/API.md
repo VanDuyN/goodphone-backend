@@ -38,7 +38,7 @@ Every error, whatever the route, has this shape:
 
 | Status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL` |
+| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL`, `INVALID_RESET_CODE` |
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
@@ -46,7 +46,7 @@ Every error, whatever the route, has this shape:
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
-| 503 | `NOT_READY` |
+| 503 | `NOT_READY`, `MAIL_UNAVAILABLE` |
 
 ### Rate limits
 
@@ -56,6 +56,8 @@ These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The 
 |---|---|
 | `/auth/login` | 10 failures in 15 minutes per email, 100 in total |
 | `/auth/register` | 20 requests an hour |
+| `/auth/password-reset/request` | 10 requests an hour |
+| `/auth/password-reset/confirm` | 20 failures in 15 minutes |
 | `/me/password` and `/me/delete` together | 10 failures in 15 minutes per account |
 | `/orders/lookup` | 30 failures in 15 minutes |
 | `/orders`, placing one without an account | 20 requests an hour |
@@ -91,6 +93,8 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 | `POST /auth/login` | public | 200 Session |
 | `POST /auth/refresh` | public | 200 Session |
 | `POST /auth/logout` | public | 204 |
+| `POST /auth/password-reset/request` | public | 204 |
+| `POST /auth/password-reset/confirm` | public | 204 |
 | `GET /me` | user | 200 User |
 | `PATCH /me` | user | 200 User |
 | `POST /me/password` | user | 204 |
@@ -145,6 +149,11 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 `POST /auth/login` takes `{ "email", "password" }`. A wrong email and a wrong password give the same 401 `INVALID_CREDENTIALS`.
 
 `POST /auth/refresh` and `POST /auth/logout` take `{ "refreshToken" }`. Logout answers 204 even when the token is unknown.
+
+A forgotten password takes two steps:
+
+1. `POST /auth/password-reset/request` with `{ "email" }` mails a code of 8 digits. It answers 204 for an unknown address too, so tell the customer to look in the mailbox "if this address has an account". Asking again within a minute sends nothing new. A server without mail settings answers 503 `MAIL_UNAVAILABLE`; a development server writes the mail to its log instead.
+2. `POST /auth/password-reset/confirm` with `{ "email", "code", "newPassword" }` sets the password and ends every sign-in of the account; sign in with the new password next. A code works once, for 15 minutes and at most 5 wrong tries. A wrong, old or used code and an unknown address all give 400 `INVALID_RESET_CODE`.
 
 `PATCH /me` takes any of `firstName`, `lastName`, `phone`, at least one.
 

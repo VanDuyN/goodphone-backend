@@ -5,7 +5,14 @@ export interface FieldIssue {
 
 /** Every error code, by HTTP status. `docs/API.md` has the same table, and a test compares them. */
 export const ERROR_CODES = {
-  400: ['VALIDATION_ERROR', 'INVALID_JSON', 'INVALID_BODY', 'INVALID_UPLOAD', 'INVALID_URL'],
+  400: [
+    'VALIDATION_ERROR',
+    'INVALID_JSON',
+    'INVALID_BODY',
+    'INVALID_UPLOAD',
+    'INVALID_URL',
+    'INVALID_RESET_CODE',
+  ],
   401: ['UNAUTHORIZED', 'TOKEN_EXPIRED', 'INVALID_CREDENTIALS', 'INVALID_REFRESH_TOKEN'],
   403: ['FORBIDDEN', 'NOT_PURCHASED'],
   404: ['NOT_FOUND', 'ROUTE_NOT_FOUND'],
@@ -24,7 +31,7 @@ export const ERROR_CODES = {
   413: ['FILE_TOO_LARGE', 'BODY_TOO_LARGE'],
   429: ['TOO_MANY_REQUESTS'],
   500: ['INTERNAL_ERROR'],
-  503: ['NOT_READY'],
+  503: ['NOT_READY', 'MAIL_UNAVAILABLE'],
 } as const;
 
 type ErrorStatus = keyof typeof ERROR_CODES;

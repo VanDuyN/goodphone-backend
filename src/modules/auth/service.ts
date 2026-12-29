@@ -137,8 +137,15 @@ export class AuthService {
     this.transact(() => {
       // Of two changes made at once from the same old password, only the first one counts.
       this.requireSamePassword(user);
-      this.users.updatePassword(user.id, hash, new Date().toISOString());
-      this.users.deleteRefreshTokensOfUser(user.id);
+      this.setPassword(user.id, hash);
+    });
+  }
+
+  /** For someone who proved to own the account in another way than with the old password. */
+  async replacePassword(userId: string, newPassword: string) {
+    const hash = await hashPassword(newPassword);
+    this.transact(() => {
+      this.setPassword(userId, hash);
     });
   }
 
@@ -156,6 +163,12 @@ export class AuthService {
   /** Orders have to be let go first; `AccountService` takes care of the whole account. */
   deleteUser(userId: string) {
     this.users.delete(userId);
+  }
+
+  /** Ends every sign-in of the account as well. */
+  private setPassword(userId: string, hash: string) {
+    this.users.updatePassword(userId, hash, new Date().toISOString());
+    this.users.deleteRefreshTokensOfUser(userId);
   }
 
   private openSession(user: UserRow, familyId: string = randomUUID()): Session {

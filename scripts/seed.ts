@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { loadConfig, readEnvironment } from '../src/config.js';
 import { createContainer } from '../src/container.js';
 import { openDatabase } from '../src/db/index.js';
+import { createLogger } from '../src/lib/logger.js';
 import { seed } from './seed/seed.js';
 
 const env = readEnvironment();
@@ -23,16 +24,19 @@ if (!accounts.success) {
 }
 
 const db = openDatabase(config.databasePath);
-const { products, orders } = await seed(createContainer({ config, db }), {
-  admin: {
-    email: accounts.data.SEED_ADMIN_EMAIL.toLowerCase(),
-    password: accounts.data.SEED_ADMIN_PASSWORD,
+const { products, orders } = await seed(
+  createContainer({ config, db, logger: createLogger(config.logLevel) }),
+  {
+    admin: {
+      email: accounts.data.SEED_ADMIN_EMAIL.toLowerCase(),
+      password: accounts.data.SEED_ADMIN_PASSWORD,
+    },
+    customer: {
+      email: accounts.data.SEED_CUSTOMER_EMAIL.toLowerCase(),
+      password: accounts.data.SEED_CUSTOMER_PASSWORD,
+    },
   },
-  customer: {
-    email: accounts.data.SEED_CUSTOMER_EMAIL.toLowerCase(),
-    password: accounts.data.SEED_CUSTOMER_PASSWORD,
-  },
-});
+);
 db.close();
 console.log(
   products > 0
