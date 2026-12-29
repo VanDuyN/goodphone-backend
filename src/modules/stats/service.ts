@@ -2,7 +2,7 @@ import type { Db } from '../../db/index.js';
 import { addDays, dayOf, startOfDay } from '../../lib/vietnam-time.js';
 import { ORDER_STATUSES } from '../orders/status.js';
 import { ProductRepository } from '../products/repository.js';
-import { toProductSummary } from '../products/service.js';
+import { toProductSummary } from '../products/presenter.js';
 import { StatsRepository, type DaySales } from './repository.js';
 
 export const LOW_STOCK = 5;

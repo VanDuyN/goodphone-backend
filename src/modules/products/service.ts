@@ -4,6 +4,7 @@ import { conflict, notFound } from '../../lib/errors.js';
 import type { ImageStore } from '../../lib/images.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
+import { toProduct, toProductSummary } from './presenter.js';
 import { MAIN_BRANDS, ProductRepository, type ProductRow } from './repository.js';
 import {
   SPEC_FIELDS,
@@ -12,29 +13,6 @@ import {
   type Specs,
   type UpdateProductInput,
 } from './schemas.js';
-
-export function toProductSummary(row: ProductRow) {
-  return {
-    id: row.id,
-    name: row.name,
-    brand: row.brand,
-    price: row.price,
-    stock: row.stock,
-    sold: row.sold,
-    rating: Math.round(row.rating * 10) / 10,
-    ratingCount: row.rating_count,
-    imageUrl: row.image_url,
-  };
-}
-
-function toProduct(row: ProductRow) {
-  return {
-    ...toProductSummary(row),
-    specs: JSON.parse(row.specs) as Specs,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
 
 /** Always yields every spec field, taking the first value that is set. */
 function mergeSpecs(...sources: (Partial<Record<keyof Specs, string | undefined>> | undefined)[]) {

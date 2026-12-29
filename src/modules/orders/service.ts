@@ -6,12 +6,13 @@ import { toSearchText } from '../../lib/search.js';
 import type { AddressService } from '../addresses/service.js';
 import { UserRepository, type UserRow } from '../auth/repository.js';
 import { CartRepository } from '../cart/repository.js';
-import { MAX_PER_PRODUCT, toLine } from '../cart/service.js';
+import { toLine } from '../cart/presenter.js';
+import { MAX_PER_PRODUCT } from '../cart/service.js';
 import { ProductRepository, type ProductRow } from '../products/repository.js';
+import { toOrder, toOrderSummary } from './presenter.js';
 import {
   OrderRepository,
   type OrderEventRow,
-  type OrderItemRow,
   type OrderRow,
   type OrderSummaryRow,
 } from './repository.js';
@@ -23,8 +24,10 @@ import type {
   Purchase,
 } from './schemas.js';
 import {
+  adminActions,
   canCancel,
   canConfirmReceived,
+  customerActions,
   nextStatus,
   type Actor,
   type OrderStatus,
@@ -41,70 +44,6 @@ const createCode = () =>
 interface Line {
   product: ProductRow;
   quantity: number;
-}
-
-function toOrderSummary(row: OrderSummaryRow, allowedActions: string[]) {
-  return {
-    id: row.id,
-    code: row.code,
-    isGuest: row.user_id === null,
-    status: row.status,
-    cancelledBy: row.cancelled_by,
-    cancelReason: row.cancel_reason,
-    recipientName: row.recipient_name,
-    phone: row.phone,
-    itemCount: row.item_count,
-    subtotal: row.subtotal,
-    shippingFee: row.shipping_fee,
-    total: row.total,
-    payment: {
-      method: row.payment_method,
-      status: row.payment_status,
-      reference: row.payment_reference,
-    },
-    allowedActions,
-    createdAt: row.created_at,
-    confirmedAt: row.confirmed_at,
-    shippedAt: row.shipped_at,
-    deliveredAt: row.delivered_at,
-    completedAt: row.completed_at,
-    cancelledAt: row.cancelled_at,
-  };
-}
-
-function toOrder(row: OrderSummaryRow, items: OrderItemRow[], allowedActions: string[]) {
-  return {
-    ...toOrderSummary(row, allowedActions),
-    shippingAddress: {
-      street: row.street,
-      ward: row.ward,
-      district: row.district,
-      city: row.city,
-    },
-    note: row.note,
-    items: items.map((item) => ({
-      productId: item.product_id,
-      name: item.name,
-      imageUrl: item.image_url,
-      unitPrice: item.unit_price,
-      quantity: item.quantity,
-      lineTotal: item.unit_price * item.quantity,
-    })),
-  };
-}
-
-function customerActions({ status }: OrderRow): string[] {
-  const actions: string[] = [];
-  if (canCancel(status, 'customer')) actions.push('cancel');
-  if (canConfirmReceived(status)) actions.push('confirm_received');
-  return actions;
-}
-
-function adminActions({ status }: OrderRow): string[] {
-  const actions: string[] = [];
-  if (canCancel(status, 'admin')) actions.push('cancel');
-  if (nextStatus(status, false)) actions.push('advance');
-  return actions;
 }
 
 const invalidChange = (status: OrderStatus) =>
@@ -144,8 +83,7 @@ export class OrderService {
   /**
    * Everything happens in one write transaction: SQLite lets one writer in at a
    * time, so two customers can never both take the last phone.
-   */
-  /**
+   *
    * With a `requestKey`, sending the same order again returns the first one. A phone that lost its
    * connection before the answer came can therefore safely repeat the request.
    */
@@ -210,7 +148,7 @@ export class OrderService {
   listForCustomer(user: UserRow, query: ListOrdersQuery) {
     const { rows, total } = this.orders.listOfUser(user.id, query);
     return toPage(
-      rows.map((row) => toOrderSummary(row, customerActions(row))),
+      rows.map((row) => toOrderSummary(row, customerActions(row.status))),
       total,
       query,
     );
@@ -218,7 +156,7 @@ export class OrderService {
 
   getForCustomer(user: UserRow, id: string) {
     const row = this.requireOwn(user, id);
-    return this.view(row, customerActions(row));
+    return this.view(row, customerActions(row.status));
   }
 
   lookup({ code, phone }: LookupOrderInput) {
@@ -248,7 +186,10 @@ export class OrderService {
   listForAdmin(query: ListAllOrdersQuery) {
     const { rows, total } = this.orders.listAll(query);
     return toPage(
-      rows.map((row) => ({ ...toOrderSummary(row, adminActions(row)), ...this.adminFields(row) })),
+      rows.map((row) => ({
+        ...toOrderSummary(row, adminActions(row.status)),
+        ...this.adminFields(row),
+      })),
       total,
       query,
     );
@@ -257,7 +198,7 @@ export class OrderService {
   getForAdmin(id: string) {
     const row = this.require(id);
     return {
-      ...this.view(row, adminActions(row)),
+      ...this.view(row, adminActions(row.status)),
       ...this.adminFields(row),
       history: this.orders.events(id).map((event) => ({
         status: event.status,
