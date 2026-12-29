@@ -35,6 +35,9 @@ const product = async () => (await request(ctx.app).get(`${API}/products/${produ
 const mine = async () =>
   (await request(ctx.app).get(`${API}/orders/${id}`).set(customer.auth)).body;
 
+const openReturns = async () =>
+  (await request(ctx.app).get(`${API}/admin/stats`).set(admin.auth)).body.openReturns;
+
 beforeEach(async () => {
   ctx = createTestApp();
   admin = await signIn(ctx, 'admin');
@@ -63,8 +66,10 @@ describe('sending an order back', () => {
     expect(open.body.items).toHaveLength(1);
     expect(open.body.items[0].allowedActions).toEqual(['accept_return', 'reject_return']);
 
+    expect(await openReturns()).toEqual({ requested: 1, accepted: 0 });
     expect((await decide('refund', { restock: true })).status).toBe(409);
     expect((await decide('accept')).body.allowedActions).toEqual(['refund_return']);
+    expect(await openReturns()).toEqual({ requested: 0, accepted: 1 });
     const refunded = await decide('refund', { restock: true });
     expect(refunded.body).toMatchObject({
       status: 'completed',
@@ -72,6 +77,7 @@ describe('sending an order back', () => {
       allowedActions: [],
       return: { status: 'refunded' },
     });
+    expect(await openReturns()).toEqual({ requested: 0, accepted: 0 });
     expect(await product()).toMatchObject({ stock: 5, sold: 0 });
 
     const again = await decide('refund', { restock: true });

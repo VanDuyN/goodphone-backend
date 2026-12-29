@@ -51,6 +51,10 @@ export class StatsService {
       salesByDay: everyDay(sales, chartStart, today),
       lowStock: lowStock.items,
       lowStockTotal: lowStock.pagination.total,
+      openReturns: {
+        requested: this.stats.countReturns('requested'),
+        accepted: this.stats.countReturns('accepted'),
+      },
     };
   }
 
