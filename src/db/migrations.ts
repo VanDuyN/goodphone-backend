@@ -191,4 +191,42 @@ export const migrations: Migration[] = [
         WHERE request_key IS NOT NULL;
     `,
   },
+  {
+    id: 10,
+    name: 'order_events',
+    sql: `
+      CREATE TABLE order_events (
+        order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        actor TEXT CHECK (actor IN ('customer', 'guest', 'admin')),
+        user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (order_id, position)
+      ) STRICT, WITHOUT ROWID;
+      CREATE INDEX order_events_user ON order_events(user_id);
+
+      -- For orders from before this table: what their dates tell. NULL is an unknown actor.
+      INSERT INTO order_events (order_id, position, status, actor, user_id, created_at)
+      SELECT id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY step), status, actor,
+             CASE actor WHEN 'customer' THEN user_id END, at
+      FROM (
+        SELECT id, user_id, 1 AS step, 'pending' AS status, created_at AS at,
+               IIF(user_id IS NULL, 'guest', 'customer') AS actor FROM orders
+        UNION ALL
+        SELECT id, user_id, 2, 'confirmed', confirmed_at, 'admin' FROM orders
+        UNION ALL
+        SELECT id, user_id, 3, 'shipping', shipped_at, 'admin' FROM orders
+        UNION ALL
+        SELECT id, user_id, 4, 'delivered', delivered_at, 'admin' FROM orders
+        WHERE user_id IS NOT NULL
+        UNION ALL
+        SELECT id, user_id, 5, 'completed', completed_at, IIF(user_id IS NULL, 'admin', NULL)
+        FROM orders
+        UNION ALL
+        SELECT id, user_id, 6, 'cancelled', cancelled_at, cancelled_by FROM orders
+      )
+      WHERE at IS NOT NULL;
+    `,
+  },
 ];

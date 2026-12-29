@@ -515,7 +515,18 @@ No real payment takes place anywhere in this project.
 }
 ```
 
-`customer` is `null` for a guest order. `nextStatus` is where `advance` would take the order, or `null` when it is finished.
+`customer` is `null` for a guest order and for the order of a deleted account. `nextStatus` is where `advance` would take the order, or `null` when it is finished.
+
+`AdminOrder` also has `history`, every step of the order from the oldest to the newest:
+
+```json
+[
+  { "status": "pending", "at": "2026-12-30T01:00:00.000Z", "by": "guest", "name": null },
+  { "status": "confirmed", "at": "2026-12-30T01:20:00.000Z", "by": "admin", "name": "Demo Admin" }
+]
+```
+
+`by` is `customer`, `guest` or `admin`, and `name` the name of that account, `null` for a guest or a deleted account. On orders older than this feature, `by` or `name` is `null` where it was not recorded.
 
 `GET /admin/orders` lists orders of all customers and guests together. Query parameters, all optional and combined with AND:
 
