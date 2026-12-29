@@ -38,6 +38,7 @@ describe('admin orders', () => {
     const { id } = await order(customer);
     const paths = [
       ['get', ''],
+      ['get', '/export'],
       ['get', `/${id}`],
       ['post', `/${id}/advance`],
       ['post', `/${id}/cancel`],
@@ -47,6 +48,41 @@ describe('admin orders', () => {
       expect((await request(ctx.app)[method](url)).status).toBe(401);
       expect((await request(ctx.app)[method](url).set(customer.auth)).status).toBe(403);
     }
+  });
+
+  it('come as a file for a spreadsheet, with the filters of the list', async () => {
+    const mine = await order(customer, { note: '=HYPERLINK("http://example.com")' });
+    const other = await order();
+    const file = await list('/export?customer=registered');
+    expect(file.status).toBe(200);
+    expect(file.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(file.headers['content-disposition']).toBe('attachment; filename=orders.csv');
+    const lines = file.text.trimEnd().split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^\uFEFF?Mã đơn,Ngày đặt/);
+    expect(lines[1]).toContain(mine.code);
+    expect(lines[1]).toContain('Chờ xác nhận');
+    expect(lines[1]).toContain('2 x ');
+    expect(lines[1]).toMatch(/,0\d{3} \d{3} \d{3,4},/);
+    expect(lines[1]).toContain(`"'=HYPERLINK(""http://example.com"")"`);
+    expect((await list('/export')).text).toContain(other.code);
+    expect((await list('/export?from=soon')).status).toBe(400);
+  });
+
+  it('do not fit in one file when there are more than 5,000', async () => {
+    const { id } = await order();
+    const row = ctx.db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as object;
+    const names = Object.keys(row);
+    const insert = ctx.db.prepare(
+      `INSERT INTO orders (${names.join()}) VALUES (${names.map((name) => `@${name}`).join()})`,
+    );
+    ctx.db.transaction(() => {
+      for (let n = 1; n < 5000; n += 1) insert.run({ ...row, id: `copy-${n}`, code: `GP-${n}` });
+    })();
+    expect((await list('/export')).text.trimEnd().split('\r\n')).toHaveLength(5001);
+    insert.run({ ...row, id: 'one-more', code: 'GP-ONE-MORE' });
+    const refused = await list('/export');
+    expect([refused.status, refused.body.error.code]).toEqual([409, 'EXPORT_TOO_LARGE']);
   });
 
   it('walk through every status until the customer confirms', async () => {

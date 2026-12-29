@@ -5,6 +5,7 @@ import {
   advanceOrderSchema,
   cancelOrderSchema,
   createOrderSchema,
+  exportOrdersSchema,
   listAllOrdersSchema,
   listOrdersSchema,
   lookupOrderSchema,
@@ -59,6 +60,11 @@ export function adminOrderRoutes(orders: OrderService, guards: AuthGuards): Rout
 
   router.get('/', (req, res) => {
     res.json(orders.listForAdmin(listAllOrdersSchema.parse(req.query)));
+  });
+
+  router.get('/export', (req, res) => {
+    const csv = orders.exportForAdmin(exportOrdersSchema.parse(req.query));
+    res.attachment('orders.csv').send(csv);
   });
 
   router.get('/:id', (req, res) => {

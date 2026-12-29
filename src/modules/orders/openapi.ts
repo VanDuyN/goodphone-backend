@@ -6,6 +6,7 @@ import {
   advanceOrderSchema,
   cancelOrderSchema,
   createOrderSchema,
+  exportOrdersSchema,
   listAllOrdersSchema,
   listOrdersSchema,
   lookupOrderSchema,
@@ -94,6 +95,15 @@ export const orderDocs: ModuleDocs = {
     summary: 'Search the orders of the shop',
     query: listAllOrdersSchema,
     answer: pageOf(adminOrderSummarySchema),
+  },
+  exportOrders: {
+    method: 'get',
+    path: '/admin/orders/export',
+    access: 'admin',
+    summary: 'The orders a search finds, as a file for a spreadsheet',
+    query: exportOrdersSchema,
+    csv: true,
+    errors: ['EXPORT_TOO_LARGE'],
   },
   getAnyOrder: {
     method: 'get',

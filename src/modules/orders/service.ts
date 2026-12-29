@@ -7,10 +7,12 @@ import type { AddressService } from '../addresses/index.js';
 import type { UserRow } from '../auth/index.js';
 import { MAX_PER_PRODUCT, toLine, type CartService } from '../cart/index.js';
 import type { ProductRow, ProductService } from '../products/index.js';
+import { toOrderCsv } from './export.js';
 import { toAdminFields, toOrder, toOrderSummary } from './presenter.js';
 import type { OrderEventRow, OrderRepository, OrderRow, OrderSummaryRow } from './repository.js';
 import type {
   CreateOrderInput,
+  ExportOrdersQuery,
   ListAllOrdersQuery,
   ListOrdersQuery,
   LookupOrderInput,
@@ -30,6 +32,8 @@ import {
 } from './status.js';
 
 const MAX_PER_PRODUCT_GUEST = 5;
+// The server answers nobody else while it writes the file, so the file has to stay small.
+const MAX_EXPORTED = 5000;
 
 // No 0/O, 1/I/L or U, so a code can be read out over the phone.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -185,6 +189,17 @@ export class OrderService {
       total,
       query,
     );
+  }
+
+  exportForAdmin(query: ExportOrdersQuery): string {
+    const { rows, total } = this.orders.listAll({ ...query, page: 1, limit: MAX_EXPORTED });
+    if (total > MAX_EXPORTED) {
+      throw conflict(
+        'EXPORT_TOO_LARGE',
+        `${total} orders match and a file holds ${MAX_EXPORTED}; choose fewer days`,
+      );
+    }
+    return toOrderCsv(rows.map((order) => ({ order, items: this.orders.items(order.id) })));
   }
 
   getForAdmin(id: string): AdminOrder {

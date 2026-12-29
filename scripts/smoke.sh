@@ -129,6 +129,7 @@ call 200 GET "$API/products?maxStock=5&sort=stock_asc"
 call 200 GET "$API/products?onSale=true"
 call 200 GET "$API/admin/customers?q=$EMAIL"
 call 200 GET "$API/admin/customers/$(field items.0.id)"
+call 200 GET "$API/admin/orders/export?customer=registered"
 call 200 GET "$API/admin/orders/$ORDER"
 json 200 POST "$API/admin/orders/$GUEST_ORDER/cancel" '{"reason":"Smoke test cancels this"}'
 for STATUS in pending confirmed shipping; do

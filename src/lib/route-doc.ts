@@ -16,6 +16,8 @@ export interface RouteDoc {
   image?: 'required' | 'optional';
   /** Left out when the route answers 204 and nothing more. */
   answer?: z.ZodType;
+  /** The route answers with a CSV file in place of JSON. */
+  csv?: true;
   /** The status that goes with `answer`, 200 unless said otherwise. */
   status?: 200 | 201;
   /** The error codes of its own. The ones that follow from the fields above are added. */

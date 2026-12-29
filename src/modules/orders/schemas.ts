@@ -74,6 +74,8 @@ export const listAllOrdersSchema = listOrdersSchema.extend({
   sort: z.enum(['newest', 'oldest', 'highest_total']).default('newest'),
 });
 
+export const exportOrdersSchema = listAllOrdersSchema.omit({ page: true, limit: true });
+
 export const advanceOrderSchema = z.object({ from: z.enum(ORDER_STATUSES) });
 
 export type Purchase = z.infer<typeof quoteSchema>;
@@ -81,6 +83,7 @@ export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type LookupOrderInput = z.infer<typeof lookupOrderSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>;
 export type ListAllOrdersQuery = z.infer<typeof listAllOrdersSchema>;
+export type ExportOrdersQuery = z.infer<typeof exportOrdersSchema>;
 
 // What the module answers with.
 
