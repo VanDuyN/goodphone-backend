@@ -28,13 +28,18 @@ export const refreshTokens = sqliteTable('refresh_tokens', {
   used_at: text(),
 });
 
-export const passwordResets = sqliteTable('password_resets', {
-  user_id: text().primaryKey(),
-  code_hash: text().notNull(),
-  attempts: integer().notNull().default(0),
-  created_at: text().notNull(),
-  expires_at: text().notNull(),
-});
+export const oneTimeCodes = sqliteTable(
+  'one_time_codes',
+  {
+    user_id: text().notNull(),
+    purpose: text({ enum: ['password-reset'] }).notNull(),
+    code_hash: text().notNull(),
+    attempts: integer().notNull().default(0),
+    created_at: text().notNull(),
+    expires_at: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.user_id, table.purpose] })],
+);
 
 export const products = sqliteTable('products', {
   id: text().primaryKey(),

@@ -24,21 +24,24 @@ const owners: Record<string, string> = {
   productEvents: 'products',
   productPhotos: 'products',
   mails: 'mail-queue',
+  oneTimeCodes: 'one-time-codes',
   orderEvents: 'orders',
   orderItems: 'orders',
   orders: 'orders',
   products: 'products',
-  passwordResets: 'password-reset',
   refreshTokens: 'auth',
   reviews: 'reviews',
   users: 'auth',
 };
 
+/** Used by other modules only. */
+const internal = ['mail-queue', 'one-time-codes'];
+
 describe('modules', () => {
   it('all have a service, and routes unless only other modules use them', () => {
     const has = (name: string, file: string) => existsSync(new URL(`${name}/${file}`, root));
     const incomplete = modules.filter(
-      (name) => !has(name, 'service.ts') || (!has(name, 'routes.ts') && name !== 'mail-queue'),
+      (name) => !has(name, 'service.ts') || (!has(name, 'routes.ts') && !internal.includes(name)),
     );
     expect(incomplete).toEqual([]);
   });

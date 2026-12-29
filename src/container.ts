@@ -18,10 +18,11 @@ import { FavouriteRepository } from './modules/favourites/repository.js';
 import { FavouriteService } from './modules/favourites/service.js';
 import { MailRepository } from './modules/mail-queue/repository.js';
 import { MailQueue } from './modules/mail-queue/service.js';
+import { OneTimeCodeRepository } from './modules/one-time-codes/repository.js';
+import { OneTimeCodes } from './modules/one-time-codes/service.js';
 import { OrderMailer } from './modules/orders/mails.js';
 import { OrderRepository } from './modules/orders/repository.js';
 import { OrderService } from './modules/orders/service.js';
-import { PasswordResetRepository } from './modules/password-reset/repository.js';
 import { PasswordResetService } from './modules/password-reset/service.js';
 import { ProductRepository } from './modules/products/repository.js';
 import { ProductService } from './modules/products/service.js';
@@ -57,6 +58,7 @@ export function createContainer({
   const carts = new CartRepository(queries);
 
   const auth = new AuthService(new UserRepository(queries), transact, config);
+  const codes = new OneTimeCodes(new OneTimeCodeRepository(queries), transact, config.jwtSecret);
   const addresses = new AddressService(new AddressRepository(queries), transact);
   const products = new ProductService(
     new ProductRepository(queries),
@@ -94,14 +96,7 @@ export function createContainer({
     favourites: new FavouriteService(new FavouriteRepository(queries), products),
     mailQueue,
     orders,
-    passwordResets: new PasswordResetService(
-      new PasswordResetRepository(queries),
-      auth,
-      transact,
-      sendMail,
-      config.jwtSecret,
-      logger,
-    ),
+    passwordResets: new PasswordResetService(codes, auth, sendMail, logger),
     products,
     reviews,
     stats: new StatsService(new StatsRepository(queries), products),
