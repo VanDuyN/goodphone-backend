@@ -142,6 +142,15 @@ export class AuthService {
     return toUser(updated);
   }
 
+  requireFreeEmail(email: string) {
+    if (this.users.findByEmail(email)) throw this.emailTaken();
+  }
+
+  /** For use inside a transaction, once the new address is proven. */
+  changeEmail(userId: string, email: string) {
+    if (!this.users.updateEmail(userId, email, new Date().toISOString())) throw this.emailTaken();
+  }
+
   async changePassword(user: UserRow, input: PasswordChange) {
     await this.checkPassword(user, input.currentPassword);
     const hash = await hashPassword(input.newPassword);

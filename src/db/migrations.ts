@@ -338,6 +338,7 @@ export const migrations: Migration[] = [
       CREATE TABLE one_time_codes (
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         purpose TEXT NOT NULL,
+        sent_to TEXT NOT NULL,
         code_hash TEXT NOT NULL,
         attempts INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
@@ -345,8 +346,8 @@ export const migrations: Migration[] = [
         PRIMARY KEY (user_id, purpose)
       ) STRICT, WITHOUT ROWID;
       INSERT INTO one_time_codes
-        SELECT user_id, 'password-reset', code_hash, attempts, created_at, expires_at
-        FROM password_resets;
+        SELECT r.user_id, 'password-reset', u.email, r.code_hash, r.attempts, r.created_at, r.expires_at
+        FROM password_resets r JOIN users u ON u.id = r.user_id;
       DROP TABLE password_resets;
     `,
   },

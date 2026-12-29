@@ -39,7 +39,7 @@ export class PasswordResetService {
       throw new ApiError(503, 'MAIL_UNAVAILABLE', 'This server cannot send mail');
     }
     const user = this.auth.findByEmail(email);
-    const code = user && this.codes.issue(user.id, PURPOSE);
+    const code = user && this.codes.issue(user.id, PURPOSE, user.email);
     if (!code) return;
     this.sendMail(createMail(user, code)).catch((error: unknown) => {
       this.logger.error({ err: error, userId: user.id }, 'password reset mail not sent');
@@ -49,7 +49,8 @@ export class PasswordResetService {
   async confirm({ email, code, newPassword }: ResetConfirmation) {
     const user = this.auth.findByEmail(email);
     // The code is used up before the slow hashing, so two requests cannot share it.
-    if (!user || !this.codes.use(user.id, PURPOSE, code)) {
+    // It has to come from the mailbox that the account has now, not from an earlier one.
+    if (!user || this.codes.use(user.id, PURPOSE, code) !== user.email) {
       throw new ApiError(400, 'INVALID_RESET_CODE', 'The code is wrong or no longer valid');
     }
     await this.auth.replacePassword(user.id, newPassword);

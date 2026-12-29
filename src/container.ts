@@ -3,6 +3,7 @@ import { createQueries, createTransact, type Db } from './db/index.js';
 import type { Logger } from 'pino';
 import { ImageStore } from './lib/images.js';
 import { createLogMailer, createSmtpMailer, type SendMail } from './lib/mailer.js';
+import { EmailChangeService } from './modules/account/email-change.js';
 import { AccountService } from './modules/account/service.js';
 import { AddressRepository } from './modules/addresses/repository.js';
 import { AddressService } from './modules/addresses/service.js';
@@ -93,6 +94,7 @@ export function createContainer({
     cart,
     customers: new CustomerService(new CustomerRepository(queries)),
     discounts,
+    emailChange: new EmailChangeService(codes, auth, mailQueue, sendMail, transact, logger),
     favourites: new FavouriteService(new FavouriteRepository(queries), products),
     mailQueue,
     orders,

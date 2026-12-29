@@ -50,9 +50,9 @@ Columns: `token_hash`, `user_id`, `family_id`, `expires_at`, `used_at`.
 
 ### `one_time_codes`
 
-The codes sent by mail, one per account and `purpose`, stored as a keyed hash. A new request replaces it, five wrong tries (`attempts`) make it useless, and using it removes the row.
+The codes sent by mail, one per account and `purpose` (`password-reset` or `email-change`), stored as a keyed hash. A new request replaces it, five wrong tries (`attempts`) make it useless, and using it removes the row. `sent_to` is the address it went to: it proves that mailbox and no other, and for `email-change` it is the new address.
 
-Columns: `user_id`, `purpose`, `code_hash`, `attempts`, `created_at`, `expires_at`.
+Columns: `user_id`, `purpose`, `sent_to`, `code_hash`, `attempts`, `created_at`, `expires_at`.
 
 ### `products`
 

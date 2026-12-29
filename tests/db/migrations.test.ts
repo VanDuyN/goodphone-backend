@@ -38,3 +38,24 @@ it('keeps the totals of orders from before there were discount codes', () => {
   expect(total.get()).toEqual({ total: 430, discount: 100 });
   expect(() => db.exec('UPDATE orders SET discount = 501')).toThrow(/CHECK/);
 });
+
+it('keeps a password code that was already mailed, and where it went', () => {
+  const db = databaseAt(17);
+  db.exec(`
+    INSERT INTO users (id, email, password_hash, first_name, last_name, phone, role, created_at, updated_at)
+    VALUES ('u', 'u@example.com', '', '', '', '', 'customer', '', '');
+    INSERT INTO password_resets VALUES ('u', 'hash', 2, 'then', 'later');
+  `);
+  migrate(db);
+  expect(db.prepare('SELECT * FROM one_time_codes').all()).toEqual([
+    {
+      user_id: 'u',
+      purpose: 'password-reset',
+      sent_to: 'u@example.com',
+      code_hash: 'hash',
+      attempts: 2,
+      created_at: 'then',
+      expires_at: 'later',
+    },
+  ]);
+});

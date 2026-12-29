@@ -29,6 +29,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
 | The start fails without a strong `JWT_SECRET`            | A random secret hides a forgotten setting and signs everybody out at each start      | xong `feat/required-secret` |
 | Forgotten password                                       | A customer without the password loses the account. Needs a mail service chosen by the owner; plan: one-time hashed token, 30 minutes, ends all sessions | xong `feat/password-reset`; the owner still has to choose a mail service |
+| Change of the email address | A mistyped address could never be corrected, and it is the sign-in name. Now a code to the new address and a notice to the old one | xong `feat/change-email` |
 | Known holes in dependencies fail the build | Nobody reads advisories every week | xong `test/coverage` |
 | A second chance for a refresh whose answer got lost | A bad connection signed the customer out. The cost: a stolen token used within 30 seconds goes unnoticed | xong `fix/refresh-retry` |
 

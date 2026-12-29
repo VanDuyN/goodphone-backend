@@ -18,7 +18,7 @@ export class OneTimeCodes {
    * Undefined when the last code is less than a minute old: whoever keeps asking must not fill the
    * mailbox, nor get five new guesses each time.
    */
-  issue(userId: string, purpose: Purpose): string | undefined {
+  issue(userId: string, purpose: Purpose, sentTo: string): string | undefined {
     const now = Date.now();
     const previous = this.codes.find(userId, purpose);
     if (previous && Date.parse(previous.created_at) > now - MINUTE) return undefined;
@@ -27,6 +27,7 @@ export class OneTimeCodes {
     this.codes.save({
       user_id: userId,
       purpose,
+      sent_to: sentTo,
       code_hash: this.hash(userId, purpose, code),
       attempts: 0,
       created_at: new Date(now).toISOString(),
@@ -35,19 +36,28 @@ export class OneTimeCodes {
     return code;
   }
 
-  /** Whether the code is right. It is gone afterwards, so two requests cannot share it. */
-  use(userId: string, purpose: Purpose, code: string): boolean {
+  /** For a code that could not be sent, so that asking again does not have to wait. */
+  withdraw(userId: string, purpose: Purpose) {
+    this.codes.delete(userId, purpose);
+  }
+
+  /**
+   * The address that the code was sent to, or undefined when the code is wrong. A right one is
+   * gone afterwards, so two requests cannot share it. Not for use inside a transaction that may
+   * be undone: the wrong tries have to stay counted.
+   */
+  use(userId: string, purpose: Purpose, code: string): string | undefined {
     return this.transact(() => {
       const row = this.codes.find(userId, purpose);
-      if (!row || row.attempts >= MAX_ATTEMPTS) return false;
-      if (row.expires_at <= new Date().toISOString()) return false;
+      if (!row || row.attempts >= MAX_ATTEMPTS) return undefined;
+      if (row.expires_at <= new Date().toISOString()) return undefined;
       const expected = Buffer.from(row.code_hash);
       if (!timingSafeEqual(expected, Buffer.from(this.hash(userId, purpose, code)))) {
         this.codes.countAttempt(userId, purpose);
-        return false;
+        return undefined;
       }
       this.codes.delete(userId, purpose);
-      return true;
+      return row.sent_to;
     });
   }
 

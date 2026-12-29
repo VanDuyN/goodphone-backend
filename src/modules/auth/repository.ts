@@ -41,6 +41,14 @@ export class UserRepository {
       .run();
   }
 
+  /** Returns false when another account has the email. */
+  updateEmail(id: string, email: string, now: string): boolean {
+    const taken = this.findByEmail(email);
+    if (taken && taken.id !== id) return false;
+    this.db.update(users).set({ email, updated_at: now }).where(eq(users.id, id)).run();
+    return true;
+  }
+
   /** Raising token_version makes every access token issued so far invalid. */
   updatePassword(id: string, passwordHash: string, now: string) {
     this.db

@@ -32,7 +32,8 @@ export const oneTimeCodes = sqliteTable(
   'one_time_codes',
   {
     user_id: text().notNull(),
-    purpose: text({ enum: ['password-reset'] }).notNull(),
+    purpose: text({ enum: ['password-reset', 'email-change'] }).notNull(),
+    sent_to: text().notNull(),
     code_hash: text().notNull(),
     attempts: integer().notNull().default(0),
     created_at: text().notNull(),
