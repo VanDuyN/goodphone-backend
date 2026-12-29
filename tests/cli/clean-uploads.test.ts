@@ -67,6 +67,16 @@ describe('clean-uploads', () => {
     expect(await clean()).toBe('Every photo is in use');
   });
 
+  it('deletes nothing when the database is not the one of the photos', async () => {
+    const photo = place(`${randomUUID()}.webp`);
+    age(photo);
+    const wrong = createTestApp({ UPLOAD_DIR: directory });
+    await expect(cleanUploads(wrong.services.products, ['--delete'])).rejects.toThrow(
+      'DATABASE_PATH',
+    );
+    expect(existsSync(join(directory, photo))).toBe(true);
+  });
+
   it('does not guess what a mistyped option means', async () => {
     await expect(clean('--delet')).rejects.toThrow('--delet');
   });
