@@ -3,11 +3,34 @@ export interface FieldIssue {
   message: string;
 }
 
+/** Every error code, by HTTP status. `docs/API.md` has the same table, and a test compares them. */
+export const ERROR_CODES = {
+  400: ['VALIDATION_ERROR', 'INVALID_JSON', 'INVALID_BODY', 'INVALID_UPLOAD', 'INVALID_URL'],
+  401: ['UNAUTHORIZED', 'TOKEN_EXPIRED', 'INVALID_CREDENTIALS', 'INVALID_REFRESH_TOKEN'],
+  403: ['FORBIDDEN', 'NOT_PURCHASED'],
+  404: ['NOT_FOUND', 'ROUTE_NOT_FOUND'],
+  409: [
+    'EMAIL_TAKEN',
+    'INSUFFICIENT_STOCK',
+    'QUANTITY_LIMIT',
+    'PRODUCT_UNAVAILABLE',
+    'CART_ITEM_MISSING',
+    'TOTAL_CHANGED',
+    'STOCK_CHANGED',
+    'INVALID_STATUS_CHANGE',
+  ],
+  413: ['FILE_TOO_LARGE', 'BODY_TOO_LARGE'],
+  500: ['INTERNAL_ERROR'],
+} as const;
+
+type ErrorStatus = keyof typeof ERROR_CODES;
+type CodeOf<Status extends ErrorStatus> = (typeof ERROR_CODES)[Status][number];
+
 /** An error that is safe to show to the client. Anything else becomes a 500. */
-export class ApiError extends Error {
+export class ApiError<Status extends ErrorStatus = ErrorStatus> extends Error {
   constructor(
-    readonly status: number,
-    readonly code: string,
+    readonly status: Status,
+    readonly code: CodeOf<Status>,
     message: string,
     readonly details?: FieldIssue[],
   ) {
@@ -16,12 +39,12 @@ export class ApiError extends Error {
   }
 }
 
-export const badRequest = (code: string, message: string, details?: FieldIssue[]) =>
+export const badRequest = (code: CodeOf<400>, message: string, details?: FieldIssue[]) =>
   new ApiError(400, code, message, details);
-export const unauthorized = (code = 'UNAUTHORIZED', message = 'Sign in to continue') =>
+export const unauthorized = (code: CodeOf<401> = 'UNAUTHORIZED', message = 'Sign in to continue') =>
   new ApiError(401, code, message);
 export const forbidden = (message = 'You are not allowed to do this') =>
   new ApiError(403, 'FORBIDDEN', message);
 export const notFound = (what: string) => new ApiError(404, 'NOT_FOUND', `${what} not found`);
-export const conflict = (code: string, message: string, details?: FieldIssue[]) =>
+export const conflict = (code: CodeOf<409>, message: string, details?: FieldIssue[]) =>
   new ApiError(409, code, message, details);
