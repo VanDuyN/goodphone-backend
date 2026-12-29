@@ -29,3 +29,4 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 - A product form that was open while phones were sold no longer puts the old stock back: send `expectedStock`, and a stock that has changed answers 409 `STOCK_CHANGED`
 - A sign-in at the very moment of a password change no longer stays valid after it
+- The customer list for admins no longer holds up the server in a shop with many orders

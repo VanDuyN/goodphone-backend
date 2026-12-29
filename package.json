@@ -16,6 +16,7 @@
     "clean-uploads": "node dist/clean-uploads.js",
     "setup": "tsx scripts/setup.ts",
     "seed": "tsx scripts/seed.ts",
+    "bench": "tsx scripts/bench.ts",
     "smoke": "scripts/smoke.sh",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
