@@ -18,7 +18,12 @@ export async function runCommand(command: (context: Context) => Promise<string>)
     const config = loadConfig(env);
     const db = openDatabase(config.databasePath);
     try {
-      const services = createContainer({ config, db, logger: createLogger(config.logLevel) });
+      const services = createContainer({
+        config,
+        db,
+        logger: createLogger(config.logLevel),
+        sendMail: undefined,
+      });
       console.log(await command({ config, db, services, env, args: process.argv.slice(2) }));
     } finally {
       db.close();

@@ -85,7 +85,7 @@ const config = loadConfig({
 });
 const logger = createLogger(config.logLevel);
 const db = openDatabase(config.databasePath);
-const services = createContainer({ config, db, logger });
+const services = createContainer({ config, db, logger, sendMail: undefined });
 const app = createApp({ config, db, services, logger });
 
 const { productId, customerId } = fill(db);

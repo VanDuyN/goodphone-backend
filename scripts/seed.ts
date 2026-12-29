@@ -25,7 +25,7 @@ if (!accounts.success) {
 
 const db = openDatabase(config.databasePath);
 const { products, orders } = await seed(
-  createContainer({ config, db, logger: createLogger(config.logLevel) }),
+  createContainer({ config, db, logger: createLogger(config.logLevel), sendMail: undefined }),
   {
     admin: {
       email: accounts.data.SEED_ADMIN_EMAIL.toLowerCase(),

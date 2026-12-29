@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../src/app.js';
-import { createContainer } from '../../../src/container.js';
+import { createContainer, createMailer } from '../../../src/container.js';
 import { API, createTestApp, type TestContext } from '../../support/app.js';
 import { PASSWORD, signIn, type TestSession } from '../../support/factories.js';
 
@@ -101,7 +101,12 @@ describe('a forgotten password', () => {
 
   it('is refused by a production server without mail settings', async () => {
     const config = { ...ctx.config, env: 'production' as const };
-    const services = createContainer({ config, db: ctx.db, logger: ctx.logger });
+    const services = createContainer({
+      config,
+      db: ctx.db,
+      logger: ctx.logger,
+      sendMail: createMailer(config, ctx.logger),
+    });
     ctx.app = createApp({ config, db: ctx.db, services, logger: ctx.logger });
     const res = await ask();
     expect([res.status, res.body.error.code]).toEqual([503, 'MAIL_UNAVAILABLE']);
