@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { currentUser, type AuthGuards } from '../../middleware/auth.js';
 import {
+  advanceOrderSchema,
   cancelOrderSchema,
   createOrderSchema,
+  listAllOrdersSchema,
   listOrdersSchema,
   lookupOrderSchema,
   quoteSchema,
@@ -41,6 +43,29 @@ export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
 
   router.post('/:id/confirm-received', (req, res) => {
     res.json(orders.confirmReceived(currentUser(req), req.params.id));
+  });
+
+  return router;
+}
+
+export function adminOrderRoutes(orders: OrderService, guards: AuthGuards): Router {
+  const router = Router();
+  router.use(guards.requireAdmin);
+
+  router.get('/', (req, res) => {
+    res.json(orders.listForAdmin(listAllOrdersSchema.parse(req.query)));
+  });
+
+  router.get('/:id', (req, res) => {
+    res.json(orders.getForAdmin(req.params.id));
+  });
+
+  router.post('/:id/advance', (req, res) => {
+    res.json(orders.advance(req.params.id, advanceOrderSchema.parse(req.body).from));
+  });
+
+  router.post('/:id/cancel', (req, res) => {
+    res.json(orders.cancelAsAdmin(req.params.id, cancelOrderSchema.parse(req.body).reason));
   });
 
   return router;

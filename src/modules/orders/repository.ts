@@ -1,6 +1,7 @@
 import type { Db } from '../../db/index.js';
 import { offsetOf } from '../../lib/pagination.js';
-import type { ListOrdersQuery } from './schemas.js';
+import { containsPattern, toSearchText } from '../../lib/search.js';
+import type { ListAllOrdersQuery, ListOrdersQuery } from './schemas.js';
 import { STATUS_GROUPS, type Actor, type OrderStatus } from './status.js';
 
 export interface OrderRow {
@@ -76,6 +77,14 @@ export class OrderRepository {
 
   listOfUser(userId: string, query: ListOrdersQuery) {
     return this.list(query, ['orders.user_id = ?'], [userId]);
+  }
+
+  listAll(query: ListAllOrdersQuery) {
+    if (!query.q) return this.list(query, [], []);
+    const text = `(orders.code LIKE ? ESCAPE '\\' OR orders.recipient_search LIKE ? ESCAPE '\\'
+                   OR orders.phone LIKE ? ESCAPE '\\')`;
+    const pattern = containsPattern(query.q);
+    return this.list(query, [text], [pattern, containsPattern(toSearchText(query.q)), pattern]);
   }
 
   insert(order: OrderRow, items: OrderItemRow[]) {

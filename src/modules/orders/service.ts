@@ -4,7 +4,7 @@ import { ApiError, conflict, notFound, unauthorized } from '../../lib/errors.js'
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
 import type { AddressService } from '../addresses/service.js';
-import type { UserRow } from '../auth/repository.js';
+import { UserRepository, type UserRow } from '../auth/repository.js';
 import { CartRepository } from '../cart/repository.js';
 import { MAX_PER_PRODUCT, toLine } from '../cart/service.js';
 import { ProductRepository, type ProductRow } from '../products/repository.js';
@@ -16,11 +16,18 @@ import {
 } from './repository.js';
 import type {
   CreateOrderInput,
+  ListAllOrdersQuery,
   ListOrdersQuery,
   LookupOrderInput,
   Purchase,
 } from './schemas.js';
-import { canCancel, canConfirmReceived, type Actor, type OrderStatus } from './status.js';
+import {
+  canCancel,
+  canConfirmReceived,
+  nextStatus,
+  type Actor,
+  type OrderStatus,
+} from './status.js';
 
 const MAX_PER_PRODUCT_GUEST = 5;
 
@@ -92,6 +99,13 @@ function customerActions({ status }: OrderRow): string[] {
   return actions;
 }
 
+function adminActions({ status }: OrderRow): string[] {
+  const actions: string[] = [];
+  if (canCancel(status, 'admin')) actions.push('cancel');
+  if (nextStatus(status, false)) actions.push('advance');
+  return actions;
+}
+
 const invalidChange = (status: OrderStatus) =>
   conflict('INVALID_STATUS_CHANGE', `Not possible while the order is ${status}`);
 
@@ -99,6 +113,7 @@ export class OrderService {
   private readonly orders: OrderRepository;
   private readonly products: ProductRepository;
   private readonly cart: CartRepository;
+  private readonly users: UserRepository;
 
   constructor(
     private readonly db: Db,
@@ -108,6 +123,7 @@ export class OrderService {
     this.orders = new OrderRepository(db);
     this.products = new ProductRepository(db);
     this.cart = new CartRepository(db);
+    this.users = new UserRepository(db);
   }
 
   quote(user: UserRow | undefined, purchase: Purchase) {
@@ -204,6 +220,53 @@ export class OrderService {
       })
       .immediate();
     return this.getForCustomer(user, id);
+  }
+
+  listForAdmin(query: ListAllOrdersQuery) {
+    const { rows, total } = this.orders.listAll(query);
+    return toPage(
+      rows.map((row) => ({ ...toOrderSummary(row, adminActions(row)), ...this.adminFields(row) })),
+      total,
+      query,
+    );
+  }
+
+  getForAdmin(id: string) {
+    const row = this.require(id);
+    return { ...this.view(row, adminActions(row)), ...this.adminFields(row) };
+  }
+
+  /** `from` is what the admin saw, so a second tap cannot skip a step. */
+  advance(id: string, from: OrderStatus) {
+    this.db
+      .transaction(() => {
+        const row = this.require(id);
+        const next = nextStatus(row.status, row.user_id === null);
+        if (row.status !== from || !next) throw invalidChange(row.status);
+        this.moveTo(row, next);
+      })
+      .immediate();
+    return this.getForAdmin(id);
+  }
+
+  cancelAsAdmin(id: string, reason: string) {
+    this.db.transaction(() => this.cancel(this.require(id), 'admin', reason)).immediate();
+    return this.getForAdmin(id);
+  }
+
+  private adminFields(row: OrderRow) {
+    const customer = row.user_id ? this.users.findById(row.user_id) : undefined;
+    return {
+      customer: customer
+        ? {
+            id: customer.id,
+            email: customer.email,
+            firstName: customer.first_name,
+            lastName: customer.last_name,
+          }
+        : null,
+      nextStatus: nextStatus(row.status, row.user_id === null),
+    };
   }
 
   /** Records a step forward, together with what it means for sales and payment. */

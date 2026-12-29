@@ -56,7 +56,14 @@ export const listOrdersSchema = z.object({
   ...pageQuery,
 });
 
+export const listAllOrdersSchema = listOrdersSchema.extend({
+  q: z.string().trim().max(100).optional(),
+});
+
+export const advanceOrderSchema = z.object({ from: z.enum(ORDER_STATUSES) });
+
 export type Purchase = z.infer<typeof quoteSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type LookupOrderInput = z.infer<typeof lookupOrderSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>;
+export type ListAllOrdersQuery = z.infer<typeof listAllOrdersSchema>;
