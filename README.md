@@ -26,6 +26,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Answer requests to send an order back and note the refund, which leaves the sales figures
 - Download the orders as a CSV file for a spreadsheet
 - Look up customers, with their number of orders and what they spent, and block an account
+- Get a mail about new orders, orders cancelled by the customer and returns, once `SHOP_EMAIL` is set in `.env`
 - See orders per status, revenue, the best sellers of any period, and products that are running out
 - See the reviews that wait for an answer, answer or remove them
 
