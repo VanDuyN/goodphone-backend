@@ -2,16 +2,14 @@ import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { API, createTestApp, type TestContext } from '../../support/app.js';
 import {
   addProduct,
-  API,
-  createTestApp,
   placeOrder,
   sampleProduct,
   signIn,
-  type TestContext,
   type TestSession,
-} from '../../support/app.js';
+} from '../../support/factories.js';
 
 // The smallest PNG there is: one pixel.
 const PNG = Buffer.from(

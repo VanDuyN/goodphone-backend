@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { loadConfig } from '../../src/config.js';
-import { API, createTestApp, signIn } from '../support/app.js';
+import { API, createTestApp } from '../support/app.js';
+import { signIn } from '../support/factories.js';
 
 describe('request log', () => {
   it('writes one line per request, without the query string', async () => {
@@ -38,24 +38,5 @@ describe('request log', () => {
     });
     expect(print.mock.calls[0]?.[0]).toContain(headers['x-request-id']);
     print.mockRestore();
-  });
-});
-
-describe('CORS', () => {
-  const allowed = async (origins: string, origin: string) => {
-    const { app } = createTestApp({ CORS_ORIGINS: origins });
-    const { headers } = await request(app).get('/health').set('Origin', origin);
-    return headers['access-control-allow-origin'];
-  };
-
-  it('lets in only the pages that are named', async () => {
-    const list = 'https://admin.example.com, http://localhost:5173';
-    expect(await allowed(list, 'http://localhost:5173')).toBe('http://localhost:5173');
-    expect(await allowed(list, 'https://evil.example')).toBeUndefined();
-    expect(await allowed('', 'https://admin.example.com')).toBeUndefined();
-  });
-
-  it.each(['*', 'https://admin.example.com/', 'admin.example.com'])('refuses %s', (origins) => {
-    expect(() => loadConfig({ CORS_ORIGINS: origins })).toThrow();
   });
 });

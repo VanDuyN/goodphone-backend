@@ -1,16 +1,14 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { API, createTestApp, type TestContext } from '../../support/app.js';
 import {
   addProduct,
-  API,
-  createTestApp,
   delivery,
   PASSWORD,
   placeOrder,
   signIn,
-  type TestContext,
   type TestSession,
-} from '../../support/app.js';
+} from '../../support/factories.js';
 
 let ctx: TestContext;
 let admin: TestSession;

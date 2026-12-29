@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  addProduct,
-  createTestApp,
-  placeOrder,
-  signIn,
-  type TestContext,
-  type TestSession,
-} from '../../support/app.js';
+import { createTestApp, type TestContext } from '../../support/app.js';
+import { addProduct, placeOrder, signIn, type TestSession } from '../../support/factories.js';
 
 const KEY = '3f0c4f0e-5a0e-4d53-9f1b-0c5f7a3f1b11';
 

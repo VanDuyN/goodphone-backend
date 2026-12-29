@@ -1,14 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  addProduct,
-  API,
-  createTestApp,
-  placeOrder,
-  signIn,
-  type TestContext,
-  type TestSession,
-} from '../../support/app.js';
+import { API, createTestApp, type TestContext } from '../../support/app.js';
+import { addProduct, placeOrder, signIn, type TestSession } from '../../support/factories.js';
 
 const SHIPPING = 30_000;
 
