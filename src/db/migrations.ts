@@ -315,4 +315,20 @@ export const migrations: Migration[] = [
       CREATE INDEX mails_user ON mails(user_id);
     `,
   },
+  {
+    id: 17,
+    name: 'product history',
+    sql: `
+      CREATE TABLE product_events (
+        id INTEGER PRIMARY KEY,
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        action TEXT NOT NULL CHECK (action IN ('created', 'changed', 'deleted')),
+        changes TEXT NOT NULL CHECK (json_valid(changes)),
+        created_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX product_events_product ON product_events(product_id, id);
+      CREATE INDEX product_events_user ON product_events(user_id);
+    `,
+  },
 ];

@@ -59,7 +59,7 @@ export async function seed(
 
   const ids: string[] = [];
   for (const { product, hue, lenses } of catalogue) {
-    ids.push((await products.create(product, drawPhone(hue, lenses))).id);
+    ids.push((await products.create(admin, product, drawPhone(hue, lenses))).id);
   }
 
   addresses.saveAsDefault(customer.id, place);

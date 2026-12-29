@@ -124,6 +124,7 @@ call 201 POST "$API/admin/products/$NEW_PRODUCT/photos" -F "image=@$WORK/phone.p
 call 204 DELETE "$API/admin/products/$NEW_PRODUCT/photos/$(field photos.0.id)"
 call 204 DELETE "$API/admin/products/$NEW_PRODUCT"
 call 200 GET "$API/admin/orders?q=smoke&customer=registered&sort=oldest"
+call 200 GET "$API/admin/products/$PRODUCT/history"
 CODE="SMOKE-$$"
 json 201 POST "$API/admin/discounts" "{\"code\":\"$CODE\",\"kind\":\"amount\",\"value\":50000}"
 call 200 GET "$API/admin/discounts?isActive=true"

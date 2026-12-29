@@ -137,5 +137,24 @@ export const brandListSchema = z.object({
   items: z.array(z.object({ name: z.string(), productCount: z.number().int() })),
 });
 
+export const listEventsSchema = z.object(pageQuery);
+
+const changeSchema = z.object({
+  field: z.string().meta({ description: 'As in the request, such as `price` or `specs.ram`' }),
+  from: z.union([z.string(), z.number()]).nullable(),
+  to: z.union([z.string(), z.number()]).nullable(),
+});
+
+export const productEventSchema = z
+  .object({
+    at: z.iso.datetime(),
+    action: z.enum(['created', 'changed', 'deleted']),
+    name: z.string().nullable().meta({ description: 'Null when the account is gone' }),
+    changes: z.array(changeSchema),
+  })
+  .meta({ id: 'ProductEvent' });
+
+export type ProductChange = z.infer<typeof changeSchema>;
+export type ProductEvent = z.infer<typeof productEventSchema>;
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 export type Product = z.infer<typeof productSchema>;

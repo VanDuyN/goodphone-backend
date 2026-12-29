@@ -71,3 +71,5 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Sale prices | A shop runs sales, and buyers want to see what they save | xong `feat/sale-price` |
 | Orders as a spreadsheet file | The owner has to copy figures by hand for the books | xong `feat/order-export` |
 | Discount codes | A shop sells with them. The checkout screen of the app has no field for a code yet | xong `feat/discount-codes` |
+| Who changed a product | With several people at the counter, a wrong price has to be traced to somebody | xong `feat/product-history` |
+| Variants of a phone: storage and colour, each with its price and stock | The app and the catalogue have one price and one stock per phone, so this changes every screen that sells. Plan: a table `variants` that carts and orders point to, one default variant for each phone of today, and then the app | chưa làm |

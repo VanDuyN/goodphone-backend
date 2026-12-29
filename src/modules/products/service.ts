@@ -2,15 +2,18 @@ import { randomUUID } from 'node:crypto';
 import type { Transact } from '../../db/index.js';
 import { ApiError, conflict, notFound } from '../../lib/errors.js';
 import type { ImageStore, StoredImage } from '../../lib/images.js';
-import { toPage } from '../../lib/pagination.js';
+import { toPage, type PageRequest } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
-import { toProduct, toProductSummary } from './presenter.js';
+import type { UserRow } from '../auth/index.js';
+import { changesBetween } from './history.js';
+import { toProduct, toProductEvent, toProductSummary } from './presenter.js';
 import { MAIN_BRANDS } from './brands.js';
-import type { ProductRepository, ProductRow } from './repository.js';
+import type { NewEvent, ProductRepository, ProductRow } from './repository.js';
 import {
   SPEC_FIELDS,
   type CreateProductInput,
   type ListProductsQuery,
+  type ProductChange,
   type Specs,
   type UpdateProductInput,
 } from './schemas.js';
@@ -67,10 +70,11 @@ export class ProductService {
     return this.present(this.require(id));
   }
 
-  async create(input: CreateProductInput, image?: Buffer) {
+  async create(admin: UserRow, input: CreateProductInput, image?: Buffer) {
     const now = new Date().toISOString();
+    const id = randomUUID();
     const row: ProductRow = {
-      id: randomUUID(),
+      id,
       name: input.name,
       name_search: toSearchText(input.name),
       brand: input.brand,
@@ -86,11 +90,18 @@ export class ProductService {
       updated_at: now,
       deleted_at: null,
     };
-    this.products.insert(row);
+    this.transact(() => {
+      this.products.insert(row);
+      this.record(admin, id, 'created', now);
+    });
     return this.present(row);
   }
 
-  update(id: string, input: UpdateProductInput) {
+  update(admin: UserRow, id: string, input: UpdateProductInput) {
+    return this.present(this.transact(() => this.applyChanges(admin, id, input)));
+  }
+
+  private applyChanges(admin: UserRow, id: string, input: UpdateProductInput): ProductRow {
     const current = this.require(id);
     if (input.expectedStock !== undefined && input.expectedStock !== current.stock) {
       throw conflict('STOCK_CHANGED', `The stock is now ${current.stock}; load the product again`);
@@ -117,19 +128,26 @@ export class ProductService {
       updated_at: new Date().toISOString(),
     };
     this.products.update(row);
-    return this.present(row);
+    this.recordChanges(admin, current, row);
+    return row;
   }
 
-  async replaceImage(id: string, image: Buffer) {
+  async replaceImage(admin: UserRow, id: string, image: Buffer) {
     this.require(id);
     const imageUrl = await this.images.save(image);
     // Read again: the product may have changed or gone while the file was written.
-    const current = this.products.findById(id);
+    const current = this.transact(() => {
+      const row = this.products.findById(id);
+      if (!row) return undefined;
+      const updated = { ...row, image_url: imageUrl, updated_at: new Date().toISOString() };
+      this.products.setImage(id, imageUrl, updated.updated_at);
+      this.recordChanges(admin, row, updated);
+      return row;
+    });
     if (!current) {
       await this.images.remove(imageUrl);
       throw notFound('Product');
     }
-    this.products.setImage(id, imageUrl, new Date().toISOString());
     await this.discardImage(current);
     return this.get(id);
   }
@@ -159,17 +177,47 @@ export class ProductService {
     await this.images.remove(photo.url);
   }
 
-  async remove(id: string) {
+  async remove(admin: UserRow, id: string) {
     const { product, photos } = this.transact(() => {
       const row = this.require(id);
       const gallery = this.products.listPhotos(id);
       for (const photo of gallery) this.products.deletePhoto(photo.id);
-      this.products.softDelete(id, new Date().toISOString());
+      const now = new Date().toISOString();
+      this.products.softDelete(id, now);
+      this.record(admin, id, 'deleted', now);
       this.onRemoved(id);
       return { product: row, photos: gallery };
     });
     await this.discardImage(product);
     await this.removeImages(photos.map((photo) => photo.url));
+  }
+
+  /** Who changed what, also of a product that was deleted. Stock taken by orders is not in it. */
+  history(id: string, page: PageRequest) {
+    if (!this.products.existed(id)) throw notFound('Product');
+    const { rows, total } = this.products.listEvents(id, page);
+    return toPage(rows.map(toProductEvent), total, page);
+  }
+
+  private recordChanges(admin: UserRow, before: ProductRow, after: ProductRow) {
+    const changes = changesBetween(before, after);
+    if (changes.length > 0) this.record(admin, after.id, 'changed', after.updated_at, changes);
+  }
+
+  private record(
+    admin: UserRow,
+    productId: string,
+    action: NewEvent['action'],
+    now: string,
+    changes: ProductChange[] = [],
+  ) {
+    this.products.addEvent({
+      product_id: productId,
+      user_id: admin.id,
+      action,
+      changes: JSON.stringify(changes),
+      created_at: now,
+    });
   }
 
   /** Whether the shop never had a product, not even one that was deleted. */

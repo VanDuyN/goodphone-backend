@@ -196,3 +196,13 @@ export const mails = sqliteTable('mails', {
   try_at: text().notNull(),
   created_at: text().notNull(),
 });
+
+export const productEvents = sqliteTable('product_events', {
+  id: integer().primaryKey(),
+  product_id: text().notNull(),
+  user_id: text(),
+  action: text({ enum: ['created', 'changed', 'deleted'] }).notNull(),
+  /** JSON: a list of `{ field, from, to }`. */
+  changes: text().notNull(),
+  created_at: text().notNull(),
+});

@@ -19,7 +19,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 
 **Admins**
 
-- Add, edit and delete products, with several photos and a price before a sale
+- Add, edit and delete products, with several photos and a price before a sale; see who changed what
 - Make discount codes with a period, a lowest order value and a number of uses
 - Move orders through their steps or cancel them with a reason, and see who did each step; cancelled stock goes back on the shelf
 - Download the orders as a CSV file for a spreadsheet

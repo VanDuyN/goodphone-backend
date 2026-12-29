@@ -175,6 +175,7 @@ A forgotten password takes two steps:
 | `GET /brands` | public | 200 `{ "items": [{ "name": "Xiaomi", "productCount": 4 }] }` |
 | `POST /admin/products` | admin | 201 Product |
 | `PATCH /admin/products/:id` | admin | 200 Product |
+| `GET /admin/products/:id/history` | admin | 200 page of ProductEvent |
 | `PUT /admin/products/:id/image` | admin | 200 Product |
 | `POST /admin/products/:id/photos` | admin | 201 Product |
 | `DELETE /admin/products/:id/photos/:photoId` | admin | 204 |
@@ -278,6 +279,19 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 - `sold`, `rating` and `ratingCount` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
+
+`GET /admin/products/:id/history` tells who added, changed or deleted a product, newest first, also after it was deleted. What orders take from the stock is not in it, nor are the photos besides the main one.
+
+```json
+{
+  "at": "2026-12-29T16:45:00.000Z",
+  "action": "changed",
+  "name": "Lan Nguyễn",
+  "changes": [{ "field": "price", "from": 12990000, "to": 11990000 }]
+}
+```
+
+`action` is `created`, `changed` or `deleted`. `changes` is filled for `changed` only; a specification is called `specs.ram` and so on. `name` is `null` when the account is gone.
 
 `stock` in a `PATCH` replaces the stored number, so an edit screen that was open while customers bought would put sold phones back on the shelf. Send `expectedStock`, the stock the screen loaded, next to `stock`: if the stored number is different by now, nothing is changed and the answer is 409 `STOCK_CHANGED`. Leave `stock` out when the admin did not touch it.
 

@@ -15,15 +15,17 @@ import {
 } from 'drizzle-orm';
 import { union } from 'drizzle-orm/sqlite-core';
 import type { Queries } from '../../db/index.js';
-import { orderItems, productPhotos, products } from '../../db/schema.js';
+import { orderItems, productEvents, productPhotos, products, users } from '../../db/schema.js';
 import { contains, countRows } from '../../db/sql.js';
-import { offsetOf } from '../../lib/pagination.js';
+import { offsetOf, type PageRequest } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
 import { MAIN_BRANDS } from './brands.js';
 import type { ListProductsQuery } from './schemas.js';
 
 export type ProductRow = typeof products.$inferSelect;
 export type PhotoRow = typeof productPhotos.$inferSelect;
+export type NewEvent = Omit<typeof productEvents.$inferSelect, 'id'>;
+export type EventRow = NewEvent & { user_name: string | null };
 
 // `id` closes every order so that pages never overlap when values are equal.
 const ORDER_BY: Record<ListProductsQuery['sort'], SQL> = {
@@ -87,6 +89,12 @@ export class ProductRepository {
   }
 
   /** Counts deleted products too. */
+  /** Also true for a product that was deleted. */
+  existed(id: string): boolean {
+    const found = this.db.select({ id: products.id }).from(products).where(eq(products.id, id));
+    return found.get() !== undefined;
+  }
+
   hasAny(): boolean {
     return this.db.select({ id: products.id }).from(products).limit(1).get() !== undefined;
   }
@@ -183,6 +191,32 @@ export class ProductRepository {
       .set({ rating: average, rating_count: count })
       .where(eq(products.id, id))
       .run();
+  }
+
+  addEvent(event: NewEvent) {
+    this.db.insert(productEvents).values(event).run();
+  }
+
+  /** Newest first. */
+  listEvents(productId: string, page: PageRequest): { rows: EventRow[]; total: number } {
+    const filter = eq(productEvents.product_id, productId);
+    const rows = this.db
+      .select({
+        product_id: productEvents.product_id,
+        user_id: productEvents.user_id,
+        action: productEvents.action,
+        changes: productEvents.changes,
+        created_at: productEvents.created_at,
+        user_name: sql<string | null>`${users.first_name} || ' ' || ${users.last_name}`,
+      })
+      .from(productEvents)
+      .leftJoin(users, eq(users.id, productEvents.user_id))
+      .where(filter)
+      .orderBy(desc(productEvents.id))
+      .limit(page.limit)
+      .offset(offsetOf(page))
+      .all();
+    return { rows, total: countRows(this.db, productEvents, filter) };
   }
 
   /** The row stays, because order lines refer to it. */

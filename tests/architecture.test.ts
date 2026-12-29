@@ -21,6 +21,7 @@ const owners: Record<string, string> = {
   cartItems: 'cart',
   discounts: 'discounts',
   favourites: 'favourites',
+  productEvents: 'products',
   productPhotos: 'products',
   mails: 'mail-queue',
   orderEvents: 'orders',

@@ -1,5 +1,5 @@
-import type { PhotoRow, ProductRow } from './repository.js';
-import type { Product, ProductSummary, Specs } from './schemas.js';
+import type { EventRow, PhotoRow, ProductRow } from './repository.js';
+import type { Product, ProductChange, ProductEvent, ProductSummary, Specs } from './schemas.js';
 
 export function toProductSummary(row: ProductRow): ProductSummary {
   return {
@@ -23,5 +23,14 @@ export function toProduct(row: ProductRow, photos: PhotoRow[]): Product {
     photos: photos.map(({ id, url }) => ({ id, url })),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+export function toProductEvent(row: EventRow): ProductEvent {
+  return {
+    at: row.created_at,
+    action: row.action,
+    name: row.user_name,
+    changes: JSON.parse(row.changes) as ProductChange[],
   };
 }
