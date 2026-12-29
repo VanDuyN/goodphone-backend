@@ -1,0 +1,30 @@
+# Changelog
+
+What changed for someone who uses or runs this server, newest first. There is no numbered release yet.
+
+## Unreleased
+
+### Added
+
+- Accounts: registration, sign-in, refresh tokens that work once, profile, password change and account deletion
+- Catalogue with search, brand filter, sorting and home sections; admins edit products and photos
+- Cart, address book and favourites
+- Checkout from the cart, "buy now" and guest orders, with stock taken in the same transaction
+- `Idempotency-Key`, so that an order sent twice is placed once
+- Order steps for admins and customers, cancelling with a reason, and a history of who did what
+- Reviews by customers who received the product, and an average rating
+- Customer list and shop statistics for admins
+- OpenAPI description at `/docs/openapi.json` and a page to try it at `/docs`
+- `/health` and `/ready`, JSON logs with request ids, rate limits, an orderly stop
+- Docker image and compose file
+- Commands: `setup`, `seed`, `create-admin`, `backup`, `clean-uploads`
+
+### Changed
+
+- `JWT_SECRET` is required everywhere and has to be hard to guess. Before, development had a default. Run `npm run setup` once.
+- `/health` no longer asks the database. Use `/ready` to know whether the server can answer requests.
+
+### Fixed
+
+- A product form that was open while phones were sold no longer puts the old stock back: send `expectedStock`, and a stock that has changed answers 409 `STOCK_CHANGED`
+- A sign-in at the very moment of a password change no longer stays valid after it

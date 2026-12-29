@@ -48,8 +48,8 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Missing                                          | Why it matters                                       | Status                   |
 | ------------------------------------------------ | ---------------------------------------------------- | ------------------------ |
 | Architecture, with the alternatives considered   | The next module should look like the last one        | xong `docs/architecture` |
-| Data model                                       | The tables can only be read from ten migrations      | chưa làm                 |
-| Troubleshooting and changelog                    | Setup problems repeat; readers want to see what changed | chưa làm              |
+| Data model                                       | The tables can only be read from ten migrations      | xong `docs/guides` |
+| Troubleshooting and changelog                    | Setup problems repeat; readers want to see what changed | xong `docs/guides` |
 
 ## Vận hành
 
