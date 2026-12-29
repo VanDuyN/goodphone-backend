@@ -12,6 +12,7 @@ export const listReviewsSchema = z.object({
 });
 
 export const listAllReviewsSchema = listReviewsSchema.extend({
+  product: z.string().trim().min(1).max(50).optional(),
   answered: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')

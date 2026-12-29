@@ -366,7 +366,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 Only a customer with a `completed` order that contains the product may write one; `canReview` says so in advance, to show or hide the button. Otherwise → 403 `NOT_PURCHASED`. `PUT` takes `{ "rating", "comment" }`: `rating` is a whole number from 1 to 5, `comment` is optional and at most 500 characters. Each customer has one review per product, so sending it again replaces it and keeps its place in the list. `authorName` is the first name and the first letter of the family name; reviews never carry an account id or email.
 
-`GET /admin/reviews` lists the reviews of every product that was not deleted. Besides `rating`, `page` and `limit` it takes `answered`: `false` for the reviews that wait for a reply, `true` for the others. A review that its customer changed after the reply waits again. `PUT /admin/reviews/:id/reply` takes `{ "text" }`, 1 to 500 characters, and replaces an earlier reply.
+`GET /admin/reviews` lists the reviews of every product that was not deleted, hidden ones included. Besides `rating`, `page` and `limit` it takes `product`, the id of one product, and `answered`: `false` for the reviews that wait for a reply, `true` for the others. A review that its customer changed after the reply waits again. `PUT /admin/reviews/:id/reply` takes `{ "text" }`, 1 to 500 characters, and replaces an earlier reply.
 
 ## Favourites
 

@@ -69,6 +69,20 @@ describe('replies to reviews', () => {
     expect((await published()).reply.text).toBe('Sorry');
   });
 
+  it('can be looked up for one product, also while it is hidden', async () => {
+    const other = await addProduct(ctx, admin, { name: 'Phone B' });
+    ctx.db.prepare('UPDATE products SET is_hidden = 1 WHERE id = ?').run(productId);
+    expect((await all(`?product=${productId}`)).body).toMatchObject({
+      pagination: { total: 1 },
+      items: [{ id: reviewId, product: { id: productId } }],
+    });
+    expect((await all(`?product=${productId}&rating=5`)).body.items).toEqual([]);
+    expect((await all(`?product=${other}`)).body).toMatchObject({
+      pagination: { total: 0 },
+      items: [],
+    });
+  });
+
   it('are refused without text, for unknown reviews and for customers', async () => {
     for (const text of ['  ', 'x'.repeat(501), undefined]) {
       expect((await reply(text)).status).toBe(400);
