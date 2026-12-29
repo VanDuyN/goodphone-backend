@@ -13,7 +13,7 @@ it('tells who changed what about a product, also after it was deleted', async ()
     (await request(ctx.app).get(`${url}/history${query}`).set(admin.auth)).body;
   const change = (body: object) => request(ctx.app).patch(url).set(admin.auth).send(body);
 
-  await change({ price: 900, originalPrice: 1000, stock: 5, specs: { ram: '8 GB' } });
+  await change({ price: 900, originalPrice: 1000, stock: 5, specs: { ram: '12 GB' } });
   await change({ price: 900 });
   expect((await change({ stock: 1, expectedStock: 4 })).status).toBe(409);
   await placeOrder(ctx, { items: [{ productId: id, quantity: 1 }] });
@@ -33,7 +33,7 @@ it('tells who changed what about a product, also after it was deleted', async ()
   expect(items[2].changes).toEqual([
     { field: 'price', from: 1000, to: 900 },
     { field: 'originalPrice', from: null, to: 1000 },
-    { field: 'specs.ram', from: '', to: '8 GB' },
+    { field: 'specs.ram', from: '8 GB', to: '12 GB' },
   ]);
   expect(items[2].name).toEqual(expect.any(String));
   expect(pagination.total).toBe(4);
