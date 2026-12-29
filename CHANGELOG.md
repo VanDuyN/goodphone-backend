@@ -19,6 +19,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - `/health` and `/ready`, JSON logs with request ids, rate limits, an orderly stop
 - Docker image and compose file
 - Commands: `setup`, `seed`, `create-admin`, `backup`, `clean-uploads`
+- Reviews can be filtered by their number of stars and come with the count of each
 
 ### Changed
 

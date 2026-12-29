@@ -2,7 +2,8 @@ import { and, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
 import { orderItems, orders, reviews, users } from '../../db/schema.js';
 import { countRows } from '../../db/sql.js';
-import { offsetOf, type PageRequest } from '../../lib/pagination.js';
+import { offsetOf } from '../../lib/pagination.js';
+import type { ListReviewsQuery, RatingCounts } from './schemas.js';
 
 export type ReviewRow = typeof reviews.$inferSelect;
 
@@ -17,15 +18,30 @@ const reviewOf = (productId: string, userId: string) =>
 export class ReviewRepository {
   constructor(private readonly db: Queries) {}
 
-  list(productId: string, page: PageRequest): { rows: ReviewWithAuthor[]; total: number } {
-    const ofProduct = eq(reviews.product_id, productId);
+  list(productId: string, query: ListReviewsQuery): { rows: ReviewWithAuthor[]; total: number } {
+    const filter = and(
+      eq(reviews.product_id, productId),
+      query.rating ? eq(reviews.rating, query.rating) : undefined,
+    );
     const rows = this.withAuthor()
-      .where(ofProduct)
+      .where(filter)
       .orderBy(desc(reviews.created_at), reviews.id)
-      .limit(page.limit)
-      .offset(offsetOf(page))
+      .limit(query.limit)
+      .offset(offsetOf(query))
       .all();
-    return { rows, total: countRows(this.db, reviews, ofProduct) };
+    return { rows, total: countRows(this.db, reviews, filter) };
+  }
+
+  countRatings(productId: string): RatingCounts {
+    const rows = this.db
+      .select({ rating: reviews.rating, count: count() })
+      .from(reviews)
+      .where(eq(reviews.product_id, productId))
+      .groupBy(reviews.rating)
+      .all();
+    const counts: RatingCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const row of rows) counts[row.rating as keyof RatingCounts] = row.count;
+    return counts;
   }
 
   findByUser(productId: string, userId: string): ReviewWithAuthor | undefined {

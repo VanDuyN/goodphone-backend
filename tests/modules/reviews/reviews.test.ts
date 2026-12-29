@@ -66,6 +66,18 @@ describe('reviews', () => {
     expect(text).not.toContain(first.id);
   });
 
+  it('are counted per star and can be filtered by them', async () => {
+    const none = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    expect((await list()).body.ratingCounts).toEqual(none);
+    for (const rating of [5, 5, 2]) await mine('put', await buyer(), { rating });
+
+    const { body } = await list('?rating=5&limit=1');
+    expect(body.items).toMatchObject([{ rating: 5 }]);
+    expect(body.pagination.total).toBe(2);
+    expect(body.ratingCounts).toEqual({ ...none, 2: 1, 5: 2 });
+    expect((await list('?rating=6')).status).toBe(400);
+  });
+
   it('are replaced when sent again, and leave the average when deleted', async () => {
     const customer = await buyer();
     const { body: before } = await mine('put', customer, { rating: 1, comment: 'Late' });

@@ -281,7 +281,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 | Method and path | Access | Success |
 |---|---|---|
-| `GET /products/:id/reviews` | public | 200 page of Review, newest first |
+| `GET /products/:id/reviews` | public | 200 page of Review with `ratingCounts`, newest first |
 | `GET /products/:id/reviews/me` | user | 200 `{ "canReview": true, "review": Review or null }` |
 | `PUT /products/:id/reviews/me` | user | 200 Review |
 | `DELETE /products/:id/reviews/me` | user | 204, also when there was no review |
@@ -299,6 +299,8 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
   "updatedAt": "2026-12-29T16:45:00.000Z"
 }
 ```
+
+`GET /products/:id/reviews` takes `rating` (1 to 5) besides `page` and `limit`, to list only the reviews with that many stars. Next to `items` and `pagination` the answer has `"ratingCounts": { "1": 0, "2": 1, "3": 0, "4": 6, "5": 12 }`: how many customers gave each rating. The filter does not change these counts.
 
 Only a customer with a `completed` order that contains the product may write one; `canReview` says so in advance, to show or hide the button. Otherwise → 403 `NOT_PURCHASED`. `PUT` takes `{ "rating", "comment" }`: `rating` is a whole number from 1 to 5, `comment` is optional and at most 500 characters. Each customer has one review per product, so sending it again replaces it and keeps its place in the list. `authorName` is the first name and the first letter of the family name; reviews never carry an account id or email.
 

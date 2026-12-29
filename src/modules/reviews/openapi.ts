@@ -1,9 +1,9 @@
-import { pageOf } from '../../lib/pagination.js';
 import type { ModuleDocs } from '../../lib/route-doc.js';
 import {
   listReviewsSchema,
   myReviewSchema,
   publishedReviewSchema,
+  reviewPageSchema,
   reviewSchema,
 } from './schemas.js';
 
@@ -14,7 +14,7 @@ export const reviewDocs: ModuleDocs = {
     access: 'public',
     summary: 'The reviews of a product, newest first',
     query: listReviewsSchema,
-    answer: pageOf(publishedReviewSchema),
+    answer: reviewPageSchema,
     errors: ['NOT_FOUND'],
   },
   getMyReview: {
