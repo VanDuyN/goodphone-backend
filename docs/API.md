@@ -720,6 +720,7 @@ Blocking signs the customer out everywhere: the next request with an old token g
 | Method and path | Access | Success |
 |---|---|---|
 | `GET /admin/stats` | admin | 200 Stats |
+| `GET /admin/stats/sales` | admin | 200 SalesReport |
 
 **Stats**
 
@@ -739,3 +740,20 @@ Blocking signs the customer out everywhere: the next request with an old token g
 Revenue is the `total` of `completed` orders, shipping fee included, counted on the day the order was completed. Days and months are those of Vietnam (UTC+7). `salesByDay` always has seven entries, oldest first, today last; days without sales are 0.
 
 `lowStock` holds up to 10 ProductSummary with 5 or fewer in stock, the fewest first, and `lowStockTotal` how many there are in all. The full list is `GET /products?maxStock=5&sort=stock_asc`.
+
+**SalesReport**, for the query `?from=2026-12-01&to=2026-12-31`. Both days are required and included, and a report spans at most 366 days.
+
+```json
+{
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "orders": 12,
+  "revenue": 96480000,
+  "days": [{ "day": "2026-12-01", "orders": 2, "revenue": 15040000 }],
+  "topProducts": [
+    { "productId": "c1d2...", "name": "Lumo A1", "quantity": 7, "amount": 55930000 }
+  ]
+}
+```
+
+`orders`, `revenue` and `days` count as in Stats, with one entry in `days` for every day asked for. `topProducts` holds up to 10 products of those orders, most pieces first, under their name of today, deleted ones included. `amount` is quantity × price paid, before discount codes and without shipping, so the amounts do not add up to `revenue`.

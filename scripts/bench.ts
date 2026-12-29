@@ -113,6 +113,7 @@ const paths = [
   '/admin/customers?q=customer49',
   '/admin/customers?sort=top_spending',
   '/admin/stats',
+  '/admin/stats/sales?from=2026-01-01&to=2026-12-31',
 ];
 
 console.log(`${PRODUCTS} products, ${CUSTOMERS} customers, ${ORDERS} orders; fastest of ${RUNS}\n`);

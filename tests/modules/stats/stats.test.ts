@@ -62,6 +62,34 @@ describe('admin statistics', () => {
     expect(body.lowStockTotal).toBe(2);
   });
 
+  it('report the sales of a span of days', async () => {
+    const report = (query: string) =>
+      request(ctx.app).get(`${API}/admin/stats/sales?${query}`).set(admin.auth);
+    const { status, body } = await report('from=2026-02-28&to=2026-03-01');
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      orders: 2,
+      revenue: 5_060_000,
+      days: [
+        { day: '2026-02-28', orders: 1, revenue: 3_030_000 },
+        { day: '2026-03-01', orders: 1, revenue: 2_030_000 },
+      ],
+      topProducts: [{ name: 'Plenty', quantity: 5, amount: 5_000_000 }],
+    });
+    const empty = await report('from=2025-01-01&to=2026-01-01');
+    expect(empty.body.days).toHaveLength(366);
+    expect(empty.body).toMatchObject({ orders: 0, revenue: 0, topProducts: [] });
+
+    for (const query of [
+      '',
+      'from=2026-03-01',
+      'from=2026-03-02&to=2026-03-01',
+      'from=2025-01-01&to=2026-01-02',
+    ]) {
+      expect((await report(query)).status).toBe(400);
+    }
+  });
+
   it('are for admins only', async () => {
     const customer = await signIn(ctx);
     expect((await request(ctx.app).get(`${API}/admin/stats`)).status).toBe(401);

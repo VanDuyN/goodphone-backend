@@ -140,6 +140,7 @@ call 200 GET "$API/admin/discounts?isActive=true"
 json 200 POST "$API/orders/quote" "{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\":1}],\"discountCode\":\"$CODE\"}"
 json 200 PATCH "$API/admin/discounts/$CODE" '{"isActive":false}'
 call 200 GET "$API/admin/stats"
+call 200 GET "$API/admin/stats/sales?from=2026-12-01&to=2026-12-31"
 call 200 GET "$API/products?maxStock=5&sort=stock_asc"
 call 200 GET "$API/products?onSale=true"
 call 200 GET "$API/admin/customers?q=$EMAIL"
