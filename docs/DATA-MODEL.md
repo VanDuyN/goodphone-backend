@@ -19,6 +19,7 @@ erDiagram
   products ||--o{ cart_items : ""
   products ||--o{ favourites : ""
   products ||--o{ product_photos : shows
+  products ||--o{ product_events : records
   discounts |o--o{ orders : lowers
   users ||--o{ mails : "is sent"
   products ||--o{ reviews : ""
@@ -76,6 +77,12 @@ Columns: `code`, `kind`, `value`, `max_amount`, `min_subtotal`, `starts_on`, `en
 Mails about orders that the mail server has not taken yet. A row is written in the transaction of the change it tells about and goes when the mail is sent, after a day of failed tries, or with the account. Codes for a forgotten password are not kept here, because the database stores those only as a hash.
 
 Columns: `id`, `user_id`, `recipient`, `subject`, `body`, `tries`, `try_at`, `created_at`.
+
+### `product_events`
+
+What admins did to a product. `changes` is JSON, a list of `{ field, from, to }`: it is only ever read back as a whole.
+
+Columns: `id`, `product_id`, `user_id`, `action`, `changes`, `created_at`.
 
 ### `product_photos`
 

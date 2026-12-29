@@ -10,6 +10,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Forgotten password: a code by mail, sent through the SMTP server in `SMTP_URL`
 - Catalogue with search, brand filter, sorting and home sections; admins edit products and photos
 - Cart, address book and favourites
+- The history of a product: who changed the price, the stock or anything else
 - Mails about orders survive a restart and a mail server that is down
 - Discount codes with a period, a lowest order value and a number of uses
 - Orders as a CSV file for a spreadsheet, with the filters of the order list

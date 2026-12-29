@@ -1,10 +1,11 @@
 import { Router, type Request } from 'express';
 import { badRequest } from '../../lib/errors.js';
-import type { AuthGuards } from '../../middleware/auth.js';
+import { currentUser, type AuthGuards } from '../../middleware/auth.js';
 import { imageUpload, readDataPart } from '../../middleware/upload.js';
 import {
   createProductSchema,
   homeSchema,
+  listEventsSchema,
   listProductsSchema,
   updateProductSchema,
 } from './schemas.js';
@@ -44,15 +45,22 @@ export function adminProductRoutes(products: ProductService, guards: AuthGuards)
 
   router.post('/', imageUpload, async (req, res) => {
     const data = readDataPart(req.body, Boolean(req.is('multipart/form-data')));
-    res.status(201).json(await products.create(createProductSchema.parse(data), req.file?.buffer));
+    const input = createProductSchema.parse(data);
+    res.status(201).json(await products.create(currentUser(req), input, req.file?.buffer));
+  });
+
+  router.get('/:id/history', (req, res) => {
+    res.json(products.history(req.params.id, listEventsSchema.parse(req.query)));
   });
 
   router.patch('/:id', (req, res) => {
-    res.json(products.update(req.params.id, updateProductSchema.parse(req.body)));
+    res.json(products.update(currentUser(req), req.params.id, updateProductSchema.parse(req.body)));
   });
 
   router.put('/:id/image', imageUpload, async (req, res) => {
-    res.json(await products.replaceImage(String(req.params.id), requireFile(req)));
+    res.json(
+      await products.replaceImage(currentUser(req), String(req.params.id), requireFile(req)),
+    );
   });
 
   router.post('/:id/photos', imageUpload, async (req, res) => {
@@ -65,7 +73,7 @@ export function adminProductRoutes(products: ProductService, guards: AuthGuards)
   });
 
   router.delete('/:id', async (req, res) => {
-    await products.remove(req.params.id);
+    await products.remove(currentUser(req), req.params.id);
     res.status(204).end();
   });
 
