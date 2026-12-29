@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Transact } from '../../db/index.js';
 import { ApiError, notFound } from '../../lib/errors.js';
-import { toPage, type PageRequest } from '../../lib/pagination.js';
+import { toPage } from '../../lib/pagination.js';
 import type { ProductService } from '../products/index.js';
 import { toReview } from './presenter.js';
 import type { ReviewRepository } from './repository.js';
-import type { ReviewInput } from './schemas.js';
+import type { ListReviewsQuery, ReviewInput } from './schemas.js';
 
 export class ReviewService {
   constructor(
@@ -14,10 +14,13 @@ export class ReviewService {
     private readonly transact: Transact,
   ) {}
 
-  list(productId: string, page: PageRequest) {
+  list(productId: string, query: ListReviewsQuery) {
     this.products.require(productId);
-    const { rows, total } = this.reviews.list(productId, page);
-    return toPage(rows.map(toReview), total, page);
+    const { rows, total } = this.reviews.list(productId, query);
+    return {
+      ...toPage(rows.map(toReview), total, query),
+      ratingCounts: this.reviews.countRatings(productId),
+    };
   }
 
   mine(productId: string, userId: string) {

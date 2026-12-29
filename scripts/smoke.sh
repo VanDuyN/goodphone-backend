@@ -136,7 +136,7 @@ call 403 GET "$API/admin/orders"
 call 200 POST "$API/orders/$ORDER/confirm-received"
 json 200 PUT "$API/products/$PRODUCT/reviews/me" '{"rating":5,"comment":"Smoke review"}'
 call 200 GET "$API/products/$PRODUCT/reviews/me"
-call 200 GET "$API/products/$PRODUCT/reviews"
+call 200 GET "$API/products/$PRODUCT/reviews?rating=5"
 json 200 PUT "$API/products/$PRODUCT/reviews/me" '{"rating":4}'
 REVIEW=$(field id)
 TOKEN=$ADMIN_TOKEN
