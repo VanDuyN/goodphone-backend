@@ -32,6 +32,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Change of the email address | A mistyped address could never be corrected, and it is the sign-in name. Now a code to the new address and a notice to the old one | xong `feat/change-email` |
 | Known holes in dependencies fail the build | Nobody reads advisories every week | xong `test/coverage` |
 | A second chance for a refresh whose answer got lost | A bad connection signed the customer out. The cost: a stolen token used within 30 seconds goes unnoticed | xong `fix/refresh-retry` |
+| Proof that the email of a new account is its owner's | Somebody can register the address of another person, who then gets the mails about the orders | chưa làm: needs a screen in the app, and the owner has to decide what an unconfirmed account may do. Plan: a time of confirmation on `users`, a purpose more for `one-time-codes`, and order mails only to confirmed addresses |
 
 ## Kiểm thử
 

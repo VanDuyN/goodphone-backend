@@ -303,7 +303,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 - `specs` and each field inside it are optional, at most 300 characters each; a missing one is stored as `""`
 - `originalPrice` optional, higher than `price`. Send `null` to end a sale. A `price` raised to it or above ends the sale as well
 - `isHidden` optional, `false` for a new product. Add one with `true` to finish it before customers see it
-- `model` and `versionName` optional, 1 to 100 and 1 to 60 characters, both or neither. Products of one brand with the same `model` (upper and lower case count as equal) are versions of one phone. Send `null` for both to take a product out
+- `model` and `versionName` optional, 1 to 100 and 1 to 60 characters, both or neither. Products of one brand with the same `model` (upper and lower case count as equal) are versions of one phone. Send `null` for both to take a product out. Carts and orders show only `name`, so give each version its own, such as "Demo Plus 256 GB"
 - `sold`, `rating` and `ratingCount` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
