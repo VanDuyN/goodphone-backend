@@ -68,6 +68,11 @@ export class UserRepository {
       .run(passwordHash, now, id);
   }
 
+  /** Sign-ins, cart, addresses, favourites and reviews go with it. Orders have to be let go first. */
+  delete(id: string) {
+    this.db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  }
+
   insertRefreshToken(token: Omit<RefreshTokenRow, 'used_at'>) {
     this.db
       .prepare(

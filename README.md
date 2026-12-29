@@ -10,7 +10,7 @@ Node.js 22 or newer, TypeScript, Express 5 and SQLite. No other service is neede
 
 **Customers**
 
-- Register, sign in, edit the profile, change the password, sign out
+- Register, sign in, edit the profile, change the password, sign out, delete the account
 - Browse and search products by name (with or without Vietnamese accents), brand, price and stock
 - Keep a cart, favourites and up to 20 delivery addresses
 - Order from the cart or with "buy now", with an account or as a guest
@@ -78,6 +78,7 @@ src/
 - **Routes** check the input with zod and pick the guard. **Services** hold the rules. **Repositories** hold the SQL.
 - The role is read from the database on every request, never from what the app claims.
 - Checkout runs in one transaction: prices come from the database, stock is checked and taken, the cart is emptied. Two buyers cannot both get the last phone.
+- Sending the same order twice with one `Idempotency-Key`, as a phone does after losing its connection, places it once.
 - Order lines keep the name and price of the moment of purchase, so later edits do not change old orders.
 - Password guessing, order lookups and guest orders are rate limited per client.
 - Passwords are hashed with scrypt. Refresh tokens are stored as hashes, change at every use, and reusing an old one signs that device out.

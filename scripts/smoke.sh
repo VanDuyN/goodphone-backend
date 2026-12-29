@@ -140,6 +140,8 @@ call 204 DELETE "$API/admin/reviews/$REVIEW"
 TOKEN=$CUSTOMER_TOKEN
 call 204 DELETE "$API/products/$PRODUCT/reviews/me"
 json 204 POST "$API/auth/logout" "{\"refreshToken\":\"$REFRESH\"}"
+json 204 POST "$API/me/delete" '{"password":"smoke-test-2"}'
+call 401 GET "$API/me"
 TOKEN=
 call 401 GET "$API/me"
 

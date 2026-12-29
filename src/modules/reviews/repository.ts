@@ -82,6 +82,17 @@ export class ReviewRepository {
     })();
   }
 
+  deleteAllByUser(userId: string) {
+    this.db.transaction(() => {
+      const deleted = this.db
+        .prepare<[string], { product_id: string }>(
+          'DELETE FROM reviews WHERE user_id = ? RETURNING product_id',
+        )
+        .all(userId);
+      for (const review of deleted) this.refreshAverage(review.product_id);
+    })();
+  }
+
   /** Returns false when there is no such review. */
   deleteById(id: string): boolean {
     return this.db.transaction(() => {

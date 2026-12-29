@@ -41,7 +41,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -54,7 +54,7 @@ These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The 
 |---|---|
 | `/auth/login` | 10 failures in 15 minutes per email, 100 in total |
 | `/auth/register` | 20 requests an hour |
-| `/me/password` | 10 failures in 15 minutes per account |
+| `/me/password` and `/me/delete` together | 10 failures in 15 minutes per account |
 | `/orders/lookup` | 30 failures in 15 minutes |
 | `/orders`, placing one without an account | 20 requests an hour |
 
@@ -90,6 +90,7 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 | `GET /me` | user | 200 User |
 | `PATCH /me` | user | 200 User |
 | `POST /me/password` | user | 204 |
+| `POST /me/delete` | user | 204 |
 
 **User**
 
@@ -144,6 +145,12 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 `PATCH /me` takes any of `firstName`, `lastName`, `phone`, at least one.
 
 `POST /me/password` takes `{ "currentPassword", "newPassword" }`. A wrong current password gives 401 `INVALID_CREDENTIALS`. Every sign-in of the account ends, including this one: access tokens already issued stop working too.
+
+`POST /me/delete` takes `{ "password" }` and deletes the account for good, with its cart, addresses, favourites and reviews. Finished orders stay for the shop's sales figures, but without the account, recipient, phone, street, note and the customer's reason for cancelling: those become empty strings. The email can be registered again.
+
+- wrong password → 401 `INVALID_CREDENTIALS`
+- an order that is not yet `completed` or `cancelled` → 409 `ORDERS_IN_PROGRESS`
+- an admin account → 403 `FORBIDDEN`
 
 ## Products and brands
 

@@ -85,6 +85,30 @@ export class OrderRepository {
       .get(userId ?? '', key);
   }
 
+  /** Orders that are still on their way to the customer. */
+  countOpen(userId: string): number {
+    const row = this.db
+      .prepare<[string], { count: number }>(
+        `SELECT COUNT(*) AS count FROM orders
+         WHERE user_id = ? AND status NOT IN ('completed', 'cancelled')`,
+      )
+      .get(userId);
+    return row?.count ?? 0;
+  }
+
+  /** Keeps what was sold and for how much, and forgets who bought it and where they live. */
+  removePersonalData(userId: string) {
+    this.db
+      .prepare(
+        `UPDATE orders SET user_id = NULL, request_key = NULL, request_hash = NULL,
+           recipient_name = '', recipient_search = '', phone = '', street = '', ward = '',
+           district = '', note = '',
+           cancel_reason = CASE cancelled_by WHEN 'customer' THEN '' ELSE cancel_reason END
+         WHERE user_id = ?`,
+      )
+      .run(userId);
+  }
+
   items(orderId: string): OrderItemRow[] {
     return this.db
       .prepare<[string], OrderItemRow>(
