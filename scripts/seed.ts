@@ -18,7 +18,7 @@ const accounts = z
   .safeParse(env);
 
 if (!accounts.success) {
-  console.error('Set the SEED_ values first: cp .env.example .env');
+  console.error('Set the SEED_ values first: npm run setup');
   process.exit(1);
 }
 

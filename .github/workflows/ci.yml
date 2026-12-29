@@ -35,7 +35,7 @@ jobs:
       - run: npm run build
       - name: Call every endpoint of the built server
         run: |
-          cp .env.example .env
+          npm run setup
           npm run seed
           node dist/server.js &
           curl --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:4000/health

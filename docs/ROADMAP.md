@@ -27,7 +27,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 
 | Missing                                                  | Why it matters                                                                       | Status   |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
-| The start fails without a strong `JWT_SECRET`            | A random secret hides a forgotten setting and signs everybody out at each start      | chưa làm |
+| The start fails without a strong `JWT_SECRET`            | A random secret hides a forgotten setting and signs everybody out at each start      | xong `feat/required-secret` |
 | Forgotten password                                       | A customer without the password loses the account. Needs a mail service chosen by the owner; plan: one-time hashed token, 30 minutes, ends all sessions | chưa làm |
 
 ## Kiểm thử
