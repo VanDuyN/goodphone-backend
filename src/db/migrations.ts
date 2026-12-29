@@ -181,4 +181,14 @@ export const migrations: Migration[] = [
       CREATE INDEX orders_completed ON orders(completed_at) WHERE status = 'completed';
     `,
   },
+  {
+    id: 9,
+    name: 'order_request_keys',
+    sql: `
+      ALTER TABLE orders ADD COLUMN request_key TEXT;
+      ALTER TABLE orders ADD COLUMN request_hash TEXT;
+      CREATE UNIQUE INDEX orders_request_key ON orders(COALESCE(user_id, ''), request_key)
+        WHERE request_key IS NOT NULL;
+    `,
+  },
 ];

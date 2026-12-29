@@ -8,6 +8,7 @@ import {
   listAllOrdersSchema,
   listOrdersSchema,
   lookupOrderSchema,
+  orderHeadersSchema,
   quoteSchema,
 } from './schemas.js';
 import type { OrderService } from './service.js';
@@ -20,7 +21,10 @@ export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
   });
 
   router.post('/', guards.optionalUser, limitGuestOrders(), (req, res) => {
-    res.status(201).json(orders.create(req.user, createOrderSchema.parse(req.body)));
+    const { 'Idempotency-Key': key } = orderHeadersSchema.parse({
+      'Idempotency-Key': req.get('Idempotency-Key'),
+    });
+    res.status(201).json(orders.create(req.user, createOrderSchema.parse(req.body), key));
   });
 
   router.post('/lookup', limitLookups(), (req, res) => {
