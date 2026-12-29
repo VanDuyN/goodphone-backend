@@ -49,7 +49,7 @@ const anyOrder = {
  * an order in each state. A shop that already has products is left as it is.
  */
 export async function seed(
-  { addresses, auth, checkout, discounts, orders, products, reviews }: Container,
+  { addresses, auth, checkout, discounts, orders, products, returns, reviews }: Container,
   accounts: { admin: SeedAccount; customer: SeedAccount },
 ): Promise<{ products: number; orders: number }> {
   const admin = await ensureUser(auth, accounts.admin, 'admin');
@@ -100,11 +100,13 @@ export async function seed(
     comment: 'Sample review: arrived on time, the battery lasts two days.',
   });
   order(customer, 'Demo Customer', 'delivered', 6);
+  const faulty = order(customer, 'Demo Customer', 'delivered', 5);
+  returns.request(customer, faulty, 'Sample of a return: the speaker crackles');
   order(customer, 'Demo Customer', 'shipping', 9);
   order(undefined, 'Demo Guest', 'confirmed', 0);
   order(customer, 'Demo Customer', 'pending', 12);
   const unwanted = order(customer, 'Demo Customer', 'pending', 1);
   orders.cancelAsCustomer(customer, unwanted, 'Sample of a cancelled order');
 
-  return { products: ids.length, orders: 6 };
+  return { products: ids.length, orders: 7 };
 }

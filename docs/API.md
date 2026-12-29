@@ -759,7 +759,7 @@ A request too late, a second one, or a step that does not fit → 409 `RETURN_NO
 }
 ```
 
-`orderCount` counts every order, cancelled ones too. `totalSpent` adds up the `total` of `completed` orders only. Admin accounts are not customers and never appear.
+`orderCount` counts every order, cancelled ones too. `totalSpent` adds up the `total` of `completed` orders whose money was not given back. Admin accounts are not customers and never appear.
 
 `GET /admin/customers` takes `q` (part of the name, email or phone; the name in either order, with or without accents), `sort` (`newest` by default, or `top_spending`), `isBlocked` (`true` or `false`; both without it), `page` and `limit`. The orders of one customer are `GET /admin/orders?customer=<id>`.
 
