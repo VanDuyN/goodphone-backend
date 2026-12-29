@@ -1,0 +1,63 @@
+# Roadmap
+
+What the source lacks, why it matters and where it stands. The line changes in the same branch that
+does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = not done.
+
+## Kiến trúc
+
+| Missing                                                               | Why it matters                                                                | Status   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------- |
+| One composition root; services receive what they need                 | Every service builds its own repositories, so nothing can be replaced or seen in one place | chưa làm |
+| Transactions owned by services                                        | Five are hidden in repositories, where a rule cannot join them                | chưa làm |
+| Modules used through their `index.ts` only, without circles           | `auth` and `orders` know each other's tables                                  | chưa làm |
+| Presenters in their own file                                          | JSON shaping is mixed with rules, the order service has 456 lines             | chưa làm |
+| No SQL outside repositories, environment read in `config.ts` only     | Two stray queries, three places reading `process.env`                         | chưa làm |
+| Import rules checked by ESLint                                        | Rules that nobody checks do not last                                          | chưa làm |
+| Stricter TypeScript options                                           | Missing optional values and forgotten returns are found by the compiler       | chưa làm |
+
+## Thư viện nền
+
+| Missing                                             | Why it matters                                                     | Status   |
+| --------------------------------------------------- | ------------------------------------------------------------------ | -------- |
+| Typed query layer (Drizzle)                         | A wrong column name is only noticed when the query runs            | chưa làm |
+| pino and pino-http                                  | Log levels, redaction and errors in one JSON format                | chưa làm |
+| OpenAPI from the schemas, page at `/docs`           | A client developer can try the API and generate code               | chưa làm |
+
+## Bảo mật
+
+| Missing                                                  | Why it matters                                                                       | Status   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
+| The start fails without a strong `JWT_SECRET`            | A random secret hides a forgotten setting and signs everybody out at each start      | chưa làm |
+| Forgotten password                                       | A customer without the password loses the account. Needs a mail service chosen by the owner; plan: one-time hashed token, 30 minutes, ends all sessions | chưa làm |
+
+## Kiểm thử
+
+| Missing                                                   | Why it matters                                                       | Status   |
+| --------------------------------------------------------- | -------------------------------------------------------------------- | -------- |
+| Tests laid out like `src`, with factories for data        | A reader finds the test of a file; no copied set-up                  | chưa làm |
+| Failure paths: broken JSON, large body, huge page, two admins at once | These are the requests a real network sends               | chưa làm |
+
+## Hiệu năng
+
+| Missing                                         | Why it matters                                                                                              | Status   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------- |
+| Smaller versions of product photos              | A list downloads full photos. Plan: resize with sharp on upload, after the owner accepts a native package | chưa làm |
+
+## Tài liệu
+
+| Missing                                          | Why it matters                                       | Status                   |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------------ |
+| Architecture, with the alternatives considered   | The next module should look like the last one        | xong `docs/architecture` |
+| Data model                                       | The tables can only be read from ten migrations      | chưa làm                 |
+| Troubleshooting and changelog                    | Setup problems repeat; readers want to see what changed | chưa làm              |
+
+## Vận hành
+
+| Missing                                          | Why it matters                                                                             | Status   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------- |
+| Readiness check beside `/health`                 | A host must stop sending requests while the server closes                                  | chưa làm |
+| Dockerfile and compose file                      | One way to run it anywhere                                                                 | chưa làm |
+| Backup command                                   | Copying a live SQLite file can give a broken copy                                          | chưa làm |
+| Clean-up of photos that nothing uses             | An interrupted upload leaves its file for ever                                             | chưa làm |
+| Real payment gateway                             | Card payment is a marked mock. Needs a merchant contract from the owner                    | chưa làm |
+| Push notifications for order status              | Needs a Firebase project and its key from the owner                                        | chưa làm |
