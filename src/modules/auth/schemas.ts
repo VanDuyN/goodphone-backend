@@ -23,7 +23,10 @@ export const refreshSchema = z.object({ refreshToken: tokenSchema });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
-export type ProfileFields = Pick<RegisterInput, 'firstName' | 'lastName' | 'phone'>;
+/** What is left out or undefined stays as it is. */
+export type ProfileChanges = {
+  [Field in 'firstName' | 'lastName' | 'phone']?: string | undefined;
+};
 export interface PasswordChange {
   currentPassword: string;
   newPassword: string;
