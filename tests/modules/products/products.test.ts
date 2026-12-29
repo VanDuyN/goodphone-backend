@@ -51,6 +51,7 @@ describe('product list', () => {
     ['brand=xiaomi', ['Alpha 1']],
     ['brand=other', ['Điện thoại Delta']],
     ['minPrice=3000000&maxPrice=6000000&sort=price_desc', ['Gamma', 'Alpha 1']],
+    ['minPrice=3000000&maxPrice=&maxStock=&sort=price_desc', ['Beta 100%', 'Gamma', 'Alpha 1']],
     ['inStock=true&sort=price_asc', ['Điện thoại Delta', 'Alpha 1', 'Beta 100%']],
   ])('filters with %s', async (query, expected) => {
     expect(names((await get(`/products?${query}`)).body)).toEqual(expected);

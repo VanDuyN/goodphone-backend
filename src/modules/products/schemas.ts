@@ -69,16 +69,20 @@ export const updateProductSchema = z
   })
   .refine(isSale, notASale);
 
-const priceFilter = z.coerce.number().int().min(0).optional();
+// An empty field of a filter form is no filter. Read as a number it would be 0.
+const numberFilter = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.coerce.number().int().min(0).optional(),
+);
 
 export const listProductsSchema = z.object({
   q: z.string().trim().max(150).optional(),
   brand: z.string().trim().max(50).optional(),
-  minPrice: priceFilter,
-  maxPrice: priceFilter,
+  minPrice: numberFilter,
+  maxPrice: numberFilter,
   inStock: z.enum(['true', 'false']).optional(),
   onSale: z.enum(['true', 'false']).optional(),
-  maxStock: z.coerce.number().int().min(0).optional(),
+  maxStock: numberFilter,
   sort: z
     .enum(['newest', 'price_asc', 'price_desc', 'best_selling', 'top_rated', 'name', 'stock_asc'])
     .default('newest'),
