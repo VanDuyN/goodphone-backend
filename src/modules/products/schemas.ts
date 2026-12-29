@@ -45,10 +45,16 @@ const fields = {
 export const createProductSchema = z.object(fields);
 
 export const updateProductSchema = z
-  .object(fields)
+  .object({ ...fields, expectedStock: fields.stock })
   .partial()
-  .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: 'Send at least one field to change',
+  .refine(
+    (body) =>
+      Object.entries(body).some(([key, value]) => key !== 'expectedStock' && value !== undefined),
+    { message: 'Send at least one field to change' },
+  )
+  .refine((body) => body.expectedStock === undefined || body.stock !== undefined, {
+    path: ['expectedStock'],
+    message: 'Only goes together with stock',
   });
 
 const priceFilter = z.coerce.number().int().min(0).optional();

@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { UserRepository } from '../src/modules/auth/repository.js';
+import { AuthService } from '../src/modules/auth/service.js';
 import { API, createTestApp, PASSWORD, signIn, type TestContext } from './helpers.js';
 
 const newcomer = {
@@ -166,5 +168,25 @@ describe('profile', () => {
     expect((await post('/auth/login', { email, password: PASSWORD })).status).toBe(401);
     const login = await post('/auth/login', { email, password: 'brand-new-password' });
     expect(login.status).toBe(200);
+  });
+
+  it('refuses a sign-in or second change that started with the old password', async () => {
+    const { id, auth, email } = await signIn(ctx);
+    const users = new UserRepository(ctx.db);
+    const service = new AuthService(ctx.db, ctx.config);
+    const before = users.findById(id);
+    if (!before) throw new Error('missing user');
+
+    const login = service.login({ email, password: PASSWORD });
+    const change = service.changePassword(before, {
+      currentPassword: PASSWORD,
+      newPassword: 'second-password',
+    });
+    users.updatePassword(id, 'replaced meanwhile', before.updated_at);
+
+    await expect(login).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    await expect(change).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(users.findById(id)?.password_hash).toBe('replaced meanwhile');
+    expect((await request(ctx.app).get(`${API}/me`).set(auth)).status).toBe(401);
   });
 });

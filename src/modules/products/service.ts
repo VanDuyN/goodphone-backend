@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from '../../db/index.js';
-import { notFound } from '../../lib/errors.js';
+import { conflict, notFound } from '../../lib/errors.js';
 import type { ImageStore } from '../../lib/images.js';
 import { toPage } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
@@ -107,6 +107,9 @@ export class ProductService {
 
   update(id: string, input: UpdateProductInput) {
     const current = this.require(id);
+    if (input.expectedStock !== undefined && input.expectedStock !== current.stock) {
+      throw conflict('STOCK_CHANGED', `The stock is now ${current.stock}; load the product again`);
+    }
     const name = input.name ?? current.name;
     const row: ProductRow = {
       ...current,
