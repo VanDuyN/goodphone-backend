@@ -48,8 +48,8 @@ export const updateProductSchema = z
   .object({ ...fields, expectedStock: fields.stock })
   .partial()
   .refine(
-    ({ expectedStock: _, ...changes }) =>
-      Object.values(changes).some((value) => value !== undefined),
+    (body) =>
+      Object.entries(body).some(([key, value]) => key !== 'expectedStock' && value !== undefined),
     { message: 'Send at least one field to change' },
   )
   .refine((body) => body.expectedStock === undefined || body.stock !== undefined, {
