@@ -6,7 +6,7 @@ import { conflict, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { toUser } from './presenter.js';
 import type { Role, UserRepository, UserRow } from './repository.js';
-import type { PasswordChange, LoginInput, RegisterInput, ProfileFields } from './schemas.js';
+import type { PasswordChange, LoginInput, RegisterInput, ProfileChanges } from './schemas.js';
 
 const ISSUER = 'goodphone-backend';
 const ALGORITHM = 'HS256';
@@ -113,7 +113,7 @@ export class AuthService {
     return user;
   }
 
-  updateProfile(user: UserRow, input: Partial<ProfileFields>) {
+  updateProfile(user: UserRow, input: ProfileChanges) {
     const updated: UserRow = {
       ...user,
       first_name: input.firstName ?? user.first_name,
