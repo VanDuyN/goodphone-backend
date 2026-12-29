@@ -5,7 +5,7 @@ import { createTestApp } from '../../support/app.js';
 import { addProduct, delivery, signIn } from '../../support/factories.js';
 import { randomFrom } from '../../support/random.js';
 
-const STEPS = 400;
+const STEPS = 600;
 const STOCK = 40;
 const PRODUCTS = 4;
 const MAX_USES = 15;
@@ -19,11 +19,11 @@ function attempt(action: () => unknown) {
   }
 }
 
-describe('any mix of orders, cancellations and deliveries', () => {
+describe('any mix of orders, cancellations, deliveries and returns', () => {
   it.each([1, 2, 3, 4, 5])('keeps stock, sales and discounts right (seed %i)', async (seed) => {
     const { below, pick } = randomFrom(seed);
     const ctx = createTestApp();
-    const { checkout, orders, cart, auth, discounts } = ctx.services;
+    const { checkout, orders, returns, cart, auth, discounts } = ctx.services;
     const adminSession = await signIn(ctx, 'admin');
     const sessions = [adminSession, await signIn(ctx), await signIn(ctx)];
     const [admin, ...customers] = sessions.map(({ email }) => {
@@ -49,6 +49,14 @@ describe('any mix of orders, cancellations and deliveries', () => {
       isActive: true,
     });
     const orderIds = () => ctx.db.prepare('SELECT id FROM orders').pluck().all() as string[];
+
+    // Most orders are not in a state where a return can go on, so look for one that is.
+    const oneWhere = (condition: string) => {
+      const found = ctx.db.prepare(`SELECT id FROM orders WHERE ${condition}`).pluck().all();
+      return pick([...(found as string[]), 'no such order']);
+    };
+    const oneDelivered = () => oneWhere('delivered_at IS NOT NULL');
+    const oneToReturn = () => oneWhere(`return_status IN ('requested', 'accepted')`);
 
     const advance = () => {
       const id = pick(orderIds());
@@ -78,6 +86,13 @@ describe('any mix of orders, cancellations and deliveries', () => {
       () => orders.cancelAsAdmin(admin, pick(orderIds()), 'cancelled by chance'),
       () => orders.cancelAsCustomer(pick(customers), pick(orderIds()), 'cancelled by chance'),
       () => orders.confirmReceived(pick(customers), pick(orderIds())),
+      () => returns.request(pick(customers), oneDelivered(), 'returned by chance'),
+      () => returns.request(pick(customers), oneDelivered(), 'returned by chance'),
+      () => returns.accept(oneToReturn()),
+      () => returns.accept(oneToReturn()),
+      () => returns.reject(pick(orderIds()), 'refused by chance'),
+      () => returns.refund(oneToReturn(), true),
+      () => returns.refund(oneToReturn(), true),
     ];
 
     const first = { ...delivery, items: ids.map((productId) => ({ productId, quantity: 1 })) };
@@ -90,8 +105,8 @@ describe('any mix of orders, cancellations and deliveries', () => {
       const rows = ctx.db
         .prepare(
           `SELECT p.stock, p.sold,
-             COALESCE(SUM(i.quantity) FILTER (WHERE o.status <> 'cancelled'), 0) AS taken,
-             COALESCE(SUM(i.quantity) FILTER (WHERE o.status IN ('delivered', 'completed')), 0) AS delivered
+             COALESCE(SUM(i.quantity) FILTER (WHERE o.status <> 'cancelled' AND o.refunded_at IS NULL), 0) AS taken,
+             COALESCE(SUM(i.quantity) FILTER (WHERE o.status IN ('delivered', 'completed') AND o.refunded_at IS NULL), 0) AS delivered
            FROM products p
            LEFT JOIN order_items i ON i.product_id = p.id
            LEFT JOIN orders o ON o.id = i.order_id
@@ -122,5 +137,7 @@ describe('any mix of orders, cancellations and deliveries', () => {
     const statuses = ctx.db.prepare('SELECT DISTINCT status FROM orders').pluck().all();
     expect(statuses).toEqual(expect.arrayContaining(['cancelled', 'completed']));
     expect(counted).toBeGreaterThan(0);
+    const refunds = ctx.db.prepare('SELECT COUNT(*) FROM orders WHERE refunded_at IS NOT NULL');
+    expect(refunds.pluck().get()).toBeGreaterThan(0);
   });
 });
