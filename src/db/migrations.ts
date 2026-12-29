@@ -422,4 +422,26 @@ export const migrations: Migration[] = [
       CREATE INDEX orders_by_return ON orders(return_status) WHERE return_status IS NOT NULL;
     `,
   },
+  {
+    id: 26,
+    name: 'mails to the shop',
+    // SQLite cannot drop NOT NULL from a column, so the table is built again.
+    sql: `
+      CREATE TABLE mails_new (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        recipient TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        body TEXT NOT NULL,
+        tries INTEGER NOT NULL DEFAULT 0,
+        try_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      ) STRICT;
+      INSERT INTO mails_new SELECT * FROM mails;
+      DROP TABLE mails;
+      ALTER TABLE mails_new RENAME TO mails;
+      CREATE INDEX mails_due ON mails(try_at, created_at);
+      CREATE INDEX mails_user ON mails(user_id);
+    `,
+  },
 ];

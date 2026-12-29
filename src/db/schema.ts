@@ -220,7 +220,8 @@ export const discounts = sqliteTable('discounts', {
 
 export const mails = sqliteTable('mails', {
   id: text().primaryKey(),
-  user_id: text().notNull(),
+  /** Null for a mail to the shop. */
+  user_id: text(),
   recipient: text().notNull(),
   subject: text().notNull(),
   body: text().notNull(),

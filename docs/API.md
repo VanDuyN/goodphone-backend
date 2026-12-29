@@ -585,7 +585,7 @@ stateDiagram-v2
 
 Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered` step, because a guest cannot confirm the delivery; its `deliveredAt` equals its `completedAt`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
 
-A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, when the shop cancels it, and when it answers a return or gives the money back. Guests get none, and a server without `SMTP_URL` sends none.
+A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, when the shop cancels it, and when it answers a return or gives the money back. Guests get none, and a server without `SMTP_URL` sends none. With `SHOP_EMAIL` set, the shop gets a mail when an order comes in, when its customer cancels it, and when a customer asks to send one back.
 
 `allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `change_delivery`, `confirm_received`, `request_return`. For an admin: `cancel`, `change_delivery`, `advance`, `accept_return`, `reject_return`, `refund_return`. For a guest, in the answers to `POST /orders` and `lookup`: `cancel_by_lookup`. `lookup` of an order that belongs to an account offers nothing.
 
