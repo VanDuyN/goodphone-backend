@@ -11,11 +11,6 @@ const server = createApp({ config, db, services, log: console.log }).listen(
   (error) => {
     if (error) throw error;
     console.log(`Good Phone API listening on http://localhost:${config.port}`);
-    if (config.jwtSecretIsEphemeral) {
-      console.warn(
-        'JWT_SECRET is empty: using a random secret, sessions end when the server stops',
-      );
-    }
   },
 );
 

@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "create-admin": "node dist/create-admin.js",
+    "setup": "tsx scripts/setup.ts",
     "seed": "tsx scripts/seed.ts",
     "smoke": "scripts/smoke.sh",
     "typecheck": "tsc --noEmit",

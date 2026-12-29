@@ -31,7 +31,7 @@ Node.js 22 or newer, TypeScript, Express 5 and SQLite. No other service is neede
 
 ```bash
 npm ci
-cp .env.example .env
+npm run setup   # writes .env with a new JWT_SECRET
 npm run seed    # demo products, orders and two accounts
 npm run dev     # http://localhost:4000
 ```
@@ -42,6 +42,7 @@ The two demo accounts, one admin and one customer, are the `SEED_*` values in [`
 
 | Command | Does |
 |---|---|
+| `npm run setup` | Creates `.env` from `.env.example` with a new secret; keeps what is already there |
 | `npm run dev` | Starts the server and restarts it on changes |
 | `npm run build`, `npm start` | Compiles to `dist/` and runs that |
 | `npm test` | Runs the tests, each file on its own in-memory database |
@@ -87,7 +88,7 @@ The full contract, with every route, field and error code, is in [`docs/API.md`]
 
 ## Put it on a server
 
-Set `NODE_ENV=production` and a `JWT_SECRET` of at least 32 characters; the server does not start without one. Then:
+Set `NODE_ENV=production` and a random `JWT_SECRET` of at least 32 characters; the server does not start without one. Then:
 
 ```bash
 npm ci && npm run build
