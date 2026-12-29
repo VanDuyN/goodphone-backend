@@ -66,7 +66,10 @@ export class AuthService {
     const hash = user?.password_hash ?? (await this.getDecoyHash());
     const matches = await verifyPassword(input.password, hash);
     if (!user || !matches) throw this.invalidCredentials();
-    return this.openSession(user);
+    // The password may have changed while the hash was computed; that ends every sign-in.
+    const current = this.users.findById(user.id);
+    if (current?.password_hash !== hash) throw this.invalidCredentials();
+    return this.openSession(current);
   }
 
   refresh(refreshToken: string) {
@@ -136,6 +139,10 @@ export class AuthService {
     }
     const hash = await hashPassword(input.newPassword);
     this.db.transaction(() => {
+      // Of two changes made at once from the same old password, only the first one counts.
+      if (this.users.findById(user.id)?.password_hash !== user.password_hash) {
+        throw this.invalidCredentials();
+      }
       this.users.updatePassword(user.id, hash, new Date().toISOString());
       this.users.deleteRefreshTokensOfUser(user.id);
     })();
