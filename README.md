@@ -10,11 +10,11 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 
 **Customers**
 
-- Register, sign in, edit the profile, change the password, sign out, delete the account
-- Browse and search products by name (with or without Vietnamese accents), brand, price and stock
+- Register, sign in, edit the profile, change the email address with a mailed code, change or reset the password, sign out, delete the account
+- Browse and search products by name (with or without Vietnamese accents), brand, price and stock, and switch between the storage and colour versions of a phone
 - Keep a cart, favourites and up to 20 delivery addresses
 - Order from the cart or with "buy now", with an account or as a guest, and lower the price with a discount code
-- Follow an order, cancel it while it is still pending, confirm that it arrived
+- Follow an order, correct its address or cancel it while it is still pending, confirm that it arrived; guests look up and cancel theirs with the order code and phone number
 - Rate and review a phone they received
 - Get a mail when a sold-out phone is back
 
@@ -78,7 +78,7 @@ adb reverse tcp:4000 tcp:4000
 ./gradlew installDebug -Pgoodphone.apiBaseUrl=http://localhost:4000/
 ```
 
-Image URLs in the answers are paths such as `/uploads/abc.png`, so they work with either address.
+Image URLs in the answers are paths such as `/uploads/abc.webp`, so they work with either address.
 
 ## How it is built
 
