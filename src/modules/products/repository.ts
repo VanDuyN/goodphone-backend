@@ -116,6 +116,31 @@ export class ProductRepository {
       .run(imageUrl, now, id);
   }
 
+  /** Orders show the image the product had when it was bought. */
+  isImageInOrders(id: string, imageUrl: string): boolean {
+    return (
+      this.db
+        .prepare('SELECT 1 FROM order_items WHERE product_id = ? AND image_url = ? LIMIT 1')
+        .get(id, imageUrl) !== undefined
+    );
+  }
+
+  /** Returns false, and changes nothing, when fewer than `quantity` are left. */
+  takeStock(id: string, quantity: number): boolean {
+    const result = this.db
+      .prepare('UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?')
+      .run(quantity, id, quantity);
+    return result.changes === 1;
+  }
+
+  returnStock(id: string, quantity: number) {
+    this.db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(quantity, id);
+  }
+
+  addSold(id: string, quantity: number) {
+    this.db.prepare('UPDATE products SET sold = sold + ? WHERE id = ?').run(quantity, id);
+  }
+
   /** The row stays, because order lines refer to it; carts forget the product. */
   softDelete(id: string, now: string) {
     this.db.transaction(() => {

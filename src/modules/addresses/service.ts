@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Db } from '../../db/index.js';
 import { conflict, notFound } from '../../lib/errors.js';
 import { AddressRepository, type AddressRow } from './repository.js';
-import type { CreateAddressInput, UpdateAddressInput } from './schemas.js';
+import type { CreateAddressInput, Place, UpdateAddressInput } from './schemas.js';
 
 const MAX_ADDRESSES = 20;
 
@@ -80,6 +80,27 @@ export class AddressService {
         if (removed.is_default && next) this.addresses.update({ ...next, is_default: 1 });
       })
       .immediate();
+  }
+
+  /**
+   * Makes a place typed at checkout the default. An address that is already
+   * saved is reused, so ordering twice to one place does not store it twice.
+   */
+  saveAsDefault(userId: string, place: Place) {
+    const saved = this.addresses.list(userId);
+    const known =
+      saved.find(
+        (row) =>
+          row.street === place.street &&
+          row.ward === place.ward &&
+          row.district === place.district &&
+          row.city === place.city,
+      ) ?? (saved.length >= MAX_ADDRESSES ? saved.at(-1) : undefined);
+    if (known) {
+      this.update(userId, known.id, { ...place, isDefault: true });
+    } else {
+      this.create(userId, { ...place, label: 'Home', isDefault: true });
+    }
   }
 
   private require(userId: string, id: string): AddressRow {

@@ -132,14 +132,20 @@ export class ProductService {
       throw notFound('Product');
     }
     this.products.setImage(id, imageUrl, new Date().toISOString());
-    if (current.image_url) await this.images.remove(current.image_url);
+    await this.discardImage(current);
     return this.get(id);
   }
 
   async remove(id: string) {
     const product = this.require(id);
     this.products.softDelete(id, new Date().toISOString());
-    if (product.image_url) await this.images.remove(product.image_url);
+    await this.discardImage(product);
+  }
+
+  private async discardImage({ id, image_url }: ProductRow) {
+    if (image_url && !this.products.isImageInOrders(id, image_url)) {
+      await this.images.remove(image_url);
+    }
   }
 
   private require(id: string): ProductRow {
