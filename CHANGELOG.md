@@ -36,6 +36,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 
 - `JWT_SECRET` is required everywhere and has to be hard to guess. Before, development had a default. Run `npm run setup` once.
 - `/health` no longer asks the database. Use `/ready` to know whether the server can answer requests.
+- Answers are compressed for clients that ask for it, as OkHttp does by itself
 - Product photos are stored as WebP of at most 1200 pixels a side, upright and without the place where they were taken. Photos from before stay as they are
 
 ### Fixed

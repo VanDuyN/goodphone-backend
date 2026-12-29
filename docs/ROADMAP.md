@@ -48,6 +48,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Missing                                         | Why it matters                                                                                              | Status   |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------- |
 | Measured on a large shop: `npm run bench` | SQLite runs inside the server, so one slow query keeps everybody waiting. With 100,000 orders the customer list took 600 ms; an index brought it to 10 | xong `perf/large-shop` |
+| Compressed answers | The app reads lists over a phone connection, and JSON shrinks well. OkHttp asks for gzip by itself | xong `perf/compression` |
 | Smaller versions of product photos              | A list downloads full photos of up to 5 MB each | xong `feat/photo-size`: sharp makes one WebP of at most 1200 pixels, which also removes the GPS place |
 
 ## Tài liệu
