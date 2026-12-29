@@ -124,6 +124,11 @@ call 201 POST "$API/admin/products/$NEW_PRODUCT/photos" -F "image=@$WORK/phone.p
 call 204 DELETE "$API/admin/products/$NEW_PRODUCT/photos/$(field photos.0.id)"
 call 204 DELETE "$API/admin/products/$NEW_PRODUCT"
 call 200 GET "$API/admin/orders?q=smoke&customer=registered&sort=oldest"
+CODE="SMOKE-$$"
+json 201 POST "$API/admin/discounts" "{\"code\":\"$CODE\",\"kind\":\"amount\",\"value\":50000}"
+call 200 GET "$API/admin/discounts?isActive=true"
+json 200 POST "$API/orders/quote" "{\"items\":[{\"productId\":\"$PRODUCT\",\"quantity\":1}],\"discountCode\":\"$CODE\"}"
+json 200 PATCH "$API/admin/discounts/$CODE" '{"isActive":false}'
 call 200 GET "$API/admin/stats"
 call 200 GET "$API/products?maxStock=5&sort=stock_asc"
 call 200 GET "$API/products?onSale=true"

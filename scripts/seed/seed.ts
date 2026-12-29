@@ -35,12 +35,21 @@ async function ensureUser(auth: AuthService, account: SeedAccount, role: Role): 
   return created;
 }
 
+const anyOrder = {
+  maxAmount: null,
+  minSubtotal: 0,
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  isActive: true,
+};
+
 /**
- * Fills an empty shop: two accounts, phones with drawn pictures, one address and
+ * Fills an empty shop: two accounts, phones with drawn pictures, two discount codes, one address and
  * an order in each state. A shop that already has products is left as it is.
  */
 export async function seed(
-  { addresses, auth, orders, products, reviews }: Container,
+  { addresses, auth, discounts, orders, products, reviews }: Container,
   accounts: { admin: SeedAccount; customer: SeedAccount },
 ): Promise<{ products: number; orders: number }> {
   const admin = await ensureUser(auth, accounts.admin, 'admin');
@@ -54,6 +63,21 @@ export async function seed(
   }
 
   addresses.saveAsDefault(customer.id, place);
+
+  discounts.create({
+    ...anyOrder,
+    code: 'DEMO10',
+    kind: 'percent',
+    value: 10,
+    maxAmount: 500_000,
+  });
+  discounts.create({
+    ...anyOrder,
+    code: 'DEMO200K',
+    kind: 'amount',
+    value: 200_000,
+    minSubtotal: 5_000_000,
+  });
 
   const order = (user: UserRow | undefined, name: string, stop: OrderStatus, index: number) => {
     const created = orders.create(user, {

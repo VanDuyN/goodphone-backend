@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { discountCodeSchema } from '../discounts/index.js';
 import { lineSchema } from '../cart/index.js';
 import { pageQuery } from '../../lib/pagination.js';
 import { phoneSchema } from '../../lib/phone.js';
@@ -26,6 +27,7 @@ const purchase = {
     .max(200)
     .refine(isUnique, { message: 'A product may appear only once' })
     .optional(),
+  discountCode: discountCodeSchema.optional(),
 };
 
 const hasOneSource = (body: { items?: unknown; cartProductIds?: unknown }) =>
@@ -89,6 +91,8 @@ export type ExportOrdersQuery = z.infer<typeof exportOrdersSchema>;
 
 const money = {
   subtotal: z.number().int(),
+  discountCode: z.string().nullable(),
+  discount: z.number().int(),
   shippingFee: z.number().int(),
   total: z.number().int(),
 };

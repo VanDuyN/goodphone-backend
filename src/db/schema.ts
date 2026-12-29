@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /*
@@ -97,7 +98,6 @@ export const orders = sqliteTable('orders', {
   note: text().notNull(),
   subtotal: integer().notNull(),
   shipping_fee: integer().notNull(),
-  total: integer().notNull(),
   payment_method: text({ enum: ['cod', 'mock_card'] }).notNull(),
   payment_status: text({ enum: ['unpaid', 'paid', 'refunded'] }).notNull(),
   payment_reference: text(),
@@ -110,6 +110,11 @@ export const orders = sqliteTable('orders', {
   /** What the app sent to recognise a repeated request, and a hash of that request. */
   request_key: text(),
   request_hash: text(),
+  discount: integer().notNull().default(0),
+  discount_code: text(),
+  total: integer()
+    .notNull()
+    .generatedAlwaysAs(sql`subtotal - discount + shipping_fee`),
 });
 
 export const orderItems = sqliteTable(
@@ -166,3 +171,17 @@ export const favourites = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.user_id, table.product_id] })],
 );
+
+export const discounts = sqliteTable('discounts', {
+  code: text().primaryKey(),
+  kind: text({ enum: ['percent', 'amount'] }).notNull(),
+  value: integer().notNull(),
+  max_amount: integer(),
+  min_subtotal: integer().notNull(),
+  starts_on: text(),
+  ends_on: text(),
+  max_uses: integer(),
+  times_used: integer().notNull().default(0),
+  is_active: integer({ mode: 'boolean' }).notNull(),
+  created_at: text().notNull(),
+});

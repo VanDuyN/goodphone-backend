@@ -42,7 +42,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE`, `DISCOUNT_NOT_VALID`, `DISCOUNT_BELOW_MINIMUM`, `DISCOUNT_EXISTS` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -408,10 +408,14 @@ As in the app, a visitor can order without an account. Send the token when there
     { "product": { "...": "ProductSummary" }, "quantity": 2, "lineTotal": 17980000, "available": true }
   ],
   "subtotal": 17980000,
+  "discountCode": null,
+  "discount": 0,
   "shippingFee": 30000,
   "total": 18010000
 }
 ```
+
+Both also take an optional `"discountCode": "TET2027"`, in capitals or not. It lowers the price of the goods, not the shipping fee: `total` is `subtotal - discount + shippingFee`. A code that does not exist, is switched off, has ended or is used up → 409 `DISCOUNT_NOT_VALID`; goods for less than the code asks → 409 `DISCOUNT_BELOW_MINIMUM`. Nothing is ordered then, and the app can ask for a quote without the code. Cancelling an order gives the use back.
 
 `POST /orders`
 
@@ -471,6 +475,8 @@ The same key with a different order → 409 `IDEMPOTENCY_KEY_REUSED`, with the c
   ],
   "itemCount": 2,
   "subtotal": 17980000,
+  "discountCode": null,
+  "discount": 0,
   "shippingFee": 30000,
   "total": 18010000,
   "payment": { "method": "cod", "status": "unpaid", "reference": null },
@@ -572,6 +578,46 @@ No real payment takes place anywhere in this project.
 `POST /admin/orders/:id/advance` takes `{ "from": "pending" }`, the status shown on the screen, and moves the order one step. If the order is no longer in that status, because someone else moved it or the button was pressed twice → 409 `INVALID_STATUS_CHANGE`, and nothing changes. An admin may also advance `delivered` to `completed` when a customer never confirms.
 
 `POST /admin/orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters. Allowed in every status except `completed` and `cancelled`.
+
+## Admin discounts
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /admin/discounts` | admin | 200 page of Discount |
+| `POST /admin/discounts` | admin | 201 Discount |
+| `PATCH /admin/discounts/:code` | admin | 200 Discount |
+
+**Discount**
+
+```json
+{
+  "code": "TET2027",
+  "kind": "percent",
+  "value": 10,
+  "maxAmount": 500000,
+  "minSubtotal": 3000000,
+  "startsOn": "2027-01-20",
+  "endsOn": "2027-02-10",
+  "maxUses": 100,
+  "isActive": true,
+  "timesUsed": 0,
+  "createdAt": "2026-12-29T16:45:00.000Z"
+}
+```
+
+`GET /admin/discounts` lists the codes, newest first. `isActive=true` or `isActive=false` keeps one half; `page` and `limit` as in Pagination.
+
+`POST /admin/discounts` takes the same fields without `timesUsed` and `createdAt`:
+
+- `code` 3 to 20 letters, digits or dashes, saved in capitals. Taken → 409 `DISCOUNT_EXISTS`
+- `kind` and `value`: `percent` with 1 to 100, or `amount` with dong
+- `maxAmount`, optional and only for `percent`: the most the code takes off
+- `minSubtotal`, default 0: what the goods have to cost at least
+- `startsOn`, `endsOn`, optional: days in Vietnam, `YYYY-MM-DD`, both included
+- `maxUses`, optional: how many orders may use it, all customers together. There is no limit per customer, because a guest cannot be told apart from another
+- `isActive`, default `true`
+
+`PATCH /admin/discounts/:code` changes any of the limits and `isActive`; `null` takes a limit away. `code`, `kind` and `value` stay as they were announced. A code cannot be deleted, only switched off. Orders that already used it keep their price.
 
 ## Admin customers
 

@@ -12,6 +12,8 @@ import { CartRepository } from './modules/cart/repository.js';
 import { CartService } from './modules/cart/service.js';
 import { CustomerRepository } from './modules/customers/repository.js';
 import { CustomerService } from './modules/customers/service.js';
+import { DiscountRepository } from './modules/discounts/repository.js';
+import { DiscountService } from './modules/discounts/service.js';
 import { FavouriteRepository } from './modules/favourites/repository.js';
 import { FavouriteService } from './modules/favourites/service.js';
 import { OrderMailer } from './modules/orders/mails.js';
@@ -63,12 +65,14 @@ export function createContainer({
     },
   );
   const cart = new CartService(carts, products, transact);
+  const discounts = new DiscountService(new DiscountRepository(queries), transact);
   const orderMailer = new OrderMailer(auth, sendMail, logger);
   const orders = new OrderService(
     new OrderRepository(queries),
     products,
     cart,
     addresses,
+    discounts,
     transact,
     config.shippingFee,
     (order) => {
@@ -83,6 +87,7 @@ export function createContainer({
     auth,
     cart,
     customers: new CustomerService(new CustomerRepository(queries)),
+    discounts,
     favourites: new FavouriteService(new FavouriteRepository(queries), products),
     orders,
     passwordResets: new PasswordResetService(

@@ -25,7 +25,13 @@ export const orderDocs: ModuleDocs = {
     summary: 'What an order would cost now',
     body: quoteSchema,
     answer: quoteResultSchema,
-    errors: ['PRODUCT_UNAVAILABLE', 'CART_ITEM_MISSING', 'QUANTITY_LIMIT'],
+    errors: [
+      'PRODUCT_UNAVAILABLE',
+      'CART_ITEM_MISSING',
+      'QUANTITY_LIMIT',
+      'DISCOUNT_NOT_VALID',
+      'DISCOUNT_BELOW_MINIMUM',
+    ],
   },
   createOrder: {
     method: 'post',
@@ -42,6 +48,8 @@ export const orderDocs: ModuleDocs = {
       'QUANTITY_LIMIT',
       'INSUFFICIENT_STOCK',
       'TOTAL_CHANGED',
+      'DISCOUNT_NOT_VALID',
+      'DISCOUNT_BELOW_MINIMUM',
       'IDEMPOTENCY_KEY_REUSED',
       'TOO_MANY_REQUESTS',
     ],

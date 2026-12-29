@@ -19,6 +19,7 @@ erDiagram
   products ||--o{ cart_items : ""
   products ||--o{ favourites : ""
   products ||--o{ product_photos : shows
+  discounts |o--o{ orders : lowers
   products ||--o{ reviews : ""
   products ||--o{ order_items : "was sold as"
 ```
@@ -63,6 +64,12 @@ What a signed-in customer wants to buy. It has no price: the cart always shows t
 
 Columns: `user_id`, `product_id`, `quantity`, `added_at`.
 
+### `discounts`
+
+The codes a customer can type at the checkout. `value` is a percentage or an amount in dong, as `kind` says. The days are calendar days in Vietnam, both included. A code is switched off, never deleted, because orders point to it.
+
+Columns: `code`, `kind`, `value`, `max_amount`, `min_subtotal`, `starts_on`, `ends_on`, `max_uses`, `times_used`, `is_active`, `created_at`.
+
 ### `product_photos`
 
 The gallery of a product, at most 8 photos. The main photo stays in `products.image_url`, so that lists need no join.
@@ -81,9 +88,9 @@ Columns: `id`, `user_id`, `label`, `street`, `ward`, `district`, `city`, `is_def
 
 ### `orders`
 
-`user_id` is empty for a guest and after an account is deleted. The recipient and the address are copied into the order, so editing the address book changes nothing that is already on its way. `request_key` and `request_hash` recognise an order that is sent twice.
+`user_id` is empty for a guest and after an account is deleted. The recipient and the address are copied into the order, so editing the address book changes nothing that is already on its way. `request_key` and `request_hash` recognise an order that is sent twice. `total` is worked out by SQLite from `subtotal`, `discount` and `shipping_fee`, so it always agrees with them.
 
-Columns: `id`, `code`, `user_id`, `status`, `cancelled_by`, `cancel_reason`, `recipient_name`, `recipient_search`, `phone`, `street`, `ward`, `district`, `city`, `note`, `subtotal`, `shipping_fee`, `total`, `payment_method`, `payment_status`, `payment_reference`, `created_at`, `confirmed_at`, `shipped_at`, `delivered_at`, `completed_at`, `cancelled_at`, `request_key`, `request_hash`.
+Columns: `id`, `code`, `user_id`, `status`, `cancelled_by`, `cancel_reason`, `recipient_name`, `recipient_search`, `phone`, `street`, `ward`, `district`, `city`, `note`, `subtotal`, `shipping_fee`, `payment_method`, `payment_status`, `payment_reference`, `created_at`, `confirmed_at`, `shipped_at`, `delivered_at`, `completed_at`, `cancelled_at`, `request_key`, `request_hash`, `discount`, `discount_code`, `total`.
 
 ### `order_items`
 

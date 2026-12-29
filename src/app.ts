@@ -16,6 +16,7 @@ import { passwordResetRoutes } from './modules/password-reset/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { cartRoutes } from './modules/cart/routes.js';
 import { adminCustomerRoutes } from './modules/customers/routes.js';
+import { adminDiscountRoutes } from './modules/discounts/routes.js';
 import { favouriteRoutes } from './modules/favourites/routes.js';
 import { adminOrderRoutes, orderRoutes } from './modules/orders/routes.js';
 import { adminProductRoutes, productRoutes } from './modules/products/routes.js';
@@ -80,6 +81,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   v1.use('/orders', orderRoutes(services.orders, guards));
   v1.use('/admin/products', adminProductRoutes(services.products, guards));
   v1.use('/admin/orders', adminOrderRoutes(services.orders, guards));
+  v1.use('/admin/discounts', adminDiscountRoutes(services.discounts, guards));
   v1.use('/admin/customers', adminCustomerRoutes(services.customers, guards));
   v1.use('/admin/stats', adminStatsRoutes(services.stats, guards));
   v1.use('/admin/reviews', adminReviewRoutes(services.reviews, guards));

@@ -8,6 +8,7 @@ import { authDocs } from './modules/auth/openapi.js';
 import { passwordResetDocs } from './modules/password-reset/openapi.js';
 import { cartDocs } from './modules/cart/openapi.js';
 import { customerDocs } from './modules/customers/openapi.js';
+import { discountDocs } from './modules/discounts/openapi.js';
 import { favouriteDocs } from './modules/favourites/openapi.js';
 import { orderDocs } from './modules/orders/openapi.js';
 import { productDocs } from './modules/products/openapi.js';
@@ -23,6 +24,7 @@ const GROUPS: Record<string, ModuleDocs> = {
   Cart: cartDocs,
   Addresses: addressDocs,
   Orders: orderDocs,
+  Discounts: discountDocs,
   Customers: customerDocs,
   Stats: statsDocs,
 };

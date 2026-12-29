@@ -36,9 +36,9 @@ function fill(db: Db) {
   );
   const addOrder = db.prepare(
     `INSERT INTO orders (id, code, user_id, status, recipient_name, recipient_search, phone, street,
-       ward, district, city, note, subtotal, shipping_fee, total, payment_method, payment_status,
+       ward, district, city, note, subtotal, shipping_fee, payment_method, payment_status,
        created_at, completed_at)
-     VALUES (?, ?, ?, ?, 'An', 'an', '0912345678', '', '', '', '', '', 2000, 0, 2000, 'cod',
+     VALUES (?, ?, ?, ?, 'An', 'an', '0912345678', '', '', '', '', '', 2000, 0, 'cod',
        'unpaid', ?, ?)`,
   );
   const addItem = db.prepare(

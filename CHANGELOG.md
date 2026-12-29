@@ -10,6 +10,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Forgotten password: a code by mail, sent through the SMTP server in `SMTP_URL`
 - Catalogue with search, brand filter, sorting and home sections; admins edit products and photos
 - Cart, address book and favourites
+- Discount codes with a period, a lowest order value and a number of uses
 - Orders as a CSV file for a spreadsheet, with the filters of the order list
 - Checkout from the cart, "buy now" and guest orders, with stock taken in the same transaction
 - `Idempotency-Key`, so that an order sent twice is placed once
