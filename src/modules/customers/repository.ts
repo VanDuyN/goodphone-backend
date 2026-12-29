@@ -19,7 +19,8 @@ const orderCount = perRow<number>(
 );
 const totalSpent = perRow<number>(
   sql`SELECT COALESCE(SUM(${orders.total}), 0) FROM ${orders}
-      WHERE ${orders.user_id} = ${users.id} AND ${orders.status} = 'completed'`,
+      WHERE ${orders.user_id} = ${users.id} AND ${orders.status} = 'completed'
+        AND ${orders.payment_status} <> 'refunded'`,
 );
 
 const ORDER_BY: Record<ListCustomersQuery['sort'], SQL> = {

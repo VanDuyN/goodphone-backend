@@ -79,7 +79,7 @@ describe('sending an order back', () => {
     expect((await product()).stock).toBe(5);
   });
 
-  it('leaves a broken phone out of the stock, and the sale out of the figures', async () => {
+  it('leaves a broken phone out of the stock, and the sale out of every figure', async () => {
     const revenue = async () => {
       const day = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
       const { body } = await request(ctx.app)
@@ -87,13 +87,21 @@ describe('sending an order back', () => {
         .set(admin.auth);
       return body as { revenue: number; topProducts: unknown[] };
     };
+    const spent = async () => {
+      const { body } = await request(ctx.app)
+        .get(`${API}/admin/customers/${customer.id}`)
+        .set(admin.auth);
+      return (body as { totalSpent: number }).totalSpent;
+    };
     await deliver();
     await ask();
+    expect(await spent()).toBeGreaterThan(0);
     expect((await revenue()).topProducts).toHaveLength(1);
     await decide('accept');
     await decide('refund', { restock: false });
     expect(await product()).toMatchObject({ stock: 3, sold: 0 });
     expect(await revenue()).toMatchObject({ revenue: 0, topProducts: [] });
+    expect(await spent()).toBe(0);
   });
 
   it('can be refused with a reason, once', async () => {
