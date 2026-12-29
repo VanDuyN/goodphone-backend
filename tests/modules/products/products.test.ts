@@ -161,11 +161,11 @@ describe('product images', () => {
       .attach('image', PNG, 'phone.png');
     expect(created.status).toBe(201);
     const { id, imageUrl } = created.body;
-    expect(imageUrl).toMatch(/^\/uploads\/[\w-]+\.png$/);
+    expect(imageUrl).toMatch(/^\/uploads\/[\w-]+\.webp$/);
 
     const served = await request(ctx.app).get(imageUrl);
     expect(served.status).toBe(200);
-    expect(served.headers['content-type']).toBe('image/png');
+    expect(served.headers['content-type']).toBe('image/webp');
 
     const replaced = await request(ctx.app)
       .put(`${API}/admin/products/${id}/image`)
