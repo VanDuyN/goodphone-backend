@@ -1,4 +1,5 @@
 import express, { Router, type Express } from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
@@ -40,6 +41,8 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   if (config.corsOrigins.length > 0) {
     app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['Retry-After', 'X-Request-Id'] }));
   }
+  // Lists shrink to a fraction on a phone connection. Photos are compressed already and pass as is.
+  app.use(compression());
   app.use(express.json({ limit: '100kb' }));
 
   // A host restarts the server when `/health` fails, and only stops sending requests to it when

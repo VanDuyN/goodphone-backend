@@ -1,6 +1,7 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import { createTestApp } from './support/app.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { API, createTestApp, type TestContext } from './support/app.js';
+import { addPhoto, addProduct, signIn } from './support/factories.js';
 
 describe('application basics', () => {
   it('reports health', async () => {
@@ -48,5 +49,32 @@ describe('CORS', () => {
     expect(await allowed(list, 'http://localhost:5173')).toBe('http://localhost:5173');
     expect(await allowed(list, 'https://evil.example')).toBeUndefined();
     expect(await allowed('', 'https://admin.example.com')).toBeUndefined();
+  });
+});
+
+describe('compression', () => {
+  let ctx: TestContext;
+  let photo: string;
+  beforeAll(async () => {
+    ctx = createTestApp();
+    const admin = await signIn(ctx, 'admin');
+    for (let i = 0; i < 10; i++) await addProduct(ctx, admin);
+    const id = await addProduct(ctx, admin);
+    photo = await addPhoto(ctx, admin, id);
+  });
+
+  it('makes a list smaller for clients that ask for it', async () => {
+    const list = request(ctx.app).get(`${API}/products`);
+    const res = await list.set('Accept-Encoding', 'gzip');
+    expect(res.headers['content-encoding']).toBe('gzip');
+    expect(res.body.items).toHaveLength(11);
+  });
+
+  it('leaves the others and the photos alone', async () => {
+    const plain = await request(ctx.app).get(`${API}/products`).set('Accept-Encoding', 'identity');
+    expect(plain.headers['content-encoding']).toBeUndefined();
+    const file = await request(ctx.app).get(photo).set('Accept-Encoding', 'gzip');
+    expect(file.status).toBe(200);
+    expect(file.headers['content-encoding']).toBeUndefined();
   });
 });
