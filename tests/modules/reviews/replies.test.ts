@@ -73,11 +73,14 @@ describe('replies to reviews', () => {
     const other = await addProduct(ctx, admin, { name: 'Phone B' });
     ctx.db.prepare('UPDATE products SET is_hidden = 1 WHERE id = ?').run(productId);
     expect((await all(`?product=${productId}`)).body).toMatchObject({
-      total: 1,
+      pagination: { total: 1 },
       items: [{ id: reviewId, product: { id: productId } }],
     });
-    expect((await all(`?product=${productId}&rating=5`)).body.total).toBe(0);
-    expect((await all(`?product=${other}`)).body).toMatchObject({ total: 0, items: [] });
+    expect((await all(`?product=${productId}&rating=5`)).body.items).toEqual([]);
+    expect((await all(`?product=${other}`)).body).toMatchObject({
+      pagination: { total: 0 },
+      items: [],
+    });
   });
 
   it('are refused without text, for unknown reviews and for customers', async () => {
