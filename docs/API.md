@@ -214,10 +214,16 @@ The email is the sign-in name, so changing it takes two steps:
 
 `rating` is the average score from 1 to 5 with one decimal, `0` while nobody has rated the product. `ratingCount` is the number of reviews.
 
-**Product** is ProductSummary plus `createdAt`, `updatedAt`, `specs` and `photos`, the photos besides `imageUrl`, oldest first:
+**Product** is ProductSummary plus `createdAt`, `updatedAt`, `specs`, `model`, `versionName`, `versions` and `photos`, the photos besides `imageUrl`, oldest first:
 
 ```json
 {
+  "model": "Demo Plus",
+  "versionName": "128 GB",
+  "versions": [
+    { "id": "0a4f...", "versionName": "128 GB", "price": 8490000, "stock": 26, "imageUrl": "/uploads/1b2c.webp" },
+    { "id": "77d1...", "versionName": "256 GB", "price": 9990000, "stock": 8, "imageUrl": "/uploads/5e6f.webp" }
+  ],
   "photos": [{ "id": "4f0c...", "url": "/uploads/9a7e.webp" }],
   "specs": {
     "screenSize": "6.7 inch",
@@ -275,6 +281,8 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 }
 ```
 
+`versions` lists every version, the product itself too, from the cheapest up, and is empty when `model` is `null`. Each version is a product with its own price, stock, photos and reviews: to switch, load the product with that `id`, and put that `id` in the cart. Lists show each version as a product. Customers do not see hidden versions in `versions`; admins do.
+
 **AdminProductSummary** and **AdminProduct** are ProductSummary and Product with one field more, `isHidden`. A hidden product is not on sale for now: customers do not find it anywhere, `GET /products/:id` answers 404 and it cannot be ordered. It keeps its photos, reviews and history, and comes back to the carts and favourites that held it once it is shown again.
 
 `GET /admin/products` takes the parameters of `GET /products`, and `isHidden`: `true` for the hidden products only, `false` for the others only, both without it. `GET /admin/products/:id` also finds a hidden product, so an edit screen should load from here.
@@ -295,6 +303,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 - `specs` and each field inside it are optional, at most 300 characters each; a missing one is stored as `""`
 - `originalPrice` optional, higher than `price`. Send `null` to end a sale. A `price` raised to it or above ends the sale as well
 - `isHidden` optional, `false` for a new product. Add one with `true` to finish it before customers see it
+- `model` and `versionName` optional, 1 to 100 and 1 to 60 characters, both or neither. Products of one brand with the same `model` (upper and lower case count as equal) are versions of one phone. Send `null` for both to take a product out
 - `sold`, `rating` and `ratingCount` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.

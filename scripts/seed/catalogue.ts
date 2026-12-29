@@ -106,6 +106,27 @@ function phone(
   };
 }
 
+/** Another storage size of a phone in the catalogue. */
+function version(of: SamplePhone, rom: string, price: number, stock: number): SamplePhone {
+  const { product } = of;
+  const name = `${product.name} ${rom}`;
+  const specs = { ...product.specs, rom };
+  return {
+    ...of,
+    product: { ...product, name, price, originalPrice: undefined, stock, versionName: rom, specs },
+  };
+}
+
+function withVersions(
+  first: SamplePhone,
+  ...others: [rom: string, price: number, stock: number][]
+) {
+  const { product } = first;
+  const versionName = product.specs?.rom;
+  const main = { ...first, product: { ...product, model: product.name, versionName } };
+  return [...others.map((other) => version(main, ...other)), main];
+}
+
 export const catalogue: SamplePhone[] = [
   phone('Nokia Demo Classic', 'Nokia', 'entry', 1_990_000, 40, 215),
   phone('Realme Demo Go', 'Realme', 'entry', 3_290_000, 35, 48),
@@ -118,8 +139,16 @@ export const catalogue: SamplePhone[] = [
   phone('Xiaomi Demo Ultra', 'Xiaomi', 'top', 24_990_000, 0, 2),
   phone('Samsung Demo Lite', 'Samsung', 'entry', 4_290_000, 45, 240),
   phone('Samsung Demo Plus', 'Samsung', 'middle', 10_990_000, 20, 262),
-  phone('Samsung Demo Ultra', 'Samsung', 'top', 29_990_000, 9, 280, 33_990_000),
+  ...withVersions(phone('Samsung Demo Ultra', 'Samsung', 'top', 29_990_000, 9, 280, 33_990_000), [
+    '1 TB',
+    37_990_000,
+    5,
+  ]),
   phone('iPhone Demo Mini', 'iPhone', 'middle', 14_990_000, 15, 330, 16_990_000),
-  phone('iPhone Demo', 'iPhone', 'middle', 21_990_000, 17, 345),
+  ...withVersions(
+    phone('iPhone Demo', 'iPhone', 'middle', 21_990_000, 17, 345),
+    ['512 GB', 27_990_000, 6],
+    ['1 TB', 32_990_000, 0],
+  ),
   phone('iPhone Demo Max', 'iPhone', 'top', 35_990_000, 3, 305),
 ];

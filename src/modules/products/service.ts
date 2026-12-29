@@ -39,6 +39,15 @@ const HOUR_MS = 60 * 60 * 1000;
 /** Besides the main photo. */
 const MAX_PHOTOS = 8;
 
+/** A model without a name for the version could not be told from the others, and the reverse groups nothing. */
+function requireNamedVersion(model: string | null | undefined, name: string | null | undefined) {
+  if (Boolean(model) === Boolean(name)) return;
+  const field = model ? 'versionName' : 'model';
+  throw new ApiError(400, 'VALIDATION_ERROR', 'The request is not valid', [
+    { field, message: 'model and versionName go together' },
+  ]);
+}
+
 export class ProductService {
   constructor(
     private readonly products: ProductRepository,
@@ -79,7 +88,7 @@ export class ProductService {
 
   get(id: string) {
     const row = this.require(id);
-    return toProduct(row, this.products.listPhotos(id));
+    return toProduct(row, this.products.listPhotos(id), this.products.versionsOf(row, false));
   }
 
   /** For admins: the hidden products too. */
@@ -94,6 +103,7 @@ export class ProductService {
   }
 
   async create(admin: UserRow, input: CreateProductInput, image?: Buffer) {
+    requireNamedVersion(input.model, input.versionName);
     const now = new Date().toISOString();
     const id = randomUUID();
     const row: ProductRow = {
@@ -105,6 +115,8 @@ export class ProductService {
       original_price: input.originalPrice ?? null,
       is_hidden: input.isHidden ?? false,
       stock: input.stock,
+      model: input.model ?? null,
+      version_name: input.versionName ?? null,
       sold: 0,
       rating: 0,
       rating_count: 0,
@@ -137,6 +149,9 @@ export class ProductService {
         { field: 'originalPrice', message: `Must be higher than the price, ${price}` },
       ]);
     }
+    const model = input.model === undefined ? current.model : input.model;
+    const versionName = input.versionName === undefined ? current.version_name : input.versionName;
+    requireNamedVersion(model, versionName);
     const original =
       input.originalPrice === undefined ? current.original_price : input.originalPrice;
     const row: ProductRow = {
@@ -148,6 +163,8 @@ export class ProductService {
       // A price raised to the old one or above ends the sale.
       original_price: original !== null && original > price ? original : null,
       stock: input.stock ?? current.stock,
+      model,
+      version_name: versionName,
       is_hidden: input.isHidden ?? current.is_hidden,
       specs: JSON.stringify(mergeSpecs(input.specs, JSON.parse(current.specs) as Specs)),
       updated_at: new Date().toISOString(),
@@ -303,7 +320,8 @@ export class ProductService {
   }
 
   private present(row: ProductRow) {
-    return toAdminProduct(row, this.products.listPhotos(row.id));
+    const versions = this.products.versionsOf(row, true);
+    return toAdminProduct(row, this.products.listPhotos(row.id), versions);
   }
 
   private requireRoomForPhoto(id: string) {

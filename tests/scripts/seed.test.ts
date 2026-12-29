@@ -10,7 +10,7 @@ it('fills an empty shop once', async () => {
     admin: { email: 'admin@example.com', password: PASSWORD },
     customer: { email: 'customer@example.com', password: PASSWORD },
   };
-  expect(await seed(services, accounts)).toEqual({ products: 15, orders: 6 });
+  expect(await seed(services, accounts)).toEqual({ products: 18, orders: 6 });
   expect(await seed(services, accounts)).toEqual({ products: 0, orders: 0 });
 
   const { sections } = (await request(app).get(`${API}/products/home`)).body;

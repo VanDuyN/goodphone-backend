@@ -60,6 +60,8 @@ export const products = sqliteTable('products', {
   rating_count: integer().notNull().default(0),
   original_price: integer(),
   is_hidden: integer({ mode: 'boolean' }).notNull().default(false),
+  model: text(),
+  version_name: text(),
 });
 
 export const cartItems = sqliteTable(

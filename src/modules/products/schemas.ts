@@ -43,6 +43,8 @@ const fields = {
   originalPrice: price.nullish(),
   stock: z.number().int().min(0).max(100_000),
   isHidden: z.boolean().optional(),
+  model: z.string().trim().min(1).max(100).nullish(),
+  versionName: z.string().trim().min(1).max(60).nullish(),
   specs: specsSchema.optional(),
 };
 
@@ -129,6 +131,22 @@ export const productSchema = productSummarySchema
         z.ZodString
       >,
     ),
+    model: z
+      .string()
+      .nullable()
+      .meta({ description: 'Shared by the versions of one phone, null when there is only one' }),
+    versionName: z.string().nullable().meta({ description: 'Such as `256 GB, black`' }),
+    versions: z
+      .array(
+        z.object({
+          id: z.string(),
+          versionName: z.string(),
+          price: z.number().int(),
+          stock: z.number().int(),
+          imageUrl: z.string().nullable(),
+        }),
+      )
+      .meta({ description: 'All versions with this one, cheapest first; empty without a model' }),
     photos: z.array(z.object({ id: z.string(), url: z.string() })).meta({
       description: 'Photos besides imageUrl, oldest first',
     }),

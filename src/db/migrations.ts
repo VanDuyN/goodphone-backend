@@ -390,4 +390,13 @@ export const migrations: Migration[] = [
       ) STRICT, WITHOUT ROWID;
     `,
   },
+  {
+    id: 23,
+    name: 'versions of a phone',
+    sql: `
+      ALTER TABLE products ADD COLUMN model TEXT COLLATE NOCASE;
+      ALTER TABLE products ADD COLUMN version_name TEXT;
+      CREATE INDEX products_by_model ON products(model) WHERE model IS NOT NULL;
+    `,
+  },
 ];

@@ -127,7 +127,7 @@ TOKEN=$(field accessToken)
 ADMIN_TOKEN=$TOKEN
 call 201 POST "$API/admin/products" -F 'data={"name":"Smoke phone","brand":"Nokia","price":1000000,"stock":3}' -F "image=@$WORK/phone.png;type=image/png"
 NEW_PRODUCT=$(field id)
-json 200 PATCH "$API/admin/products/$NEW_PRODUCT" '{"price":1100000,"originalPrice":1300000,"isHidden":true}'
+json 200 PATCH "$API/admin/products/$NEW_PRODUCT" '{"price":1100000,"originalPrice":1300000,"isHidden":true,"model":"Smoke","versionName":"64 GB"}'
 call 200 GET "$API/admin/products?isHidden=true"
 call 200 GET "$API/admin/products/$NEW_PRODUCT"
 call 404 GET "$API/products/$NEW_PRODUCT"
