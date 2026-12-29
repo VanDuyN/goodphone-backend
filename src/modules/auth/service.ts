@@ -2,8 +2,10 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { Config } from '../../config.js';
 import type { Db } from '../../db/index.js';
-import { conflict, unauthorized } from '../../lib/errors.js';
+import { ApiError, conflict, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
+import { OrderRepository } from '../orders/repository.js';
+import { ReviewRepository } from '../reviews/repository.js';
 import { UserRepository, type UserRow } from './repository.js';
 import type {
   ChangePasswordInput,
@@ -31,6 +33,8 @@ export function toUser(row: UserRow) {
 
 export class AuthService {
   private readonly users: UserRepository;
+  private readonly orders: OrderRepository;
+  private readonly reviews: ReviewRepository;
   private decoyHash: Promise<string> | undefined;
 
   constructor(
@@ -38,6 +42,8 @@ export class AuthService {
     private readonly config: Config,
   ) {
     this.users = new UserRepository(db);
+    this.orders = new OrderRepository(db);
+    this.reviews = new ReviewRepository(db);
   }
 
   async register(input: RegisterInput) {
@@ -146,6 +152,26 @@ export class AuthService {
       this.users.updatePassword(user.id, hash, new Date().toISOString());
       this.users.deleteRefreshTokensOfUser(user.id);
     })();
+  }
+
+  async deleteAccount(user: UserRow, password: string) {
+    if (user.role === 'admin') {
+      throw new ApiError(403, 'FORBIDDEN', 'An admin account cannot be deleted in the app');
+    }
+    if (!(await verifyPassword(password, user.password_hash))) throw this.invalidCredentials();
+    this.db
+      .transaction(() => {
+        if (this.users.findById(user.id)?.password_hash !== user.password_hash) {
+          throw this.invalidCredentials();
+        }
+        if (this.orders.countOpen(user.id) > 0) {
+          throw conflict('ORDERS_IN_PROGRESS', 'Finish or cancel every order first');
+        }
+        this.orders.removePersonalData(user.id);
+        this.reviews.deleteAllByUser(user.id);
+        this.users.delete(user.id);
+      })
+      .immediate();
   }
 
   private openSession(user: UserRow, familyId: string = randomUUID()) {

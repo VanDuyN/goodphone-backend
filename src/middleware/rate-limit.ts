@@ -51,7 +51,7 @@ export const limitLogins = (): RequestHandler[] => [
 export const limitRegistrations = () => limiter({ minutes: 60, limit: 20 });
 
 /** Needs `requireUser` in front of it. */
-export const limitPasswordChanges = () =>
+export const limitPasswordChecks = () =>
   limiter({
     minutes: 15,
     limit: 10,
