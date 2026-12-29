@@ -6,6 +6,8 @@ import type { Db } from './db/index.js';
 import { ImageStore } from './lib/images.js';
 import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { addressRoutes } from './modules/addresses/routes.js';
+import { AddressService } from './modules/addresses/service.js';
 import { authRoutes, profileRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
 import { cartRoutes } from './modules/cart/routes.js';
@@ -50,6 +52,7 @@ export function createApp({ config, db }: AppDeps): Express {
   v1.use('/me', profileRoutes(auth, guards));
   v1.use(productRoutes(products));
   v1.use('/cart', cartRoutes(new CartService(db), guards));
+  v1.use('/addresses', addressRoutes(new AddressService(db), guards));
   v1.use('/admin/products', adminProductRoutes(products, guards));
   app.use('/api/v1', v1);
 

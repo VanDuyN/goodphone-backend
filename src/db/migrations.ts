@@ -74,4 +74,23 @@ export const migrations: Migration[] = [
       CREATE INDEX cart_items_product ON cart_items(product_id);
     `,
   },
+  {
+    id: 4,
+    name: 'addresses',
+    sql: `
+      CREATE TABLE addresses (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        label TEXT NOT NULL,
+        street TEXT NOT NULL,
+        ward TEXT NOT NULL,
+        district TEXT NOT NULL,
+        city TEXT NOT NULL,
+        is_default INTEGER NOT NULL CHECK (is_default IN (0, 1)),
+        created_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX addresses_user ON addresses(user_id);
+      CREATE UNIQUE INDEX addresses_one_default ON addresses(user_id) WHERE is_default = 1;
+    `,
+  },
 ];
