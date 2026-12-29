@@ -16,6 +16,8 @@ import { adminOrderRoutes, orderRoutes } from './modules/orders/routes.js';
 import { OrderService } from './modules/orders/service.js';
 import { adminProductRoutes, productRoutes } from './modules/products/routes.js';
 import { ProductService } from './modules/products/service.js';
+import { adminReviewRoutes, reviewRoutes } from './modules/reviews/routes.js';
+import { ReviewService } from './modules/reviews/service.js';
 
 export interface AppDeps {
   config: Config;
@@ -51,15 +53,19 @@ export function createApp({ config, db }: AppDeps): Express {
   const addresses = new AddressService(db);
   const orders = new OrderService(db, addresses, config.shippingFee);
 
+  const reviews = new ReviewService(db);
+
   const v1 = Router();
   v1.use('/auth', authRoutes(auth));
   v1.use('/me', profileRoutes(auth, guards));
   v1.use(productRoutes(products));
+  v1.use(reviewRoutes(reviews, guards));
   v1.use('/cart', cartRoutes(new CartService(db), guards));
   v1.use('/addresses', addressRoutes(addresses, guards));
   v1.use('/orders', orderRoutes(orders, guards));
   v1.use('/admin/products', adminProductRoutes(products, guards));
   v1.use('/admin/orders', adminOrderRoutes(orders, guards));
+  v1.use('/admin/reviews', adminReviewRoutes(reviews, guards));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);

@@ -144,4 +144,22 @@ export const migrations: Migration[] = [
       CREATE INDEX order_items_product ON order_items(product_id);
     `,
   },
+  {
+    id: 6,
+    name: 'reviews',
+    sql: `
+      CREATE TABLE reviews (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL REFERENCES products(id),
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+        comment TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE (product_id, user_id)
+      ) STRICT;
+      CREATE INDEX reviews_newest ON reviews(product_id, created_at DESC, id);
+      ALTER TABLE products ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];

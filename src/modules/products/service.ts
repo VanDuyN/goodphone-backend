@@ -21,7 +21,8 @@ export function toProductSummary(row: ProductRow) {
     price: row.price,
     stock: row.stock,
     sold: row.sold,
-    rating: row.rating,
+    rating: Math.round(row.rating * 10) / 10,
+    ratingCount: row.rating_count,
     imageUrl: row.image_url,
   };
 }
@@ -95,6 +96,7 @@ export class ProductService {
       stock: input.stock,
       sold: 0,
       rating: 0,
+      rating_count: 0,
       image_url: image ? await this.images.save(image) : null,
       specs: JSON.stringify(mergeSpecs(input.specs)),
       created_at: now,

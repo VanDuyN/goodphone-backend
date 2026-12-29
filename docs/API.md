@@ -53,7 +53,7 @@ Every error, whatever the route, has this shape:
 |---|---|
 | 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL` |
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
-| 403 | `FORBIDDEN` |
+| 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
 | 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
@@ -163,12 +163,13 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
   "price": 8990000,
   "stock": 25,
   "sold": 3,
-  "rating": 0,
+  "rating": 4.3,
+  "ratingCount": 3,
   "imageUrl": "/uploads/c1d2.png"
 }
 ```
 
-`rating` is the average score, `0` while nobody has rated the product.
+`rating` is the average score from 1 to 5 with one decimal, `0` while nobody has rated the product. `ratingCount` is the number of reviews.
 
 **Product** is ProductSummary plus `createdAt`, `updatedAt` and `specs`:
 
@@ -240,7 +241,7 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 - `name` 1 to 150 characters, `brand` 1 to 50, `price` from 1 to 1000000000, `stock` from 0 to 100000
 - `specs` and each field inside it are optional, at most 300 characters each; a missing one is stored as `""`
-- `sold` and `rating` cannot be set by a client
+- `sold`, `rating` and `ratingCount` cannot be set by a client
 
 `PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
 
@@ -249,6 +250,31 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 `PUT /admin/products/:id/image` is `multipart/form-data` with one file part `image`: JPEG, PNG or WebP, at most 5 MB. The type is checked from the file content, not from its name → 400 `INVALID_UPLOAD`. The new image gets a new URL, so image caches in the app never show the old one.
 
 `DELETE /admin/products/:id` hides the product from every list, removes it from all carts and makes `GET /products/:id` answer 404. Existing orders keep their own copy of its name, image and price.
+
+## Reviews
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /products/:id/reviews` | public | 200 page of Review, newest first |
+| `GET /products/:id/reviews/me` | user | 200 `{ "canReview": true, "review": Review or null }` |
+| `PUT /products/:id/reviews/me` | user | 200 Review |
+| `DELETE /products/:id/reviews/me` | user | 204, also when there was no review |
+| `DELETE /admin/reviews/:id` | admin | 204 |
+
+**Review**
+
+```json
+{
+  "id": "e77a...",
+  "rating": 5,
+  "comment": "Fast delivery, good battery",
+  "authorName": "An N.",
+  "createdAt": "2026-12-29T16:45:00.000Z",
+  "updatedAt": "2026-12-29T16:45:00.000Z"
+}
+```
+
+Only a customer with a `completed` order that contains the product may write one; `canReview` says so in advance, to show or hide the button. Otherwise → 403 `NOT_PURCHASED`. `PUT` takes `{ "rating", "comment" }`: `rating` is a whole number from 1 to 5, `comment` is optional and at most 500 characters. Each customer has one review per product, so sending it again replaces it and keeps its place in the list. `authorName` is the first name and the first letter of the family name; reviews never carry an account id or email.
 
 ## Cart
 
