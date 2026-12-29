@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { is } from 'drizzle-orm';
 import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { expect, it } from 'vitest';
@@ -50,5 +51,26 @@ it.each(tables)('describes the columns of $name as they are', ({ name, columns, 
       default: column.dflt_value,
       key: column.pk > 0,
     })),
+  );
+});
+
+it('lists every table and column in docs/DATA-MODEL.md', () => {
+  const document = readFileSync(new URL('../../docs/DATA-MODEL.md', import.meta.url), 'utf8');
+  const described = [...document.matchAll(/^### `(\w+)`$([^#]+)/gm)].map(([, name, text = '']) => {
+    const columns = /^Columns: (.+)\.$/m.exec(text)?.[1] ?? '';
+    return [name, [...columns.matchAll(/`(\w+)`/g)].map(([, column]) => column).sort()];
+  });
+
+  const db = openDatabase(':memory:');
+  const actual = db
+    .prepare<[], { name: string; columns: string }>(
+      `SELECT t.name, group_concat(c.name) AS columns
+       FROM sqlite_master t, pragma_table_info(t.name) c
+       WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%' GROUP BY t.name`,
+    )
+    .all();
+  db.close();
+  expect(Object.fromEntries(described)).toEqual(
+    Object.fromEntries(actual.map(({ name, columns }) => [name, columns.split(',').sort()])),
   );
 });

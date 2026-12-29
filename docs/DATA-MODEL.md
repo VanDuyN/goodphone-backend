@@ -1,0 +1,100 @@
+# Data model
+
+One SQLite file. The tables are created by the numbered migrations in `src/db/migrations.ts` and
+described for TypeScript in `src/db/schema.ts`. Tests compare the three: the migrations, that
+description, and the names in this file.
+
+```mermaid
+erDiagram
+  users ||--o{ refresh_tokens : "is signed in with"
+  users ||--o{ addresses : saves
+  users ||--o{ cart_items : "has in the cart"
+  users ||--o{ favourites : likes
+  users ||--o{ reviews : writes
+  users |o--o{ orders : places
+  orders ||--|{ order_items : contains
+  orders ||--|{ order_events : "went through"
+  users |o--o{ order_events : did
+  products ||--o{ cart_items : ""
+  products ||--o{ favourites : ""
+  products ||--o{ reviews : ""
+  products ||--o{ order_items : "was sold as"
+```
+
+## Conventions
+
+- Ids are random UUIDs, except where two foreign keys already name the row.
+- Money is a whole number of VND. There are no decimals to round.
+- Times are ISO 8601 text in UTC, so they sort as text. Days in the statistics are days in Vietnam.
+- Columns that end in `_search` hold the text without accents and in lower case, so that `nguyen` finds `Nguyễn`.
+- The database repeats the important rules as `CHECK`: stock is never negative, a total is always subtotal plus shipping, a status is one of the known ones.
+
+## Tables
+
+### `users`
+
+Customers and admins. `email` is unique and kept in lower case. `role` decides what an account may do and is read on every request. `token_version` goes up when the password changes, which ends all access tokens given out before.
+
+Columns: `id`, `email`, `password_hash`, `first_name`, `last_name`, `phone`, `role`, `token_version`, `created_at`, `updated_at`.
+
+### `refresh_tokens`
+
+One row per refresh token, stored as a hash. All tokens that follow from one sign-in share a `family_id`. Using a token a second time deletes its family, because one of the two users stole it.
+
+Columns: `token_hash`, `user_id`, `family_id`, `expires_at`, `used_at`.
+
+### `products`
+
+`specs` is a JSON object of texts such as RAM and battery: they are shown, never searched or added up. A deleted product keeps its row with `deleted_at`, because old orders point to it. `sold`, `rating` and `rating_count` are kept up to date by orders and reviews, so a list does not have to count.
+
+Columns: `id`, `name`, `name_search`, `brand`, `price`, `stock`, `sold`, `rating`, `rating_count`, `image_url`, `specs`, `created_at`, `updated_at`, `deleted_at`.
+
+### `cart_items`
+
+What a signed-in customer wants to buy. It has no price: the cart always shows the price of today.
+
+Columns: `user_id`, `product_id`, `quantity`, `added_at`.
+
+### `favourites`
+
+Columns: `user_id`, `product_id`, `added_at`.
+
+### `addresses`
+
+The address book. An index allows one default per account.
+
+Columns: `id`, `user_id`, `label`, `street`, `ward`, `district`, `city`, `is_default`, `created_at`.
+
+### `orders`
+
+`user_id` is empty for a guest and after an account is deleted. The recipient and the address are copied into the order, so editing the address book changes nothing that is already on its way. `request_key` and `request_hash` recognise an order that is sent twice.
+
+Columns: `id`, `code`, `user_id`, `status`, `cancelled_by`, `cancel_reason`, `recipient_name`, `recipient_search`, `phone`, `street`, `ward`, `district`, `city`, `note`, `subtotal`, `shipping_fee`, `total`, `payment_method`, `payment_status`, `payment_reference`, `created_at`, `confirmed_at`, `shipped_at`, `delivered_at`, `completed_at`, `cancelled_at`, `request_key`, `request_hash`.
+
+### `order_items`
+
+The name, photo and price of the moment of purchase. `position` keeps the order in which the lines were sent.
+
+Columns: `order_id`, `product_id`, `position`, `name`, `image_url`, `unit_price`, `quantity`.
+
+### `order_events`
+
+Every step of an order, with who did it. `user_id` becomes empty when that account is deleted; `actor` still says whether it was a customer, a guest or an admin.
+
+Columns: `order_id`, `position`, `status`, `actor`, `user_id`, `created_at`.
+
+### `reviews`
+
+One per customer and product, only for a product that the customer received.
+
+Columns: `id`, `product_id`, `user_id`, `rating`, `comment`, `created_at`, `updated_at`.
+
+### `schema_migrations`
+
+Which migrations this file already had. The server applies the missing ones when it starts.
+
+Columns: `id`, `name`, `applied_at`.
+
+## When an account is deleted
+
+Its tokens, addresses, cart, favourites and reviews go. Its orders stay, because the shop needs them for its books, but without the account, the name, the phone number, the street and the note. An account with an order on its way cannot be deleted.

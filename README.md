@@ -36,7 +36,7 @@ npm run seed    # demo products, orders and two accounts
 npm run dev     # http://localhost:4000
 ```
 
-Check it with `curl http://localhost:4000/health`.
+Check it with `curl http://localhost:4000/health`. When something does not work, see [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md), which also explains backups.
 
 The two demo accounts, one admin and one customer, are the `SEED_*` values in [`.env.example`](.env.example). They are meant for a local database only, and `npm run seed` refuses to run in production. The product pictures are drawn by the seed script.
 
@@ -100,7 +100,7 @@ src/
 
 While the server runs, <http://localhost:4000/docs> shows every route, lets you try it, and links the OpenAPI file at `/docs/openapi.json`. It is made from the schemas that check the requests, and in the tests every answer is compared with it.
 
-The full contract, with the rules behind the fields and error codes, is in [`docs/API.md`](docs/API.md). The rules behind the structure are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and what is still missing is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+The full contract, with the rules behind the fields and error codes, is in [`docs/API.md`](docs/API.md). The rules behind the structure are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), the tables are in [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md), and what is still missing is in [`docs/ROADMAP.md`](docs/ROADMAP.md). [`CHANGELOG.md`](CHANGELOG.md) lists what changed.
 
 ## Put it on a server
 
