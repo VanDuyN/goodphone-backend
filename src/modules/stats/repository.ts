@@ -36,6 +36,11 @@ export class StatsRepository {
       .all();
   }
 
+  /** Orders whose return is in this step. */
+  countReturns(status: 'requested' | 'accepted'): number {
+    return this.db.$count(orders, eq(orders.return_status, status));
+  }
+
   /** Completed orders in a span of time, per calendar day in Vietnam. Days without any are left out. */
   salesByDay(since: string, before?: string): DaySales[] {
     const day = sql<string>`date(${orders.completed_at}, '+7 hours')`;

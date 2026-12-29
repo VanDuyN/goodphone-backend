@@ -26,6 +26,7 @@ export const statsSchema = z
     salesByDay: z.array(daySales),
     lowStock: z.array(productSummarySchema),
     lowStockTotal: z.number().int(),
+    openReturns: z.object({ requested: z.number().int(), accepted: z.number().int() }),
   })
   .meta({ id: 'Stats' });
 

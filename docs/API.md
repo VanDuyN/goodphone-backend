@@ -783,13 +783,16 @@ Blocking signs the customer out everywhere: the next request with an old token g
   "revenueMonth": 96480000,
   "salesByDay": [{ "day": "2026-12-24", "orders": 2, "revenue": 15040000 }],
   "lowStock": [],
-  "lowStockTotal": 0
+  "lowStockTotal": 0,
+  "openReturns": { "requested": 1, "accepted": 0 }
 }
 ```
 
 Revenue is the `total` of `completed` orders whose money was not given back, shipping fee included, counted on the day the order was completed. Days and months are those of Vietnam (UTC+7). `salesByDay` always has seven entries, oldest first, today last; days without sales are 0.
 
 `lowStock` holds up to 10 ProductSummary with 5 or fewer in stock, the fewest first, and `lowStockTotal` how many there are in all. The full list is `GET /products?maxStock=5&sort=stock_asc`.
+
+`openReturns` counts the returns that wait for the shop: `requested` for an answer, `accepted` for the phones and the refund. `GET /admin/orders?returnStatus=requested` lists them.
 
 **SalesReport**, for the query `?from=2026-12-01&to=2026-12-31`. Both days are required and included, from 2000 to 2100, and a report spans at most 366 days.
 
