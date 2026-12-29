@@ -4,6 +4,7 @@ import {
   adminOrderSchema,
   adminOrderSummarySchema,
   advanceOrderSchema,
+  cancelByLookupSchema,
   cancelOrderSchema,
   createOrderSchema,
   exportOrdersSchema,
@@ -62,6 +63,15 @@ export const orderDocs: ModuleDocs = {
     body: lookupOrderSchema,
     answer: orderSchema,
     errors: ['NOT_FOUND', 'TOO_MANY_REQUESTS'],
+  },
+  cancelOrderByLookup: {
+    method: 'post',
+    path: '/orders/lookup/cancel',
+    access: 'public',
+    summary: 'Cancel a guest order by its code and phone number',
+    body: cancelByLookupSchema,
+    answer: orderSchema,
+    errors: ['NOT_FOUND', 'INVALID_STATUS_CHANGE', 'TOO_MANY_REQUESTS'],
   },
   listOrders: {
     method: 'get',

@@ -61,6 +61,8 @@ export const lookupOrderSchema = z.object({
   phone: phoneSchema,
 });
 
+export const cancelByLookupSchema = lookupOrderSchema.extend(cancelOrderSchema.shape);
+
 export const listOrdersSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   group: z.enum(['active', 'completed', 'cancelled']).optional(),
@@ -83,6 +85,7 @@ export const advanceOrderSchema = z.object({ from: z.enum(ORDER_STATUSES) });
 export type Purchase = z.infer<typeof quoteSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type LookupOrderInput = z.infer<typeof lookupOrderSchema>;
+export type CancelByLookupInput = z.infer<typeof cancelByLookupSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>;
 export type ListAllOrdersQuery = z.infer<typeof listAllOrdersSchema>;
 export type ExportOrdersQuery = z.infer<typeof exportOrdersSchema>;

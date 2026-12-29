@@ -22,6 +22,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Order steps for admins and customers, cancelling with a reason, and a history of who did what
 - Orders that were delivered seven days ago are completed by the server when the customer never confirms
 - Reviews by customers who received the product, an average rating and replies of the shop
+- Guests can cancel their order with its code and phone number
 - Sales report for a span of days, with the best sellers
 - A mail to customers who wait for a sold-out phone when it is back
 - Customer list for admins, who can block an account, and shop statistics

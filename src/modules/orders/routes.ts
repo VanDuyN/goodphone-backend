@@ -3,6 +3,7 @@ import { currentUser, type AuthGuards } from '../../middleware/auth.js';
 import { limitGuestOrders, limitLookups } from '../../middleware/rate-limit.js';
 import {
   advanceOrderSchema,
+  cancelByLookupSchema,
   cancelOrderSchema,
   createOrderSchema,
   exportOrdersSchema,
@@ -16,6 +17,7 @@ import type { OrderService } from './service.js';
 
 export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
   const router = Router();
+  const lookupLimit = limitLookups();
 
   router.post('/quote', guards.optionalUser, (req, res) => {
     res.json(orders.quote(req.user, quoteSchema.parse(req.body)));
@@ -28,8 +30,12 @@ export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
     res.status(201).json(orders.create(req.user, createOrderSchema.parse(req.body), key));
   });
 
-  router.post('/lookup', limitLookups(), (req, res) => {
+  router.post('/lookup', lookupLimit, (req, res) => {
     res.json(orders.lookup(lookupOrderSchema.parse(req.body)));
+  });
+
+  router.post('/lookup/cancel', lookupLimit, (req, res) => {
+    res.json(orders.cancelByLookup(cancelByLookupSchema.parse(req.body)));
   });
 
   router.use(guards.requireUser);

@@ -172,7 +172,7 @@ describe('guests', () => {
   it('order without an account and find the order by code and phone', async () => {
     const id = await addProduct(ctx, admin);
     const order = (await buy(id, 1)).body;
-    expect(order).toMatchObject({ isGuest: true, allowedActions: [] });
+    expect(order).toMatchObject({ isGuest: true, allowedActions: ['cancel_by_lookup'] });
 
     const lookup = (code: string, phone: string) =>
       request(ctx.app).post(`${API}/orders/lookup`).send({ code, phone });
@@ -181,6 +181,42 @@ describe('guests', () => {
     expect(found.body).toEqual(order);
     expect((await lookup(order.code, '0987654321')).status).toBe(404);
     expect((await request(ctx.app).get(`${API}/orders/${order.id}`)).status).toBe(401);
+  });
+
+  it('cancel with the code, the phone and a reason', async () => {
+    const id = await addProduct(ctx, admin, { stock: 3 });
+    const { code } = (await buy(id, 2)).body;
+    const cancel = (body: object) =>
+      request(ctx.app)
+        .post(`${API}/orders/lookup/cancel`)
+        .send({ code, phone: '0912345678', reason: 'Ordered by mistake', ...body });
+
+    expect((await cancel({ phone: '0987654321' })).status).toBe(404);
+    expect((await cancel({ reason: 'no' })).status).toBe(400);
+    const cancelled = await cancel({});
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'customer',
+      cancelReason: 'Ordered by mistake',
+      allowedActions: [],
+    });
+    expect((await request(ctx.app).get(`${API}/products/${id}`)).body.stock).toBe(3);
+    expect((await cancel({})).body.error.code).toBe('INVALID_STATUS_CHANGE');
+  });
+
+  it('cannot cancel the order of an account', async () => {
+    const id = await addProduct(ctx, admin);
+    const customer = await signIn(ctx);
+    const order = (await placeOrder(ctx, { items: [{ productId: id, quantity: 1 }] }, customer))
+      .body;
+    const { code, phone } = order;
+    const found = await request(ctx.app).post(`${API}/orders/lookup`).send({ code, phone });
+    expect(found.body.allowedActions).toEqual([]);
+    const res = await request(ctx.app)
+      .post(`${API}/orders/lookup/cancel`)
+      .send({ code, phone, reason: 'Not my own order' });
+    expect(res.status).toBe(404);
   });
 
   it('are not created by a token that no longer works', async () => {

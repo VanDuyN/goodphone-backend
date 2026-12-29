@@ -61,7 +61,7 @@ These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The 
 | `/me/password`, `/me/email` and `/me/delete` together | 10 failures in 15 minutes per account |
 | `/me/email` | 10 requests an hour |
 | `/me/email/confirm` | 20 failures in 15 minutes |
-| `/orders/lookup` | 30 failures in 15 minutes |
+| `/orders/lookup` and `/orders/lookup/cancel` together | 30 failures in 15 minutes |
 | `/orders`, placing one without an account | 20 requests an hour |
 
 Limits without a "per" count per network address. Failures are answers with status 400 or higher; a success does not count.
@@ -439,6 +439,7 @@ For the button "tell me when it is back" on a sold-out phone. The server looks e
 | `POST /orders/quote` | public or user | 200 Quote |
 | `POST /orders` | public or user | 201 Order |
 | `POST /orders/lookup` | public | 200 Order |
+| `POST /orders/lookup/cancel` | public | 200 Order |
 | `GET /orders` | user | 200 page of OrderSummary |
 | `GET /orders/:id` | user | 200 Order |
 | `POST /orders/:id/cancel` | user | 200 Order |
@@ -574,7 +575,7 @@ Any other move → 409 `INVALID_STATUS_CHANGE`. A guest order has no `delivered`
 
 A customer with an account gets a mail (in Vietnamese) when the order is received, when it becomes `shipping`, and when the shop cancels it. Guests get none, and a server without `SMTP_URL` sends none.
 
-`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `confirm_received`. For an admin: `cancel`, `advance`. Through `lookup` it is always empty.
+`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `confirm_received`. For an admin: `cancel`, `advance`. For a guest, in the answers to `POST /orders` and `lookup`: `cancel_by_lookup`. `lookup` of an order that belongs to an account offers nothing.
 
 `GET /orders` returns the caller's own orders, newest first. Filters: `status` (one status), or `group` for the tabs of the app: `active` (everything not finished), `completed`, `cancelled`. Plus `page`, `limit`.
 
@@ -585,6 +586,8 @@ A customer with an account gets a mail (in Vietnamese) when the order is receive
 `POST /orders/:id/confirm-received` has no body. Allowed when the order is `delivered`; it becomes `completed`. A customer who never confirms leaves nothing open: the server completes an order seven days after the delivery (setting `COMPLETE_ORDERS_AFTER_DAYS`, 0 turns it off).
 
 `POST /orders/lookup` takes `{ "code", "phone" }` and is how a guest finds an order again. Both must match, otherwise 404. `0912345678`, `84912345678` and `+84912345678` count as the same number.
+
+`POST /orders/lookup/cancel` takes `{ "code", "phone", "reason" }` and cancels a guest order, under the same rule as `cancel`. An order of an account → 404: its owner signs in and uses `cancel`.
 
 ### Payment
 
