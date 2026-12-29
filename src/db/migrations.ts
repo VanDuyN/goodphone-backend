@@ -93,4 +93,55 @@ export const migrations: Migration[] = [
       CREATE UNIQUE INDEX addresses_one_default ON addresses(user_id) WHERE is_default = 1;
     `,
   },
+  {
+    id: 5,
+    name: 'orders',
+    sql: `
+      CREATE TABLE orders (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        user_id TEXT REFERENCES users(id),
+        status TEXT NOT NULL CHECK (status IN
+          ('pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled')),
+        cancelled_by TEXT CHECK (cancelled_by IN ('customer', 'admin')),
+        cancel_reason TEXT,
+        recipient_name TEXT NOT NULL,
+        recipient_search TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        street TEXT NOT NULL,
+        ward TEXT NOT NULL,
+        district TEXT NOT NULL,
+        city TEXT NOT NULL,
+        note TEXT NOT NULL,
+        subtotal INTEGER NOT NULL,
+        shipping_fee INTEGER NOT NULL,
+        total INTEGER NOT NULL CHECK (total = subtotal + shipping_fee),
+        payment_method TEXT NOT NULL CHECK (payment_method IN ('cod', 'mock_card')),
+        payment_status TEXT NOT NULL CHECK (payment_status IN ('unpaid', 'paid', 'refunded')),
+        payment_reference TEXT,
+        created_at TEXT NOT NULL,
+        confirmed_at TEXT,
+        shipped_at TEXT,
+        delivered_at TEXT,
+        completed_at TEXT,
+        cancelled_at TEXT,
+        CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
+      ) STRICT;
+      CREATE INDEX orders_user ON orders(user_id, created_at DESC);
+      CREATE INDEX orders_newest ON orders(created_at DESC, id);
+      CREATE INDEX orders_status ON orders(status, created_at DESC);
+
+      CREATE TABLE order_items (
+        order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL REFERENCES products(id),
+        position INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        image_url TEXT,
+        unit_price INTEGER NOT NULL,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        PRIMARY KEY (order_id, product_id)
+      ) STRICT, WITHOUT ROWID;
+      CREATE INDEX order_items_product ON order_items(product_id);
+    `,
+  },
 ];

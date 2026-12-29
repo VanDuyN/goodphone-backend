@@ -1,0 +1,46 @@
+export const ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'shipping',
+  'delivered',
+  'completed',
+  'cancelled',
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** The tabs of the order screens. */
+export const STATUS_GROUPS = {
+  active: ['pending', 'confirmed', 'shipping', 'delivered'],
+  completed: ['completed'],
+  cancelled: ['cancelled'],
+} as const satisfies Record<string, readonly OrderStatus[]>;
+
+export type StatusGroup = keyof typeof STATUS_GROUPS;
+
+/** The next step in the life of an order, or null when it is finished. */
+export function nextStatus(status: OrderStatus, isGuest: boolean): OrderStatus | null {
+  switch (status) {
+    case 'pending':
+      return 'confirmed';
+    case 'confirmed':
+      return 'shipping';
+    case 'shipping':
+      // A guest has no account to confirm the delivery with, so it ends here.
+      return isGuest ? 'completed' : 'delivered';
+    case 'delivered':
+      return 'completed';
+    case 'completed':
+    case 'cancelled':
+      return null;
+  }
+}
+
+export type Actor = 'customer' | 'admin';
+
+export function canCancel(status: OrderStatus, actor: Actor): boolean {
+  if (status === 'completed' || status === 'cancelled') return false;
+  return actor === 'admin' || status !== 'delivered';
+}
+
+export const canConfirmReceived = (status: OrderStatus) => status === 'delivered';
