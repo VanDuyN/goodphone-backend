@@ -36,8 +36,7 @@ const figures = async () => {
   const { stock, sold } = (await request(ctx.app).get(`${API}/products/${productId}`)).body;
   return { stock, sold };
 };
-const list = (query = '') =>
-  request(ctx.app).get(`${API}/admin/orders${query}`).set(admin.auth);
+const list = (query = '') => request(ctx.app).get(`${API}/admin/orders${query}`).set(admin.auth);
 const ids = async (query: string) =>
   (await list(query)).body.items.map((item: { id: string }) => item.id);
 

@@ -207,7 +207,9 @@ export class OrderService {
   }
 
   cancelAsCustomer(user: UserRow, id: string, reason: string) {
-    this.db.transaction(() => this.cancel(this.requireOwn(user, id), 'customer', reason)).immediate();
+    this.db
+      .transaction(() => this.cancel(this.requireOwn(user, id), 'customer', reason))
+      .immediate();
     return this.getForCustomer(user, id);
   }
 
@@ -340,7 +342,10 @@ export class OrderService {
   }
 
   private totals(lines: Line[]) {
-    const subtotal = lines.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
+    const subtotal = lines.reduce(
+      (sum, { product, quantity }) => sum + product.price * quantity,
+      0,
+    );
     return { subtotal, shippingFee: this.shippingFee, total: subtotal + this.shippingFee };
   }
 

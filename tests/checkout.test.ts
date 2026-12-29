@@ -192,10 +192,14 @@ describe('guests', () => {
 
   it('are not created by a token that no longer works', async () => {
     const id = await addProduct(ctx, admin);
-    const res = await placeOrder(ctx, { items: [{ productId: id, quantity: 1 }] }, {
-      ...customer,
-      auth: { Authorization: 'Bearer stale' },
-    });
+    const res = await placeOrder(
+      ctx,
+      { items: [{ productId: id, quantity: 1 }] },
+      {
+        ...customer,
+        auth: { Authorization: 'Bearer stale' },
+      },
+    );
     expect(res.status).toBe(401);
     expect(orderCount()).toBe(0);
   });

@@ -26,7 +26,8 @@ export class ImageStore {
   /** Stores the image under a new random name and returns its URL path. */
   async save(data: Buffer): Promise<string> {
     const extension = detectImageExtension(data);
-    if (!extension) throw badRequest('INVALID_UPLOAD', 'The image must be a JPEG, PNG or WebP file');
+    if (!extension)
+      throw badRequest('INVALID_UPLOAD', 'The image must be a JPEG, PNG or WebP file');
     const name = `${randomUUID()}.${extension}`;
     await writeFile(join(this.directory, name), data, { flag: 'wx' });
     return URL_PREFIX + name;

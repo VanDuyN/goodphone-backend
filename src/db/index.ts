@@ -22,9 +22,14 @@ export function migrate(db: Db): void {
     applied_at TEXT NOT NULL
   )`);
   const applied = new Set(
-    db.prepare<[], { id: number }>('SELECT id FROM schema_migrations').all().map((row) => row.id),
+    db
+      .prepare<[], { id: number }>('SELECT id FROM schema_migrations')
+      .all()
+      .map((row) => row.id),
   );
-  const record = db.prepare('INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)');
+  const record = db.prepare(
+    'INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)',
+  );
 
   for (const migration of migrations) {
     if (applied.has(migration.id)) continue;

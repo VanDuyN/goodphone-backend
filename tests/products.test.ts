@@ -131,8 +131,7 @@ describe('product administration', () => {
 
   it('hides a deleted product', async () => {
     const id = await addProduct(ctx, admin, { name: 'Gone soon' });
-    const remove = () =>
-      request(ctx.app).delete(`${API}/admin/products/${id}`).set(admin.auth);
+    const remove = () => request(ctx.app).delete(`${API}/admin/products/${id}`).set(admin.auth);
     expect((await remove()).status).toBe(204);
     expect((await remove()).status).toBe(404);
     expect((await get(`/products/${id}`)).status).toBe(404);
