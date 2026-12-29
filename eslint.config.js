@@ -45,6 +45,12 @@ export default tseslint.config(
     },
   },
   {
+    // Commands talk to a person; the server writes its log as JSON.
+    files: ['src/**/*.ts'],
+    ignores: ['src/create-admin.ts'],
+    rules: { 'no-console': 'error' },
+  },
+  {
     files: ['src/**/*.ts'],
     ignores: ['src/config.ts'],
     rules: {

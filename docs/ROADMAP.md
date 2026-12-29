@@ -20,7 +20,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Missing                                             | Why it matters                                                     | Status   |
 | --------------------------------------------------- | ------------------------------------------------------------------ | -------- |
 | Typed query layer (Drizzle)                         | A wrong column name is only noticed when the query runs            | xong `refactor/drizzle` |
-| pino and pino-http                                  | Log levels, redaction and errors in one JSON format                | chưa làm |
+| pino and pino-http                                  | Log levels, redaction and errors in one JSON format                | xong `feat/logging` |
 | OpenAPI from the schemas, page at `/docs`           | A client developer can try the API and generate code               | chưa làm |
 
 ## Bảo mật

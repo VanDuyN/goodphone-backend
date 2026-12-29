@@ -1,12 +1,13 @@
 import express, { Router, type Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import type { Container } from './container.js';
 import { pingDatabase, type Db } from './db/index.js';
 import { createAuthGuards } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
-import { requestLog, type WriteLine } from './middleware/request-log.js';
+import { requestLog } from './middleware/request-log.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { addressRoutes } from './modules/addresses/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
@@ -22,14 +23,13 @@ export interface AppDeps {
   config: Config;
   db: Db;
   services: Container;
-  /** Receives one line per request. Silent when left out. */
-  log?: WriteLine;
+  logger: Logger;
 }
 
-export function createApp({ config, db, services, log = () => undefined }: AppDeps): Express {
+export function createApp({ config, db, services, logger }: AppDeps): Express {
   const app = express();
   app.set('trust proxy', config.trustProxy);
-  app.use(requestLog(log));
+  app.use(requestLog(logger));
   app.use(helmet());
   // The Android app needs no CORS. It is for web pages, and only for the ones named here.
   if (config.corsOrigins.length > 0) {
