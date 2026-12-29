@@ -20,6 +20,7 @@ erDiagram
   products ||--o{ favourites : ""
   products ||--o{ product_photos : shows
   discounts |o--o{ orders : lowers
+  users ||--o{ mails : "is sent"
   products ||--o{ reviews : ""
   products ||--o{ order_items : "was sold as"
 ```
@@ -69,6 +70,12 @@ Columns: `user_id`, `product_id`, `quantity`, `added_at`.
 The codes a customer can type at the checkout. `value` is a percentage or an amount in dong, as `kind` says. The days are calendar days in Vietnam, both included. A code is switched off, never deleted, because orders point to it.
 
 Columns: `code`, `kind`, `value`, `max_amount`, `min_subtotal`, `starts_on`, `ends_on`, `max_uses`, `times_used`, `is_active`, `created_at`.
+
+### `mails`
+
+Mails about orders that the mail server has not taken yet. A row is written in the transaction of the change it tells about and goes when the mail is sent, after a day of failed tries, or with the account. Codes for a forgotten password are not kept here, because the database stores those only as a hash.
+
+Columns: `id`, `user_id`, `recipient`, `subject`, `body`, `tries`, `try_at`, `created_at`.
 
 ### `product_photos`
 

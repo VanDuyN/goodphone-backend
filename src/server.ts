@@ -11,6 +11,7 @@ const services = createContainer({ config, db, logger });
 const server = createApp({ config, db, services, logger }).listen(config.port, (error) => {
   if (error) throw error;
   logger.info({ port: config.port }, 'listening');
+  services.mailQueue.start();
 });
 
 /** Lets running requests finish, but not for longer than most hosts wait before they kill. */
@@ -19,10 +20,13 @@ function shutdown(signal: string) {
   setTimeout(() => {
     server.closeAllConnections();
   }, 8000).unref();
+  const mailsAtRest = services.mailQueue.stop();
   server.close(() => {
-    db.close();
-    logger.info('stopped');
-    process.exit(0);
+    void mailsAtRest.then(() => {
+      db.close();
+      logger.info('stopped');
+      process.exit(0);
+    });
   });
 }
 process.on('SIGINT', shutdown);

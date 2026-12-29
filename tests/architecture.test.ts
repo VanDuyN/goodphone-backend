@@ -22,6 +22,7 @@ const owners: Record<string, string> = {
   discounts: 'discounts',
   favourites: 'favourites',
   productPhotos: 'products',
+  mails: 'mail-queue',
   orderEvents: 'orders',
   orderItems: 'orders',
   orders: 'orders',
@@ -33,10 +34,10 @@ const owners: Record<string, string> = {
 };
 
 describe('modules', () => {
-  it('all have routes and a service', () => {
+  it('all have a service, and routes unless only other modules use them', () => {
+    const has = (name: string, file: string) => existsSync(new URL(`${name}/${file}`, root));
     const incomplete = modules.filter(
-      (name) =>
-        !['routes.ts', 'service.ts'].every((file) => existsSync(new URL(`${name}/${file}`, root))),
+      (name) => !has(name, 'service.ts') || (!has(name, 'routes.ts') && name !== 'mail-queue'),
     );
     expect(incomplete).toEqual([]);
   });
