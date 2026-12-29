@@ -78,6 +78,7 @@ src/
 | `presenter.ts`                | Turns a row into the JSON of the API                               | own row types, `lib`, another module's `index`                                  |
 | `openapi.ts` | Says about each route who may call it, what it takes and answers, and its error codes | `schemas.ts`, `lib`, another module's `index` |
 | `index.ts`                    | What other modules may use. Everything else is private             | own files                                                                       |
+| `orders/checkout.ts` | `CheckoutService`: from chosen phones to a saved order. `OrderService` has the rest of its life | as `service.ts` |
 | others, such as `status.ts`   | Pure rules of the subject, without input or output                 | `lib`                                                                           |
 
 A file that would be empty is left out. `lib` imports only packages and `lib`. No module imports

@@ -49,7 +49,7 @@ const anyOrder = {
  * an order in each state. A shop that already has products is left as it is.
  */
 export async function seed(
-  { addresses, auth, discounts, orders, products, reviews }: Container,
+  { addresses, auth, checkout, discounts, orders, products, reviews }: Container,
   accounts: { admin: SeedAccount; customer: SeedAccount },
 ): Promise<{ products: number; orders: number }> {
   const admin = await ensureUser(auth, accounts.admin, 'admin');
@@ -80,7 +80,7 @@ export async function seed(
   });
 
   const order = (user: UserRow | undefined, name: string, stop: OrderStatus, index: number) => {
-    const created = orders.create(user, {
+    const created = checkout.create(user, {
       items: [{ productId: ids[index] ?? '', quantity: 1 }],
       recipientName: name,
       phone: user?.phone ?? '0900000003',

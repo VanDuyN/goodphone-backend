@@ -23,7 +23,7 @@ describe('any mix of orders, cancellations and deliveries', () => {
   it.each([1, 2, 3, 4, 5])('keeps stock, sales and discounts right (seed %i)', async (seed) => {
     const { below, pick } = randomFrom(seed);
     const ctx = createTestApp();
-    const { orders, cart, auth, discounts } = ctx.services;
+    const { checkout, orders, cart, auth, discounts } = ctx.services;
     const adminSession = await signIn(ctx, 'admin');
     const sessions = [adminSession, await signIn(ctx), await signIn(ctx)];
     const [admin, ...customers] = sessions.map(({ email }) => {
@@ -62,14 +62,14 @@ describe('any mix of orders, cancellations and deliveries', () => {
           .map((productId) => ({ productId, quantity: 1 + below(4) }));
         const input = { ...delivery, items, discountCode: below(2) ? 'RANDOM' : undefined };
         if (items.length === 0) return;
-        orders.create(pick([undefined, ...customers]), createOrderSchema.parse(input));
+        checkout.create(pick([undefined, ...customers]), createOrderSchema.parse(input));
       },
       () => {
         const customer = pick(customers);
         const productId = pick(ids);
         cart.add(customer.id, { productId, quantity: 1 + below(3) });
         const input = { ...delivery, cartProductIds: [productId] };
-        orders.create(customer, createOrderSchema.parse(input));
+        checkout.create(customer, createOrderSchema.parse(input));
       },
       advance,
       advance,
@@ -81,7 +81,7 @@ describe('any mix of orders, cancellations and deliveries', () => {
     ];
 
     const first = { ...delivery, items: ids.map((productId) => ({ productId, quantity: 1 })) };
-    orders.create(undefined, createOrderSchema.parse(first));
+    checkout.create(undefined, createOrderSchema.parse(first));
 
     for (let step = 0; step < STEPS; step++) {
       const action = pick(steps);
