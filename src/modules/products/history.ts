@@ -11,6 +11,8 @@ function editableFields(row: ProductRow): Record<string, ProductChange['from']> 
     originalPrice: row.original_price,
     stock: row.stock,
     isHidden: row.is_hidden,
+    model: row.model,
+    versionName: row.version_name,
     imageUrl: row.image_url,
     ...Object.fromEntries(specs.map(([field, value]) => [`specs.${field}`, value])),
   };

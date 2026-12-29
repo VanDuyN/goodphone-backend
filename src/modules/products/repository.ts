@@ -11,6 +11,7 @@ import {
   lte,
   ne,
   notInArray,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -93,17 +94,36 @@ export class ProductRepository {
   }
 
   /** Phones of the same brand first, then the nearest in price. */
-  related({ id, brand, price }: ProductRow, limit: number): ProductRow[] {
+  related({ id, brand, price, model }: ProductRow, limit: number): ProductRow[] {
+    // The other versions are already on the screen of the product.
+    const isOtherModel = model ? or(isNull(products.model), ne(products.model, model)) : undefined;
     return this.db
       .select()
       .from(products)
-      .where(and(shownToCustomers(), gt(products.stock, 0), ne(products.id, id)))
+      .where(and(shownToCustomers(), gt(products.stock, 0), ne(products.id, id), isOtherModel))
       .orderBy(
         desc(eq(products.brand, brand)),
         asc(sql`abs(${products.price} - ${price})`),
         products.id,
       )
       .limit(limit)
+      .all();
+  }
+
+  /** The product itself is one of them. Hidden ones only for admins. */
+  versionsOf({ brand, model }: ProductRow, withHidden: boolean): ProductRow[] {
+    if (model === null) return [];
+    return this.db
+      .select()
+      .from(products)
+      .where(
+        and(
+          withHidden ? isNull(products.deleted_at) : shownToCustomers(),
+          eq(products.model, model),
+          eq(products.brand, brand),
+        ),
+      )
+      .orderBy(asc(products.price), products.id)
       .all();
   }
 
@@ -136,9 +156,22 @@ export class ProductRepository {
   update({ id, ...row }: ProductRow) {
     const { name, name_search, brand, price, original_price, stock, specs, is_hidden, updated_at } =
       row;
+    const { model, version_name } = row;
     this.db
       .update(products)
-      .set({ name, name_search, brand, price, original_price, stock, specs, is_hidden, updated_at })
+      .set({
+        name,
+        name_search,
+        brand,
+        price,
+        original_price,
+        stock,
+        specs,
+        is_hidden,
+        model,
+        version_name,
+        updated_at,
+      })
       .where(eq(products.id, id))
       .run();
   }

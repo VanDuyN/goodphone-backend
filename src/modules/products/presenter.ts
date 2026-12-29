@@ -24,10 +24,19 @@ export function toProductSummary(row: ProductRow): ProductSummary {
   };
 }
 
-export function toProduct(row: ProductRow, photos: PhotoRow[]): Product {
+export function toProduct(row: ProductRow, photos: PhotoRow[], versions: ProductRow[]): Product {
   return {
     ...toProductSummary(row),
     specs: JSON.parse(row.specs) as Specs,
+    model: row.model,
+    versionName: row.version_name,
+    versions: versions.map((version) => ({
+      id: version.id,
+      versionName: version.version_name ?? version.name,
+      price: version.price,
+      stock: version.stock,
+      imageUrl: version.image_url,
+    })),
     photos: photos.map(({ id, url }) => ({ id, url })),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -39,8 +48,12 @@ export const toAdminProductSummary = (row: ProductRow): AdminProductSummary => (
   isHidden: row.is_hidden,
 });
 
-export const toAdminProduct = (row: ProductRow, photos: PhotoRow[]): AdminProduct => ({
-  ...toProduct(row, photos),
+export const toAdminProduct = (
+  row: ProductRow,
+  photos: PhotoRow[],
+  versions: ProductRow[],
+): AdminProduct => ({
+  ...toProduct(row, photos, versions),
   isHidden: row.is_hidden,
 });
 
