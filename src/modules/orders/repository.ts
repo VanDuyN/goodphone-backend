@@ -10,6 +10,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   notInArray,
   or,
   sql,
@@ -73,6 +74,23 @@ export class OrderRepository {
       .from(orders)
       .where(and(eq(owner, userId ?? ''), eq(orders.request_key, key)))
       .get();
+  }
+
+  /** A cancelled order gave its code back. */
+  hasUsedDiscount(userId: string, code: string): boolean {
+    const used = this.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.user_id, userId),
+          eq(orders.discount_code, code),
+          ne(orders.status, 'cancelled'),
+        ),
+      )
+      .limit(1)
+      .get();
+    return used !== undefined;
   }
 
   /** Orders that are still on their way to the customer. */

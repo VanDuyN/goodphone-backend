@@ -81,6 +81,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | A mail to the shop about new and cancelled orders and returns | Without push notifications an order waits until somebody opens the app. Off until `SHOP_EMAIL` is set | xong `feat/shop-mails` |
 | Orders as a spreadsheet file | The owner has to copy figures by hand for the books | xong `feat/order-export` |
 | Discount codes | A shop sells with them. The checkout screen of the app has no field for a code yet | xong `feat/discount-codes` |
+| Discount codes for one order per customer | One customer could use up a whole promotion. Such a code needs an account, because guests cannot be told apart | xong `feat/discount-once-per-customer` |
 | Who changed a product | With several people at the counter, a wrong price has to be traced to somebody | xong `feat/product-history` |
 | Orders whose customer never confirms the delivery | They stayed open for ever, were missing in the revenue and kept the account from being deleted | xong `feat/complete-delivered` |
 | Taking a phone off sale for a while | The only way was to delete it, which throws away its photos and cannot be undone. Now an admin hides it, or prepares a new one before anybody sees it | xong `feat/hidden-products` |

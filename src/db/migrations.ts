@@ -444,4 +444,12 @@ export const migrations: Migration[] = [
       CREATE INDEX mails_user ON mails(user_id);
     `,
   },
+  {
+    id: 27,
+    name: 'discount codes for one order per customer',
+    sql: `
+      ALTER TABLE discounts ADD COLUMN once_per_customer INTEGER NOT NULL DEFAULT 0
+        CHECK (once_per_customer IN (0, 1));
+    `,
+  },
 ];

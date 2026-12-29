@@ -216,6 +216,7 @@ export const discounts = sqliteTable('discounts', {
   times_used: integer().notNull().default(0),
   is_active: integer({ mode: 'boolean' }).notNull(),
   created_at: text().notNull(),
+  once_per_customer: integer({ mode: 'boolean' }).notNull().default(false),
 });
 
 export const mails = sqliteTable('mails', {

@@ -41,6 +41,7 @@ const anyOrder = {
   startsOn: null,
   endsOn: null,
   maxUses: null,
+  oncePerCustomer: false,
   isActive: true,
 };
 

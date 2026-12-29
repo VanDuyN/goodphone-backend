@@ -20,6 +20,11 @@ function checkLimits(row: DiscountRow): DiscountRow {
   return row;
 }
 
+/** Somebody with an account. A guest has none, and cannot be told apart from another guest. */
+export interface Buyer {
+  hasUsed: (code: string) => boolean;
+}
+
 export class DiscountService {
   constructor(
     private readonly discounts: DiscountRepository,
@@ -44,6 +49,7 @@ export class DiscountService {
       times_used: 0,
       is_active: input.isActive,
       created_at: new Date().toISOString(),
+      once_per_customer: input.oncePerCustomer,
     });
     this.transact(() => {
       if (this.discounts.find(row.code)) {
@@ -65,6 +71,7 @@ export class DiscountService {
         starts_on: input.startsOn === undefined ? row.starts_on : input.startsOn,
         ends_on: input.endsOn === undefined ? row.ends_on : input.endsOn,
         max_uses: input.maxUses === undefined ? row.max_uses : input.maxUses,
+        once_per_customer: input.oncePerCustomer ?? row.once_per_customer,
         is_active: input.isActive ?? row.is_active,
       });
       this.discounts.updateLimits(updated);
@@ -73,7 +80,7 @@ export class DiscountService {
   }
 
   /** What the code takes off goods worth `subtotal` today. Throws when it cannot be used. */
-  amountFor(code: string, subtotal: number): number {
+  amountFor(code: string, subtotal: number, buyer: Buyer | undefined): number {
     const row = this.discounts.find(code);
     const today = dayOf(new Date());
     // A code that is switched off or announced for later gives nothing away about itself.
@@ -83,6 +90,10 @@ export class DiscountService {
     if (row.ends_on && today > row.ends_on) throw notValid('This discount code has ended');
     if (row.max_uses !== null && row.times_used >= row.max_uses) {
       throw notValid('This discount code is used up');
+    }
+    if (row.once_per_customer) {
+      if (!buyer) throw notValid('Sign in to use this discount code');
+      if (buyer.hasUsed(code)) throw notValid('You have already used this discount code');
     }
     if (subtotal < row.min_subtotal) {
       throw conflict('DISCOUNT_BELOW_MINIMUM', `For orders from ${row.min_subtotal}`, [
