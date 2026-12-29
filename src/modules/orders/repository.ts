@@ -1,0 +1,140 @@
+import type { Db } from '../../db/index.js';
+import { offsetOf } from '../../lib/pagination.js';
+import type { ListOrdersQuery } from './schemas.js';
+import { STATUS_GROUPS, type Actor, type OrderStatus } from './status.js';
+
+export interface OrderRow {
+  id: string;
+  code: string;
+  user_id: string | null;
+  status: OrderStatus;
+  cancelled_by: Actor | null;
+  cancel_reason: string | null;
+  recipient_name: string;
+  recipient_search: string;
+  phone: string;
+  street: string;
+  ward: string;
+  district: string;
+  city: string;
+  note: string;
+  subtotal: number;
+  shipping_fee: number;
+  total: number;
+  payment_method: 'cod' | 'mock_card';
+  payment_status: 'unpaid' | 'paid' | 'refunded';
+  payment_reference: string | null;
+  created_at: string;
+  confirmed_at: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+}
+
+export interface OrderSummaryRow extends OrderRow {
+  item_count: number;
+}
+
+export interface OrderItemRow {
+  order_id: string;
+  product_id: string;
+  position: number;
+  name: string;
+  image_url: string | null;
+  unit_price: number;
+  quantity: number;
+}
+
+const SELECT_ORDER = `
+  SELECT orders.*,
+         (SELECT SUM(quantity) FROM order_items WHERE order_id = orders.id) AS item_count
+  FROM orders`;
+
+export class OrderRepository {
+  constructor(private readonly db: Db) {}
+
+  findById(id: string): OrderSummaryRow | undefined {
+    return this.db
+      .prepare<[string], OrderSummaryRow>(`${SELECT_ORDER} WHERE orders.id = ?`)
+      .get(id);
+  }
+
+  findByCode(code: string): OrderSummaryRow | undefined {
+    return this.db
+      .prepare<[string], OrderSummaryRow>(`${SELECT_ORDER} WHERE orders.code = ?`)
+      .get(code);
+  }
+
+  items(orderId: string): OrderItemRow[] {
+    return this.db
+      .prepare<[string], OrderItemRow>(
+        'SELECT * FROM order_items WHERE order_id = ? ORDER BY position',
+      )
+      .all(orderId);
+  }
+
+  listOfUser(userId: string, query: ListOrdersQuery) {
+    return this.list(query, ['orders.user_id = ?'], [userId]);
+  }
+
+  insert(order: OrderRow, items: OrderItemRow[]) {
+    this.db
+      .prepare(
+        `INSERT INTO orders (id, code, user_id, status, cancelled_by, cancel_reason,
+           recipient_name, recipient_search, phone, street, ward, district, city, note,
+           subtotal, shipping_fee, total, payment_method, payment_status, payment_reference,
+           created_at)
+         VALUES (@id, @code, @user_id, @status, @cancelled_by, @cancel_reason,
+           @recipient_name, @recipient_search, @phone, @street, @ward, @district, @city, @note,
+           @subtotal, @shipping_fee, @total, @payment_method, @payment_status, @payment_reference,
+           @created_at)`,
+      )
+      .run(order);
+    const insertItem = this.db.prepare(
+      `INSERT INTO order_items (order_id, product_id, position, name, image_url, unit_price,
+                                quantity)
+       VALUES (@order_id, @product_id, @position, @name, @image_url, @unit_price, @quantity)`,
+    );
+    for (const item of items) insertItem.run(item);
+  }
+
+  /** Writes everything that can change after an order was placed. */
+  updateProgress(order: OrderRow) {
+    this.db
+      .prepare(
+        `UPDATE orders SET status = @status, cancelled_by = @cancelled_by,
+           cancel_reason = @cancel_reason, payment_status = @payment_status,
+           confirmed_at = @confirmed_at, shipped_at = @shipped_at, delivered_at = @delivered_at,
+           completed_at = @completed_at, cancelled_at = @cancelled_at
+         WHERE id = @id`,
+      )
+      .run(order);
+  }
+
+  private list(query: ListOrdersQuery, where: string[], params: (string | number)[]) {
+    const conditions = [...where];
+    const values = [...params];
+    if (query.status) {
+      conditions.push('orders.status = ?');
+      values.push(query.status);
+    }
+    if (query.group) {
+      const statuses = STATUS_GROUPS[query.group];
+      conditions.push(`orders.status IN (${statuses.map(() => '?').join(', ')})`);
+      values.push(...statuses);
+    }
+    const filter = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const rows = this.db
+      .prepare<(string | number)[], OrderSummaryRow>(
+        `${SELECT_ORDER} ${filter} ORDER BY orders.created_at DESC, orders.id LIMIT ? OFFSET ?`,
+      )
+      .all(...values, query.limit, offsetOf(query));
+    const count = this.db
+      .prepare<(string | number)[], { total: number }>(
+        `SELECT COUNT(*) AS total FROM orders ${filter}`,
+      )
+      .get(...values);
+    return { rows, total: count?.total ?? 0 };
+  }
+}
