@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import Database from 'better-sqlite3';
+import { toSearchText } from '../lib/search.js';
 import { migrations } from './migrations.js';
 
 export type Db = Database.Database;
@@ -11,6 +12,7 @@ export function openDatabase(path: string): Db {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
+  db.function('search_text', { deterministic: true }, (text) => toSearchText(String(text)));
   migrate(db);
   return db;
 }
