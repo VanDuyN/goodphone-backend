@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
@@ -32,4 +33,15 @@ describe('config', () => {
       expect(() => loadConfig({ JWT_SECRET, CORS_ORIGINS: origins })).toThrow(/CORS_ORIGINS/);
     },
   );
+
+  it('can be set in full through compose.yaml', () => {
+    const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+    // The image itself decides these: see the Dockerfile.
+    const fixed = ['PORT', 'NODE_ENV', 'DATABASE_PATH', 'UPLOAD_DIR'];
+    const settings = [...read('.env.example').matchAll(/^([A-Z_]+)=/gm)]
+      .map(([, name = '']) => name)
+      .filter((name) => !name.startsWith('SEED_') && !fixed.includes(name));
+    const compose = read('compose.yaml');
+    expect(settings.filter((name) => !compose.includes(`${name}: \${${name}:`))).toEqual([]);
+  });
 });
