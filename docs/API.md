@@ -1,0 +1,468 @@
+# Good Phone API contract
+
+This file is the agreement between the backend and the Android app. When the two disagree, one of them has a bug.
+
+- Base URL in development: `http://localhost:4000`; from the Android emulator: `http://10.0.2.2:4000`
+- All routes below start with `/api/v1`, except `/health` and `/uploads/...`
+
+## Status of this contract
+
+| Area | State |
+|---|---|
+| Health | implemented |
+| Auth and profile | planned |
+| Products and brands | planned |
+| Cart | planned |
+| Addresses | planned |
+| Checkout and customer orders | planned |
+| Admin orders | planned |
+
+A row changes to `implemented` in the same merge that adds the code.
+
+## Conventions
+
+| Topic | Rule |
+|---|---|
+| Body format | JSON in UTF-8, `Content-Type: application/json`, camelCase names. Image upload uses `multipart/form-data`. |
+| Money | Integer number of Vietnamese dong, no decimals. Use `long` in Java. |
+| Time | ISO 8601 in UTC, for example `2026-12-29T16:45:00.000Z`. A time that has not happened yet is `null`. |
+| Ids | Opaque strings. |
+| Auth | `Authorization: Bearer <accessToken>` |
+| Images | `imageUrl` is a path such as `/uploads/ab12.png`, or `null`. Put the base URL (without `/api/v1`) in front of it. |
+| Unknown fields | Ignored in request bodies. |
+
+**Access** in the tables below: `public` needs no token, `user` needs any valid token, `admin` needs a token of an account whose role is `admin`. The role is read from the database on every request, never from what the client claims.
+
+### Errors
+
+Every error, whatever the route, has this shape:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "The request is not valid",
+    "details": [{ "field": "email", "message": "Invalid email address" }]
+  }
+}
+```
+
+`details` is always an array, empty when there is nothing to add. Branch on `code`; `message` is English text for developers and may change.
+
+| Status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_UPLOAD`, `INVALID_URL` |
+| 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
+| 403 | `FORBIDDEN` |
+| 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `INVALID_STATUS_CHANGE` |
+| 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
+| 500 | `INTERNAL_ERROR` |
+
+### Pagination
+
+List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20) and answer:
+
+```json
+{
+  "items": [],
+  "pagination": { "page": 1, "limit": 20, "total": 0, "totalPages": 0 }
+}
+```
+
+## Health
+
+`GET /health` → 200 `{ "status": "ok" }`
+
+## Auth and profile
+
+| Method and path | Access | Success |
+|---|---|---|
+| `POST /auth/register` | public | 201 Session |
+| `POST /auth/login` | public | 200 Session |
+| `POST /auth/refresh` | public | 200 Session |
+| `POST /auth/logout` | public | 204 |
+| `GET /me` | user | 200 User |
+| `PATCH /me` | user | 200 User |
+| `POST /me/password` | user | 204 |
+
+**User**
+
+```json
+{
+  "id": "6b0c...",
+  "email": "customer@example.com",
+  "firstName": "An",
+  "lastName": "Nguyen",
+  "phone": "0912345678",
+  "role": "customer",
+  "createdAt": "2026-12-29T16:45:00.000Z"
+}
+```
+
+`role` is `customer` or `admin`. Registration always creates a `customer`.
+
+**Session**
+
+```json
+{
+  "user": { "...": "User" },
+  "accessToken": "eyJ...",
+  "refreshToken": "f3a9...",
+  "expiresIn": 3600
+}
+```
+
+`expiresIn` is the life of the access token in seconds. When a request answers 401 `TOKEN_EXPIRED`, call `/auth/refresh` once and repeat it. A refresh token works once: each refresh returns a new pair, so store both. Presenting a refresh token that was already used ends that sign-in.
+
+`POST /auth/register`
+
+```json
+{
+  "email": "customer@example.com",
+  "password": "at least 8",
+  "firstName": "An",
+  "lastName": "Nguyen",
+  "phone": "0912345678"
+}
+```
+
+- `email`: valid address, stored in lower case, unique → 409 `EMAIL_TAKEN`
+- `password`: 8 to 50 characters
+- `firstName`, `lastName`: 1 to 30 characters after trimming
+- `phone`: a Vietnamese mobile number, `0` or `84` or `+84` then 9 digits, checked with the same pattern the app uses
+
+`POST /auth/login` takes `{ "email", "password" }`. A wrong email and a wrong password give the same 401 `INVALID_CREDENTIALS`.
+
+`POST /auth/refresh` and `POST /auth/logout` take `{ "refreshToken" }`. Logout answers 204 even when the token is unknown.
+
+`PATCH /me` takes any of `firstName`, `lastName`, `phone`, at least one.
+
+`POST /me/password` takes `{ "currentPassword", "newPassword" }`. A wrong current password gives 401 `INVALID_CREDENTIALS`. Every sign-in of the account ends, including this one: access tokens already issued stop working too.
+
+## Products and brands
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /products` | public | 200 page of ProductSummary |
+| `GET /products/home` | public | 200 HomeSections |
+| `GET /products/:id` | public | 200 Product |
+| `GET /brands` | public | 200 `{ "items": [{ "name": "Xiaomi", "productCount": 4 }] }` |
+| `POST /admin/products` | admin | 201 Product |
+| `PATCH /admin/products/:id` | admin | 200 Product |
+| `PUT /admin/products/:id/image` | admin | 200 Product |
+| `DELETE /admin/products/:id` | admin | 204 |
+
+**ProductSummary**
+
+```json
+{
+  "id": "c1d2...",
+  "name": "Sample Phone X",
+  "brand": "Xiaomi",
+  "price": 8990000,
+  "stock": 25,
+  "sold": 3,
+  "rating": 0,
+  "imageUrl": "/uploads/c1d2.png"
+}
+```
+
+`rating` is the average score, `0` while nobody has rated the product.
+
+**Product** is ProductSummary plus `createdAt`, `updatedAt` and `specs`:
+
+```json
+{
+  "specs": {
+    "screenSize": "6.7 inch",
+    "screenTechnology": "AMOLED",
+    "screenFeature": "120 Hz",
+    "rearCamera": "50 MP",
+    "rearVideo": "4K 60 fps",
+    "frontCamera": "16 MP",
+    "frontVideo": "1080p 30 fps",
+    "chipset": "Sample Chip 8",
+    "ram": "8 GB",
+    "rom": "256 GB",
+    "battery": "5000 mAh",
+    "charger": "67 W",
+    "operatingSystem": "Android 16",
+    "network": "5G",
+    "wifi": "Wi-Fi 6",
+    "bluetooth": "5.3",
+    "gps": "GPS, GLONASS",
+    "waterproof": "IP68",
+    "audio": "Stereo"
+  }
+}
+```
+
+How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is `ProductionCompany`, `rating` is `SumRating`, `rearVideo` is `VideoRearCamera`, `frontVideo` is `VideoFrontCamera`, `battery` is `Pin`, `network` is `NetworkSupport`, `wifi` is `WifiProduct`, `audio` is `AudioTechnology`. The rest keep their name in camelCase.
+
+`GET /products` query parameters, all optional and combined with AND:
+
+| Name | Meaning |
+|---|---|
+| `q` | Text contained in the product name, upper and lower case treated alike |
+| `brand` | Brand name, case ignored. `other` means every brand except iPhone, Samsung, Xiaomi and OPPO |
+| `minPrice`, `maxPrice` | Price range in dong, both ends included |
+| `inStock` | `true` keeps only products with stock |
+| `sort` | `newest` (default), `price_asc`, `price_desc`, `best_selling`, `name` |
+| `page`, `limit` | See Pagination |
+
+`GET /products/home?limit=10` returns what the home screen shows in one request. `limit` is per section, 1 to 20, default 10. Sections come in this order; an empty one has an empty `items`. `key` is the value to pass as `brand` to open the full list; for `all`, leave `brand` out.
+
+```json
+{
+  "sections": [
+    { "key": "all", "items": [] },
+    { "key": "iPhone", "items": [] },
+    { "key": "Samsung", "items": [] },
+    { "key": "Xiaomi", "items": [] },
+    { "key": "OPPO", "items": [] },
+    { "key": "other", "items": [] }
+  ]
+}
+```
+
+`POST /admin/products` accepts either a JSON body, or `multipart/form-data` with a text part `data` holding that same JSON and an optional file part `image`:
+
+```json
+{
+  "name": "Sample Phone X",
+  "brand": "Xiaomi",
+  "price": 8990000,
+  "stock": 25,
+  "specs": { "screenSize": "6.7 inch" }
+}
+```
+
+- `name` 1 to 150 characters, `brand` 1 to 50, `price` from 1 to 1000000000, `stock` from 0 to 100000
+- `specs` and each field inside it are optional, at most 300 characters each; a missing one is stored as `""`
+- `sold` and `rating` cannot be set by a client
+
+`PATCH /admin/products/:id` takes the same fields, all optional, at least one. Inside `specs` only the fields sent are changed. Editing never resets `sold` or `rating`.
+
+`PUT /admin/products/:id/image` is `multipart/form-data` with one file part `image`: JPEG, PNG or WebP, at most 5 MB. The type is checked from the file content, not from its name → 400 `INVALID_UPLOAD`. The new image gets a new URL, so image caches in the app never show the old one.
+
+`DELETE /admin/products/:id` hides the product from every list, removes it from all carts and makes `GET /products/:id` answer 404. Existing orders keep their own copy of its name, image and price.
+
+## Cart
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /cart` | user | 200 Cart |
+| `POST /cart/items` | user | 200 Cart |
+| `PUT /cart/items/:productId` | user | 200 Cart |
+| `DELETE /cart/items/:productId` | user | 200 Cart |
+| `DELETE /cart` | user | 200 Cart |
+
+**Cart**
+
+```json
+{
+  "items": [
+    {
+      "product": { "...": "ProductSummary" },
+      "quantity": 2,
+      "lineTotal": 17980000,
+      "available": true
+    }
+  ],
+  "totalQuantity": 2,
+  "subtotal": 17980000
+}
+```
+
+`available` is `false` when the stock has fallen below `quantity`; checkout would refuse that line. `subtotal` covers every line. For a subset the customer ticked, add up `lineTotal` or ask `/orders/quote`.
+
+`POST /cart/items` takes `{ "productId", "quantity" }` and **adds** to what the cart already holds. `PUT` takes `{ "quantity" }` and **sets** it. Quantity is a whole number from 1; one product may reach 10 in a cart → 409 `QUANTITY_LIMIT`; it may not pass the stock → 409 `INSUFFICIENT_STOCK`. `PUT` and `DELETE` on a product that is not in the cart give 404.
+
+## Addresses
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /addresses` | user | 200 `{ "items": [Address] }`, default first |
+| `POST /addresses` | user | 201 Address |
+| `PATCH /addresses/:id` | user | 200 Address |
+| `DELETE /addresses/:id` | user | 204 |
+
+**Address**
+
+```json
+{
+  "id": "a1b2...",
+  "label": "Home",
+  "street": "12 Example Street",
+  "ward": "Ward 1",
+  "district": "District 1",
+  "city": "TP. Hồ Chí Minh",
+  "isDefault": true
+}
+```
+
+`street`, `ward`, `district` are required, 1 to 100 characters (`addressNumber`, `wards`, `district` in Firestore). `label` defaults to `Home`, at most 30. `city` defaults to `TP. Hồ Chí Minh`, the only city the app delivers to today, at most 100. The first address becomes the default; setting `isDefault: true` moves the mark. `isDefault: false` is refused with 400: make another address the default instead. Deleting the default passes the mark to the most recent remaining address. An account can hold 20 addresses → 409 `QUANTITY_LIMIT`.
+
+## Checkout and customer orders
+
+| Method and path | Access | Success |
+|---|---|---|
+| `POST /orders/quote` | public | 200 Quote |
+| `POST /orders` | public or user | 201 Order |
+| `POST /orders/lookup` | public | 200 Order |
+| `GET /orders` | user | 200 page of OrderSummary |
+| `GET /orders/:id` | user | 200 Order |
+| `POST /orders/:id/cancel` | user | 200 Order |
+| `POST /orders/:id/confirm-received` | user | 200 Order |
+
+As in the app, a visitor can order without an account. Send the token when there is one: that is what ties the order to the customer. A token that is present but expired gives 401 instead of quietly creating a guest order.
+
+**What to buy**, in both `quote` and `orders`, is exactly one of:
+
+- `"items": [{ "productId": "...", "quantity": 1 }]`: buy now, no cart involved. Up to 10 of one product signed in, up to 5 as a guest → 409 `QUANTITY_LIMIT`
+- `"cartProductIds": ["..."]`: the ticked cart lines, quantities taken from the server's cart. Needs a token. An id that is not in the cart → 409 `CART_ITEM_MISSING`
+
+`POST /orders/quote` answers with the numbers for the payment screen, without creating anything:
+
+```json
+{
+  "items": [
+    { "product": { "...": "ProductSummary" }, "quantity": 2, "lineTotal": 17980000, "available": true }
+  ],
+  "subtotal": 17980000,
+  "shippingFee": 30000,
+  "total": 18010000
+}
+```
+
+`POST /orders`
+
+```json
+{
+  "cartProductIds": ["c1d2..."],
+  "recipientName": "Nguyen An",
+  "phone": "0912345678",
+  "shippingAddress": {
+    "street": "12 Example Street",
+    "ward": "Ward 1",
+    "district": "District 1",
+    "city": "TP. Hồ Chí Minh"
+  },
+  "note": "Call before delivery",
+  "paymentMethod": "cod",
+  "saveAddress": true,
+  "expectedTotal": 18010000
+}
+```
+
+- `recipientName` 1 to 100 characters; `phone` as in registration; address fields as in Addresses, `city` optional
+- `note` optional, at most 500 characters
+- `paymentMethod`: `cod` (default) or `mock_card`, see Payment
+- `saveAddress` optional: also stores the address as the customer's default. Ignored for guests
+- `expectedTotal` optional: the total the customer saw. If the server computes another one → 409 `TOTAL_CHANGED`, and nothing is created. Ask for a new quote and show it
+
+The server reads prices and stock itself inside one transaction, takes the stock, writes the order and its lines, and removes the bought lines from the cart. Either all of it happens or none. Too little stock → 409 `INSUFFICIENT_STOCK` with one entry in `details` per product, `field` being the product id. A deleted product → 409 `PRODUCT_UNAVAILABLE`.
+
+**Order**
+
+```json
+{
+  "id": "9f8e...",
+  "code": "GP-7K3M9QXA",
+  "isGuest": false,
+  "status": "pending",
+  "cancelledBy": null,
+  "cancelReason": null,
+  "recipientName": "Nguyen An",
+  "phone": "0912345678",
+  "shippingAddress": { "street": "...", "ward": "...", "district": "...", "city": "..." },
+  "note": "Call before delivery",
+  "items": [
+    {
+      "productId": "c1d2...",
+      "name": "Sample Phone X",
+      "imageUrl": "/uploads/c1d2.png",
+      "unitPrice": 8990000,
+      "quantity": 2,
+      "lineTotal": 17980000
+    }
+  ],
+  "itemCount": 2,
+  "subtotal": 17980000,
+  "shippingFee": 30000,
+  "total": 18010000,
+  "payment": { "method": "cod", "status": "unpaid", "reference": null },
+  "allowedActions": ["cancel"],
+  "createdAt": "2026-12-29T16:45:00.000Z",
+  "confirmedAt": null,
+  "shippedAt": null,
+  "deliveredAt": null,
+  "completedAt": null,
+  "cancelledAt": null
+}
+```
+
+`itemCount` is the number of phones, not of lines. Names, images and prices are copies taken when the order was placed.
+
+**OrderSummary** is Order without `items`, `shippingAddress` and `note`.
+
+### Status flow
+
+| `status` | Text in the app | Moves to |
+|---|---|---|
+| `pending` | Chờ xác nhận | `confirmed`, `cancelled` |
+| `confirmed` | Chờ giao hàng | `shipping`, `cancelled` |
+| `shipping` | Đang giao hàng | `delivered` (order of an account), `completed` (guest order), `cancelled` |
+| `delivered` | Đã giao cho khách | `completed`, `cancelled` (admin only) |
+| `completed` | Thành công | final |
+| `cancelled` | `Quản lý hủy` when `cancelledBy` is `admin`, `Khách hàng hủy` when it is `customer` | final |
+
+Any other move → 409 `INVALID_STATUS_CHANGE`. Cancelling puts the stock back. `sold` goes up when the goods reach the customer and goes back down if a delivered order is cancelled.
+
+`allowedActions` lists what the caller may do with the order right now, so the app does not need its own copy of these rules. For a customer: `cancel`, `confirm_received`. For an admin: `cancel`, `advance`. Through `lookup` it is always empty.
+
+`GET /orders` returns the caller's own orders, newest first. Filters: `status` (one status), or `group` for the tabs of the app: `active` (everything not finished), `completed`, `cancelled`. Plus `page`, `limit`.
+
+`GET /orders/:id`, `cancel` and `confirm-received` answer 404 for an order of somebody else.
+
+`POST /orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters after trimming. Allowed for the customer while the order is `pending`, `confirmed` or `shipping`.
+
+`POST /orders/:id/confirm-received` has no body. Allowed when the order is `delivered`; it becomes `completed`.
+
+`POST /orders/lookup` takes `{ "code", "phone" }` and is how a guest finds an order again. Both must match, otherwise 404. `0912345678`, `84912345678` and `+84912345678` count as the same number.
+
+### Payment
+
+No real payment takes place anywhere in this project.
+
+| `method` | Behaviour |
+|---|---|
+| `cod` | `unpaid`, then `paid` when the order is `completed` |
+| `mock_card` | A stand-in for a card gateway. It never fails, takes no card data, and is `paid` at once with a `reference` that starts with `MOCK-`. Cancelling sets `refunded` |
+
+## Admin orders
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /admin/orders` | admin | 200 page of AdminOrderSummary |
+| `GET /admin/orders/:id` | admin | 200 AdminOrder |
+| `POST /admin/orders/:id/advance` | admin | 200 AdminOrder |
+| `POST /admin/orders/:id/cancel` | admin | 200 AdminOrder |
+
+`AdminOrder` and `AdminOrderSummary` are Order and OrderSummary plus:
+
+```json
+{
+  "customer": { "id": "6b0c...", "email": "customer@example.com", "firstName": "An", "lastName": "Nguyen" },
+  "nextStatus": "confirmed"
+}
+```
+
+`customer` is `null` for a guest order. `nextStatus` is where `advance` would take the order, or `null` when it is finished.
+
+`GET /admin/orders` lists orders of all customers and guests together, newest first. Filters: `status` or `group` as above, `q` (part of the order code, recipient name or phone), `page`, `limit`.
+
+`POST /admin/orders/:id/advance` takes `{ "from": "pending" }`, the status shown on the screen, and moves the order one step. If the order is no longer in that status, because someone else moved it or the button was pressed twice → 409 `INVALID_STATUS_CHANGE`, and nothing changes. An admin may also advance `delivered` to `completed` when a customer never confirms.
+
+`POST /admin/orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters. Allowed in every status except `completed` and `cancelled`.
