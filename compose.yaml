@@ -1,0 +1,26 @@
+# docker compose up --build
+services:
+  api:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      # Reachable from this computer only. Put a reverse proxy with HTTPS in front of it.
+      - '127.0.0.1:${HOST_PORT:-4000}:4000'
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?npm run setup writes one into .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      SHIPPING_FEE: ${SHIPPING_FEE:-30000}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-3600}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+volumes:
+  data:
