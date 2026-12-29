@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { Config } from '../../config.js';
 import type { Transact } from '../../db/index.js';
-import { conflict, unauthorized } from '../../lib/errors.js';
+import { ApiError, conflict, unauthorized } from '../../lib/errors.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { toUser } from './presenter.js';
 import type { Role, UserRepository, UserRow } from './repository.js';
@@ -58,6 +58,7 @@ export class AuthService {
       token_version: 0,
       created_at: now,
       updated_at: now,
+      blocked_at: null,
     };
     return this.users.insert(user) ? user : undefined;
   }
@@ -79,6 +80,10 @@ export class AuthService {
     // The password may have changed while the hash was computed; that ends every sign-in.
     const current = this.users.findById(user.id);
     if (current?.password_hash !== hash) throw this.invalidCredentials();
+    // Said only to someone who knows the password.
+    if (current.blocked_at) {
+      throw new ApiError(403, 'ACCOUNT_BLOCKED', 'The shop has blocked this account');
+    }
     return this.openSession(current);
   }
 
@@ -178,6 +183,18 @@ export class AuthService {
     if (this.users.findById(user.id)?.password_hash !== user.password_hash) {
       throw this.invalidCredentials();
     }
+  }
+
+  /** Ends every sign-in too, so the next request with an old token already fails. */
+  block(userId: string) {
+    this.transact(() => {
+      this.users.block(userId, new Date().toISOString());
+      this.users.deleteRefreshTokensOfUser(userId);
+    });
+  }
+
+  unblock(userId: string) {
+    this.users.unblock(userId);
   }
 
   /** Orders have to be let go first; `AccountService` takes care of the whole account. */

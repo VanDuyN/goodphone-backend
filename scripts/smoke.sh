@@ -163,6 +163,14 @@ call 204 DELETE "$API/admin/reviews/$REVIEW"
 TOKEN=$CUSTOMER_TOKEN
 call 204 DELETE "$API/products/$PRODUCT/reviews/me"
 json 204 POST "$API/auth/logout" "{\"refreshToken\":\"$REFRESH\"}"
+TOKEN=$ADMIN_TOKEN
+call 200 GET "$API/admin/customers?q=$EMAIL"
+CUSTOMER=$(field items.0.id)
+call 200 POST "$API/admin/customers/$CUSTOMER/block"
+json 403 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-2\"}"
+call 200 POST "$API/admin/customers/$CUSTOMER/unblock"
+json 200 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-2\"}"
+TOKEN=$(field accessToken)
 json 204 POST "$API/me/delete" '{"password":"smoke-test-2"}'
 call 401 GET "$API/me"
 TOKEN=

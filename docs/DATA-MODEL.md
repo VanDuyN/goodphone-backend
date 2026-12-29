@@ -38,9 +38,9 @@ erDiagram
 
 ### `users`
 
-Customers and admins. `email` is unique and kept in lower case. `role` decides what an account may do and is read on every request. `token_version` goes up when the password changes, which ends all access tokens given out before.
+Customers and admins. `email` is unique and kept in lower case. `role` decides what an account may do and is read on every request. `blocked_at` is set while the shop refuses the account. `token_version` goes up when the password changes or the account is blocked, which ends all access tokens given out before.
 
-Columns: `id`, `email`, `password_hash`, `first_name`, `last_name`, `phone`, `role`, `token_version`, `created_at`, `updated_at`.
+Columns: `id`, `email`, `password_hash`, `first_name`, `last_name`, `phone`, `role`, `token_version`, `created_at`, `updated_at`, `blocked_at`.
 
 ### `refresh_tokens`
 

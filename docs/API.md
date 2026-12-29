@@ -40,7 +40,7 @@ Every error, whatever the route, has this shape:
 |---|---|
 | 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_BODY`, `INVALID_UPLOAD`, `INVALID_URL`, `INVALID_RESET_CODE`, `INVALID_EMAIL_CODE` |
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
-| 403 | `FORBIDDEN`, `NOT_PURCHASED` |
+| 403 | `FORBIDDEN`, `NOT_PURCHASED`, `ACCOUNT_BLOCKED` (only at sign-in) |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
 | 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS`, `EXPORT_TOO_LARGE`, `DISCOUNT_NOT_VALID`, `DISCOUNT_BELOW_MINIMUM`, `DISCOUNT_EXISTS` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
@@ -150,7 +150,7 @@ List routes accept `page` (from 1, default 1) and `limit` (1 to 100, default 20)
 - `firstName`, `lastName`: 1 to 30 characters after trimming
 - `phone`: a Vietnamese mobile number, `0` or `84` or `+84` then 9 digits, checked with the same pattern the app uses
 
-`POST /auth/login` takes `{ "email", "password" }`. A wrong email and a wrong password give the same 401 `INVALID_CREDENTIALS`.
+`POST /auth/login` takes `{ "email", "password" }`. A wrong email and a wrong password give the same 401 `INVALID_CREDENTIALS`. The right password of an account that the shop blocked gives 403 `ACCOUNT_BLOCKED`.
 
 `POST /auth/refresh` and `POST /auth/logout` take `{ "refreshToken" }`. Logout answers 204 even when the token is unknown.
 
@@ -680,6 +680,8 @@ No real payment takes place anywhere in this project.
 |---|---|---|
 | `GET /admin/customers` | admin | 200 page of Customer |
 | `GET /admin/customers/:id` | admin | 200 Customer |
+| `POST /admin/customers/:id/block` | admin | 200 Customer |
+| `POST /admin/customers/:id/unblock` | admin | 200 Customer |
 
 **Customer**
 
@@ -692,13 +694,16 @@ No real payment takes place anywhere in this project.
   "phone": "0912345678",
   "createdAt": "2026-12-29T16:45:00.000Z",
   "orderCount": 4,
-  "totalSpent": 12020000
+  "totalSpent": 12020000,
+  "isBlocked": false
 }
 ```
 
 `orderCount` counts every order, cancelled ones too. `totalSpent` adds up the `total` of `completed` orders only. Admin accounts are not customers and never appear.
 
-`GET /admin/customers` takes `q` (part of the name, email or phone; the name in either order, with or without accents), `sort` (`newest` by default, or `top_spending`), `page` and `limit`. The orders of one customer are `GET /admin/orders?customer=<id>`.
+`GET /admin/customers` takes `q` (part of the name, email or phone; the name in either order, with or without accents), `sort` (`newest` by default, or `top_spending`), `isBlocked` (`true` or `false`; both without it), `page` and `limit`. The orders of one customer are `GET /admin/orders?customer=<id>`.
+
+Blocking signs the customer out everywhere: the next request with an old token gives 401, and so does the refresh. Signing in then gives 403 `ACCOUNT_BLOCKED`. Orders already placed go on, and the shop can cancel them. Blocking closes the account only; the same person can still order as a guest. Both calls may be repeated.
 
 ## Admin statistics
 

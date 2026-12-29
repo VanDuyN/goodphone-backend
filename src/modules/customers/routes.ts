@@ -15,5 +15,13 @@ export function adminCustomerRoutes(customers: CustomerService, guards: AuthGuar
     res.json(customers.get(req.params.id));
   });
 
+  router.post('/:id/block', (req, res) => {
+    res.json(customers.block(req.params.id));
+  });
+
+  router.post('/:id/unblock', (req, res) => {
+    res.json(customers.unblock(req.params.id));
+  });
+
   return router;
 }

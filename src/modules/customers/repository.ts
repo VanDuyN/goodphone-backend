@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
 import { orders, users } from '../../db/schema.js';
 import { contains, countRows, perRow } from '../../db/sql.js';
@@ -39,7 +39,7 @@ export class CustomerRepository {
       .get();
   }
 
-  list({ q, ...query }: ListCustomersQuery): { rows: CustomerRow[]; total: number } {
+  list({ q, isBlocked, ...query }: ListCustomersQuery): { rows: CustomerRow[]; total: number } {
     const matches = q
       ? or(
           contains(searchedName, toSearchText(q)),
@@ -47,7 +47,8 @@ export class CustomerRepository {
           contains(users.phone, q),
         )
       : undefined;
-    const filter = and(isCustomer, matches);
+    const blocked = isBlocked ? isNotNull(users.blocked_at) : isNull(users.blocked_at);
+    const filter = and(isCustomer, matches, isBlocked === undefined ? undefined : blocked);
     const rows = this.withOrders()
       .where(filter)
       .orderBy(ORDER_BY[query.sort], users.id)

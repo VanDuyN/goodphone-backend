@@ -19,7 +19,7 @@ export const authDocs: ModuleDocs = {
     summary: 'Sign in',
     body: loginSchema,
     answer: sessionSchema,
-    errors: ['INVALID_CREDENTIALS', 'TOO_MANY_REQUESTS'],
+    errors: ['INVALID_CREDENTIALS', 'ACCOUNT_BLOCKED', 'TOO_MANY_REQUESTS'],
   },
   refresh: {
     method: 'post',

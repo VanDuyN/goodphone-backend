@@ -373,4 +373,9 @@ export const migrations: Migration[] = [
       CREATE INDEX reviews_of_the_shop ON reviews(created_at DESC, id);
     `,
   },
+  {
+    id: 21,
+    name: 'blocked customers',
+    sql: 'ALTER TABLE users ADD COLUMN blocked_at TEXT;',
+  },
 ];

@@ -58,6 +58,7 @@ describe('admin customers', () => {
       createdAt: '2026-01-01T00:00:00.000Z',
       orderCount: 2,
       totalSpent: 1_030_000,
+      isBlocked: false,
     });
     expect(await ids('/admin/customers?sort=top_spending&limit=1')).toEqual([binh.id]);
   });

@@ -19,4 +19,20 @@ export const customerDocs: ModuleDocs = {
     answer: customerSchema,
     errors: ['NOT_FOUND'],
   },
+  blockCustomer: {
+    method: 'post',
+    path: '/admin/customers/:id/block',
+    access: 'admin',
+    summary: 'Sign a customer out everywhere and refuse the next sign-in',
+    answer: customerSchema,
+    errors: ['NOT_FOUND'],
+  },
+  unblockCustomer: {
+    method: 'post',
+    path: '/admin/customers/:id/unblock',
+    access: 'admin',
+    summary: 'Let a blocked customer sign in again',
+    answer: customerSchema,
+    errors: ['NOT_FOUND'],
+  },
 };

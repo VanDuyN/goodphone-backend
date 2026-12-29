@@ -11,5 +11,6 @@ export function toCustomer(row: CustomerRow): Customer {
     createdAt: row.created_at,
     orderCount: row.order_count,
     totalSpent: row.total_spent,
+    isBlocked: row.blocked_at !== null,
   };
 }

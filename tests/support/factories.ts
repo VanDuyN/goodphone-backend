@@ -34,6 +34,7 @@ export async function signIn({ app, db }: TestContext, role: Role = 'customer') 
     token_version: 0,
     created_at: now,
     updated_at: now,
+    blocked_at: null,
   });
   const res = await request(app).post(`${API}/auth/login`).send({ email, password: PASSWORD });
   const { accessToken, refreshToken } = res.body as TestSession;
