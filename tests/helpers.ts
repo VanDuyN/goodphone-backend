@@ -93,3 +93,17 @@ export async function addProduct(
     .send({ ...sampleProduct, ...fields });
   return (res.body as { id: string }).id;
 }
+
+export const delivery = {
+  recipientName: 'Nguyễn An',
+  phone: '0912345678',
+  shippingAddress: { street: '12 Example Street', ward: 'Ward 1', district: 'District 1' },
+};
+
+/** Places an order; without a session it is a guest order. */
+export function placeOrder({ app }: TestContext, body: object, session?: TestSession) {
+  return request(app)
+    .post(`${API}/orders`)
+    .set(session?.auth ?? {})
+    .send({ ...delivery, ...body });
+}
