@@ -210,4 +210,34 @@ describe('product images', () => {
       [400, 'INVALID_UPLOAD'],
     ]);
   });
+
+  it('keeps a gallery of at most 8 photos beside the main one', async () => {
+    const id = await addProduct(ctx, admin);
+    const path = `${API}/admin/products/${id}/photos`;
+    const add = () => request(ctx.app).post(path).set(admin.auth).attach('image', PNG, 'side.png');
+    const remove = (photoId: string) =>
+      request(ctx.app).delete(`${path}/${photoId}`).set(admin.auth);
+
+    // All at once: the limit has to hold for uploads that overlap too.
+    const answers = await Promise.all(Array.from({ length: 9 }, add));
+    expect(answers.map((res) => res.status).sort()).toEqual([...Array<number>(8).fill(201), 409]);
+    expect((await add()).body.error.code).toBe('TOO_MANY_PHOTOS');
+
+    const { photos, imageUrl } = (await get(`/products/${id}`)).body;
+    expect(imageUrl).toBeNull();
+    expect(photos).toHaveLength(8);
+    const [first, second] = photos as { id: string; url: string }[];
+    if (!first || !second) throw new Error('no photos');
+
+    const other = await addProduct(ctx, admin);
+    const elsewhere = `${API}/admin/products/${other}/photos/${first.id}`;
+    expect((await request(ctx.app).delete(elsewhere).set(admin.auth)).status).toBe(404);
+    expect((await remove(first.id)).status).toBe(204);
+    expect((await remove(first.id)).status).toBe(404);
+    expect(existsSync(fileOf(first.url))).toBe(false);
+
+    expect(existsSync(fileOf(second.url))).toBe(true);
+    await request(ctx.app).delete(`${API}/admin/products/${id}`).set(admin.auth);
+    expect(existsSync(fileOf(second.url))).toBe(false);
+  });
 });

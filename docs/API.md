@@ -42,7 +42,7 @@ Every error, whatever the route, has this shape:
 | 401 | `UNAUTHORIZED` (no token or not usable), `TOKEN_EXPIRED` (refresh it), `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN` |
 | 403 | `FORBIDDEN`, `NOT_PURCHASED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS` |
+| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `TOO_MANY_PHOTOS`, `INVALID_STATUS_CHANGE`, `IDEMPOTENCY_KEY_REUSED`, `ORDERS_IN_PROGRESS` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
 | 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -176,6 +176,8 @@ A forgotten password takes two steps:
 | `POST /admin/products` | admin | 201 Product |
 | `PATCH /admin/products/:id` | admin | 200 Product |
 | `PUT /admin/products/:id/image` | admin | 200 Product |
+| `POST /admin/products/:id/photos` | admin | 201 Product |
+| `DELETE /admin/products/:id/photos/:photoId` | admin | 204 |
 | `DELETE /admin/products/:id` | admin | 204 |
 
 **ProductSummary**
@@ -196,10 +198,11 @@ A forgotten password takes two steps:
 
 `rating` is the average score from 1 to 5 with one decimal, `0` while nobody has rated the product. `ratingCount` is the number of reviews.
 
-**Product** is ProductSummary plus `createdAt`, `updatedAt` and `specs`:
+**Product** is ProductSummary plus `createdAt`, `updatedAt`, `specs` and `photos`, the photos besides `imageUrl`, oldest first:
 
 ```json
 {
+  "photos": [{ "id": "4f0c...", "url": "/uploads/9a7e.webp" }],
   "specs": {
     "screenSize": "6.7 inch",
     "screenTechnology": "AMOLED",
@@ -274,6 +277,8 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 `stock` in a `PATCH` replaces the stored number, so an edit screen that was open while customers bought would put sold phones back on the shelf. Send `expectedStock`, the stock the screen loaded, next to `stock`: if the stored number is different by now, nothing is changed and the answer is 409 `STOCK_CHANGED`. Leave `stock` out when the admin did not touch it.
 
 `PUT /admin/products/:id/image` is `multipart/form-data` with one file part `image`: JPEG, PNG or WebP, at most 5 MB. The type is checked from the file content, not from its name → 400 `INVALID_UPLOAD`. The new image gets a new URL, so image caches in the app never show the old one. Whatever was sent, the server keeps a WebP file of at most 1200 × 1200 pixels, turned upright and without camera data such as the place. A damaged file or one with more than 50 million pixels is refused with the same code.
+
+`POST /admin/products/:id/photos` takes the same kind of file and adds it to `photos`, which holds at most 8 → 409 `TOO_MANY_PHOTOS`.
 
 `DELETE /admin/products/:id` hides the product from every list, removes it from all carts and makes `GET /products/:id` answer 404. Existing orders keep their own copy of its name, image and price.
 

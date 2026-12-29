@@ -21,6 +21,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Commands: `setup`, `seed`, `create-admin`, `backup`, `clean-uploads`
 - Reviews can be filtered by their number of stars and come with the count of each
 - A mail to customers with an account when their order is received, is on its way or was cancelled by the shop
+- A gallery of up to 8 more photos per product
 
 ### Changed
 

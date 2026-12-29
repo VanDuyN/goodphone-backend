@@ -149,6 +149,13 @@ export const reviews = sqliteTable('reviews', {
   updated_at: text().notNull(),
 });
 
+export const productPhotos = sqliteTable('product_photos', {
+  id: text().primaryKey(),
+  product_id: text().notNull(),
+  url: text().notNull(),
+  added_at: text().notNull(),
+});
+
 export const favourites = sqliteTable(
   'favourites',
   {

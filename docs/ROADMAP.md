@@ -66,3 +66,4 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Real payment gateway                             | Card payment is a marked mock. Needs a merchant contract from the owner                    | chưa làm |
 | Push notifications for order status              | Needs a Firebase project and its key from the owner                                        | chưa làm |
 | Mails about an order: received, on its way, cancelled by the shop | Without push notifications a customer only learns of it by opening the app | xong `feat/order-mails` |
+| More than one photo per product | Buyers of a phone want to see its back and sides | xong `feat/product-photos` |

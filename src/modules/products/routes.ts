@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { badRequest } from '../../lib/errors.js';
 import type { AuthGuards } from '../../middleware/auth.js';
 import { imageUpload, readDataPart } from '../../middleware/upload.js';
@@ -9,6 +9,11 @@ import {
   updateProductSchema,
 } from './schemas.js';
 import type { ProductService } from './service.js';
+
+function requireFile(req: Request): Buffer {
+  if (!req.file) throw badRequest('INVALID_UPLOAD', 'Send the file in a part named "image"');
+  return req.file.buffer;
+}
 
 export function productRoutes(products: ProductService): Router {
   const router = Router();
@@ -47,8 +52,16 @@ export function adminProductRoutes(products: ProductService, guards: AuthGuards)
   });
 
   router.put('/:id/image', imageUpload, async (req, res) => {
-    if (!req.file) throw badRequest('INVALID_UPLOAD', 'Send the file in a part named "image"');
-    res.json(await products.replaceImage(String(req.params.id), req.file.buffer));
+    res.json(await products.replaceImage(String(req.params.id), requireFile(req)));
+  });
+
+  router.post('/:id/photos', imageUpload, async (req, res) => {
+    res.status(201).json(await products.addPhoto(String(req.params.id), requireFile(req)));
+  });
+
+  router.delete('/:id/photos/:photoId', async (req, res) => {
+    await products.removePhoto(req.params.id, req.params.photoId);
+    res.status(204).end();
   });
 
   router.delete('/:id', async (req, res) => {

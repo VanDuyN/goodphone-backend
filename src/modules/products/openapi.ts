@@ -71,6 +71,23 @@ export const productDocs: ModuleDocs = {
     answer: productSchema,
     errors: ['NOT_FOUND'],
   },
+  addProductPhoto: {
+    method: 'post',
+    path: '/admin/products/:id/photos',
+    access: 'admin',
+    summary: 'Add a photo to the gallery of a product',
+    image: 'required',
+    status: 201,
+    answer: productSchema,
+    errors: ['NOT_FOUND', 'TOO_MANY_PHOTOS'],
+  },
+  deleteProductPhoto: {
+    method: 'delete',
+    path: '/admin/products/:id/photos/:photoId',
+    access: 'admin',
+    summary: 'Take a photo out of the gallery',
+    errors: ['NOT_FOUND'],
+  },
   deleteProduct: {
     method: 'delete',
     path: '/admin/products/:id',

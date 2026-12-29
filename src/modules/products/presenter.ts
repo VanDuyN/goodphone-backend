@@ -1,4 +1,4 @@
-import type { ProductRow } from './repository.js';
+import type { PhotoRow, ProductRow } from './repository.js';
 import type { Product, ProductSummary, Specs } from './schemas.js';
 
 export function toProductSummary(row: ProductRow): ProductSummary {
@@ -15,10 +15,11 @@ export function toProductSummary(row: ProductRow): ProductSummary {
   };
 }
 
-export function toProduct(row: ProductRow): Product {
+export function toProduct(row: ProductRow, photos: PhotoRow[]): Product {
   return {
     ...toProductSummary(row),
     specs: JSON.parse(row.specs) as Specs,
+    photos: photos.map(({ id, url }) => ({ id, url })),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

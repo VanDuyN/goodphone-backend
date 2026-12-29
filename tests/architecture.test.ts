@@ -20,6 +20,7 @@ const owners: Record<string, string> = {
   addresses: 'addresses',
   cartItems: 'cart',
   favourites: 'favourites',
+  productPhotos: 'products',
   orderEvents: 'orders',
   orderItems: 'orders',
   orders: 'orders',
