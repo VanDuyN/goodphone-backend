@@ -1,7 +1,7 @@
-import { and, eq, getTableColumns, isNull } from 'drizzle-orm';
+import { and, eq, getTableColumns } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
 import { cartItems, products } from '../../db/schema.js';
-import type { ProductRow } from '../products/index.js';
+import { shownToCustomers, type ProductRow } from '../products/index.js';
 
 export interface CartLine extends ProductRow {
   quantity: number;
@@ -19,7 +19,7 @@ export class CartRepository {
       .select({ ...getTableColumns(products), quantity: cartItems.quantity })
       .from(cartItems)
       .innerJoin(products, eq(products.id, cartItems.product_id))
-      .where(and(eq(cartItems.user_id, userId), isNull(products.deleted_at)))
+      .where(and(eq(cartItems.user_id, userId), shownToCustomers()))
       .orderBy(cartItems.added_at, products.id)
       .all();
   }

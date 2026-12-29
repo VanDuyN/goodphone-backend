@@ -6,12 +6,19 @@ import { toPage, type PageRequest } from '../../lib/pagination.js';
 import { toSearchText } from '../../lib/search.js';
 import type { UserRow } from '../auth/index.js';
 import { changesBetween } from './history.js';
-import { toProduct, toProductEvent, toProductSummary } from './presenter.js';
+import {
+  toAdminProduct,
+  toAdminProductSummary,
+  toProduct,
+  toProductEvent,
+  toProductSummary,
+} from './presenter.js';
 import { MAIN_BRANDS } from './brands.js';
 import type { NewEvent, ProductRepository, ProductRow } from './repository.js';
 import {
   SPEC_FIELDS,
   type CreateProductInput,
+  type ListAllProductsQuery,
   type ListProductsQuery,
   type ProductChange,
   type Specs,
@@ -42,7 +49,7 @@ export class ProductService {
   ) {}
 
   list(query: ListProductsQuery) {
-    const { rows, total } = this.products.list(query);
+    const { rows, total } = this.products.list(query, false);
     return toPage(rows.map(toProductSummary), total, query);
   }
 
@@ -50,7 +57,7 @@ export class ProductService {
     const section = (key: string, brand?: string) => ({
       key,
       items: this.products
-        .list({ brand, sort: 'newest', page: 1, limit })
+        .list({ brand, sort: 'newest', page: 1, limit }, false)
         .rows.map(toProductSummary),
     });
     return {
@@ -71,7 +78,19 @@ export class ProductService {
   }
 
   get(id: string) {
-    return this.present(this.require(id));
+    const row = this.require(id);
+    return toProduct(row, this.products.listPhotos(id));
+  }
+
+  /** For admins: the hidden products too. */
+  listAll({ isHidden, ...query }: ListAllProductsQuery) {
+    const { rows, total } = this.products.list(query, isHidden);
+    return toPage(rows.map(toAdminProductSummary), total, query);
+  }
+
+  /** For admins: also a hidden product. */
+  getStored(id: string) {
+    return this.present(this.requireStored(id));
   }
 
   async create(admin: UserRow, input: CreateProductInput, image?: Buffer) {
@@ -84,6 +103,7 @@ export class ProductService {
       brand: input.brand,
       price: input.price,
       original_price: input.originalPrice ?? null,
+      is_hidden: input.isHidden ?? false,
       stock: input.stock,
       sold: 0,
       rating: 0,
@@ -106,7 +126,7 @@ export class ProductService {
   }
 
   private applyChanges(admin: UserRow, id: string, input: UpdateProductInput): ProductRow {
-    const current = this.require(id);
+    const current = this.requireStored(id);
     if (input.expectedStock !== undefined && input.expectedStock !== current.stock) {
       throw conflict('STOCK_CHANGED', `The stock is now ${current.stock}; load the product again`);
     }
@@ -128,6 +148,7 @@ export class ProductService {
       // A price raised to the old one or above ends the sale.
       original_price: original !== null && original > price ? original : null,
       stock: input.stock ?? current.stock,
+      is_hidden: input.isHidden ?? current.is_hidden,
       specs: JSON.stringify(mergeSpecs(input.specs, JSON.parse(current.specs) as Specs)),
       updated_at: new Date().toISOString(),
     };
@@ -137,7 +158,7 @@ export class ProductService {
   }
 
   async replaceImage(admin: UserRow, id: string, image: Buffer) {
-    this.require(id);
+    this.requireStored(id);
     const imageUrl = await this.images.save(image);
     // Read again: the product may have changed or gone while the file was written.
     const current = this.transact(() => {
@@ -153,7 +174,7 @@ export class ProductService {
       throw notFound('Product');
     }
     await this.discardImage(current);
-    return this.get(id);
+    return this.getStored(id);
   }
 
   async addPhoto(id: string, image: Buffer) {
@@ -170,11 +191,11 @@ export class ProductService {
       await this.images.remove(url);
       throw error;
     }
-    return this.get(id);
+    return this.getStored(id);
   }
 
   async removePhoto(id: string, photoId: string) {
-    this.require(id);
+    this.requireStored(id);
     const photo = this.products.listPhotos(id).find((row) => row.id === photoId);
     if (!photo) throw notFound('Photo');
     this.products.deletePhoto(photoId);
@@ -183,7 +204,7 @@ export class ProductService {
 
   async remove(admin: UserRow, id: string) {
     const { product, photos } = this.transact(() => {
-      const row = this.require(id);
+      const row = this.requireStored(id);
       const gallery = this.products.listPhotos(id);
       for (const photo of gallery) this.products.deletePhoto(photo.id);
       const now = new Date().toISOString();
@@ -229,13 +250,20 @@ export class ProductService {
     return !this.products.hasAny();
   }
 
-  /** The product as stored, for rules in other modules. Undefined when it is not sold (any more). */
+  /** The product as stored, for rules in other modules. Undefined when customers cannot see it. */
   find(id: string): ProductRow | undefined {
-    return this.products.findById(id);
+    const row = this.products.findById(id);
+    return row?.is_hidden ? undefined : row;
   }
 
   require(id: string): ProductRow {
     const row = this.find(id);
+    if (!row) throw notFound('Product');
+    return row;
+  }
+
+  private requireStored(id: string): ProductRow {
+    const row = this.products.findById(id);
     if (!row) throw notFound('Product');
     return row;
   }
@@ -275,11 +303,11 @@ export class ProductService {
   }
 
   private present(row: ProductRow) {
-    return toProduct(row, this.products.listPhotos(row.id));
+    return toAdminProduct(row, this.products.listPhotos(row.id));
   }
 
   private requireRoomForPhoto(id: string) {
-    this.require(id);
+    this.requireStored(id);
     if (this.products.listPhotos(id).length >= MAX_PHOTOS) {
       throw conflict(
         'TOO_MANY_PHOTOS',

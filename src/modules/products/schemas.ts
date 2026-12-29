@@ -42,6 +42,7 @@ const fields = {
   price,
   originalPrice: price.nullish(),
   stock: z.number().int().min(0).max(100_000),
+  isHidden: z.boolean().optional(),
   specs: specsSchema.optional(),
 };
 
@@ -82,6 +83,13 @@ export const listProductsSchema = z.object({
   ...pageQuery,
 });
 
+export const listAllProductsSchema = listProductsSchema.extend({
+  isHidden: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+});
+
 /** How long a row of products is. */
 export const rowSchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).default(10),
@@ -90,6 +98,7 @@ export const rowSchema = z.object({
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 export type ListProductsQuery = z.infer<typeof listProductsSchema>;
+export type ListAllProductsQuery = z.infer<typeof listAllProductsSchema>;
 
 // What the module answers with.
 
@@ -128,6 +137,14 @@ export const productSchema = productSummarySchema
   })
   .meta({ id: 'Product' });
 
+const isHidden = z.boolean().meta({ description: 'Whether customers cannot see it' });
+
+export const adminProductSummarySchema = productSummarySchema
+  .extend({ isHidden })
+  .meta({ id: 'AdminProductSummary' });
+
+export const adminProductSchema = productSchema.extend({ isHidden }).meta({ id: 'AdminProduct' });
+
 export const homeSectionsSchema = z
   .object({
     sections: z.array(z.object({ key: z.string(), items: z.array(productSummarySchema) })),
@@ -144,8 +161,8 @@ export const listEventsSchema = z.object(pageQuery);
 
 const changeSchema = z.object({
   field: z.string().meta({ description: 'As in the request, such as `price` or `specs.ram`' }),
-  from: z.union([z.string(), z.number()]).nullable(),
-  to: z.union([z.string(), z.number()]).nullable(),
+  from: z.union([z.string(), z.number(), z.boolean()]).nullable(),
+  to: z.union([z.string(), z.number(), z.boolean()]).nullable(),
 });
 
 export const productEventSchema = z
@@ -161,3 +178,5 @@ export type ProductChange = z.infer<typeof changeSchema>;
 export type ProductEvent = z.infer<typeof productEventSchema>;
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 export type Product = z.infer<typeof productSchema>;
+export type AdminProductSummary = z.infer<typeof adminProductSummarySchema>;
+export type AdminProduct = z.infer<typeof adminProductSchema>;

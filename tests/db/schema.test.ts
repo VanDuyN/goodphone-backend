@@ -40,7 +40,8 @@ it.each(tables)('describes the columns of $name as they are', ({ name, columns, 
       name: column.name,
       type: column.getSQLType().toUpperCase(),
       required: column.notNull,
-      default: column.default === undefined ? null : String(column.default),
+      default:
+        column.default === undefined ? null : String(column.mapToDriverValue(column.default)),
       key: column.primary || keys.includes(column.name),
     })),
   ).toEqual(

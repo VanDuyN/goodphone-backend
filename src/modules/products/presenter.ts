@@ -1,5 +1,13 @@
 import type { EventRow, PhotoRow, ProductRow } from './repository.js';
-import type { Product, ProductChange, ProductEvent, ProductSummary, Specs } from './schemas.js';
+import type {
+  AdminProduct,
+  AdminProductSummary,
+  Product,
+  ProductChange,
+  ProductEvent,
+  ProductSummary,
+  Specs,
+} from './schemas.js';
 
 export function toProductSummary(row: ProductRow): ProductSummary {
   return {
@@ -25,6 +33,16 @@ export function toProduct(row: ProductRow, photos: PhotoRow[]): Product {
     updatedAt: row.updated_at,
   };
 }
+
+export const toAdminProductSummary = (row: ProductRow): AdminProductSummary => ({
+  ...toProductSummary(row),
+  isHidden: row.is_hidden,
+});
+
+export const toAdminProduct = (row: ProductRow, photos: PhotoRow[]): AdminProduct => ({
+  ...toProduct(row, photos),
+  isHidden: row.is_hidden,
+});
 
 export function toProductEvent(row: EventRow): ProductEvent {
   return {

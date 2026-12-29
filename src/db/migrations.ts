@@ -351,4 +351,17 @@ export const migrations: Migration[] = [
       DROP TABLE password_resets;
     `,
   },
+  {
+    id: 19,
+    name: 'hidden products',
+    sql: `
+      ALTER TABLE products ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1));
+      DROP INDEX products_newest;
+      DROP INDEX products_brand;
+      CREATE INDEX products_newest ON products(created_at DESC, id)
+        WHERE deleted_at IS NULL AND is_hidden = 0;
+      CREATE INDEX products_brand ON products(brand, created_at DESC)
+        WHERE deleted_at IS NULL AND is_hidden = 0;
+    `,
+  },
 ];

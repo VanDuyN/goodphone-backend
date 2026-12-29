@@ -1,13 +1,12 @@
-import { and, count, desc, eq, getTableColumns, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns } from 'drizzle-orm';
 import type { Queries } from '../../db/index.js';
 import { favourites, products } from '../../db/schema.js';
 import { offsetOf, type PageRequest } from '../../lib/pagination.js';
-import type { ProductRow } from '../products/index.js';
+import { shownToCustomers, type ProductRow } from '../products/index.js';
 
 const ofProduct = eq(products.id, favourites.product_id);
-// Deleted products stay in the table but are never shown.
-const shownTo = (userId: string) =>
-  and(eq(favourites.user_id, userId), isNull(products.deleted_at));
+// Deleted and hidden products stay in the table but are not shown.
+const shownTo = (userId: string) => and(eq(favourites.user_id, userId), shownToCustomers());
 
 export class FavouriteRepository {
   constructor(private readonly db: Queries) {}
