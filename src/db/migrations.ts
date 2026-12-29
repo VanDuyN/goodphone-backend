@@ -242,4 +242,10 @@ export const migrations: Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    id: 12,
+    name: 'spending per customer',
+    // Holds all that the customer list adds up, so that it does not have to read the orders.
+    sql: 'CREATE INDEX orders_spending ON orders(user_id, status, total);',
+  },
 ];
