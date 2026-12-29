@@ -49,8 +49,8 @@ export const products = sqliteTable('products', {
   created_at: text().notNull(),
   updated_at: text().notNull(),
   deleted_at: text(),
-  original_price: integer(),
   rating_count: integer().notNull().default(0),
+  original_price: integer(),
 });
 
 export const cartItems = sqliteTable(
