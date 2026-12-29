@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { currentUser, type AuthGuards } from '../../middleware/auth.js';
+import { limitGuestOrders, limitLookups } from '../../middleware/rate-limit.js';
 import {
   advanceOrderSchema,
   cancelOrderSchema,
@@ -18,11 +19,11 @@ export function orderRoutes(orders: OrderService, guards: AuthGuards): Router {
     res.json(orders.quote(req.user, quoteSchema.parse(req.body)));
   });
 
-  router.post('/', guards.optionalUser, (req, res) => {
+  router.post('/', guards.optionalUser, limitGuestOrders(), (req, res) => {
     res.status(201).json(orders.create(req.user, createOrderSchema.parse(req.body)));
   });
 
-  router.post('/lookup', (req, res) => {
+  router.post('/lookup', limitLookups(), (req, res) => {
     res.json(orders.lookup(lookupOrderSchema.parse(req.body)));
   });
 

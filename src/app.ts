@@ -32,6 +32,7 @@ export interface AppDeps {
 
 export function createApp({ config, db }: AppDeps): Express {
   const app = express();
+  app.set('trust proxy', config.trustProxy);
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '100kb' }));

@@ -43,7 +43,22 @@ Every error, whatever the route, has this shape:
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
 | 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT`, `PRODUCT_UNAVAILABLE`, `CART_ITEM_MISSING`, `TOTAL_CHANGED`, `STOCK_CHANGED`, `INVALID_STATUS_CHANGE` |
 | 413 | `FILE_TOO_LARGE`, `BODY_TOO_LARGE` |
+| 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
+
+### Rate limits
+
+These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The `Retry-After` header holds the number of seconds to wait.
+
+| Route | Limit |
+|---|---|
+| `/auth/login` | 10 failures in 15 minutes per email, 100 in total |
+| `/auth/register` | 20 requests an hour |
+| `/me/password` | 10 failures in 15 minutes per account |
+| `/orders/lookup` | 30 failures in 15 minutes |
+| `/orders`, placing one without an account | 20 requests an hour |
+
+Limits without a "per" count per network address. Failures are answers with status 400 or higher; a success does not count.
 
 ### Pagination
 
