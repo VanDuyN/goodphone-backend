@@ -12,6 +12,8 @@ import { authRoutes, profileRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
 import { cartRoutes } from './modules/cart/routes.js';
 import { CartService } from './modules/cart/service.js';
+import { adminCustomerRoutes } from './modules/customers/routes.js';
+import { CustomerService } from './modules/customers/service.js';
 import { favouriteRoutes } from './modules/favourites/routes.js';
 import { FavouriteService } from './modules/favourites/service.js';
 import { adminOrderRoutes, orderRoutes } from './modules/orders/routes.js';
@@ -68,6 +70,7 @@ export function createApp({ config, db }: AppDeps): Express {
   v1.use('/orders', orderRoutes(orders, guards));
   v1.use('/admin/products', adminProductRoutes(products, guards));
   v1.use('/admin/orders', adminOrderRoutes(orders, guards));
+  v1.use('/admin/customers', adminCustomerRoutes(new CustomerService(db), guards));
   v1.use('/admin/reviews', adminReviewRoutes(reviews, guards));
   app.use('/api/v1', v1);
 

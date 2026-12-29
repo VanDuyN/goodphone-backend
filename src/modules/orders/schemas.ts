@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { pageQuery } from '../../lib/pagination.js';
 import { phoneSchema } from '../../lib/phone.js';
 import { placeSchema } from '../addresses/schemas.js';
+import { daySchema } from '../../lib/vietnam-time.js';
 import { ORDER_STATUSES } from './status.js';
 
 const productId = z.string().min(1).max(100);
@@ -58,6 +59,11 @@ export const listOrdersSchema = z.object({
 
 export const listAllOrdersSchema = listOrdersSchema.extend({
   q: z.string().trim().max(100).optional(),
+  /** `guest`, `registered`, or the id of one customer. */
+  customer: z.string().trim().min(1).max(50).optional(),
+  from: daySchema.optional(),
+  to: daySchema.optional(),
+  sort: z.enum(['newest', 'oldest', 'highest_total']).default('newest'),
 });
 
 export const advanceOrderSchema = z.object({ from: z.enum(ORDER_STATUSES) });

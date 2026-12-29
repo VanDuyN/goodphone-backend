@@ -500,8 +500,43 @@ No real payment takes place anywhere in this project.
 
 `customer` is `null` for a guest order. `nextStatus` is where `advance` would take the order, or `null` when it is finished.
 
-`GET /admin/orders` lists orders of all customers and guests together, newest first. Filters: `status` or `group` as above, `q` (part of the order code, recipient name or phone, the name with or without accents), `page`, `limit`.
+`GET /admin/orders` lists orders of all customers and guests together. Query parameters, all optional and combined with AND:
+
+| Name | Meaning |
+|---|---|
+| `status`, `group` | As in `GET /orders` |
+| `q` | Part of the order code, recipient name or phone; the name with or without accents |
+| `customer` | `registered` for customers with an account, `guest` for those without, or the id of one customer |
+| `from`, `to` | Days in Vietnam, `YYYY-MM-DD`, both included, compared with `createdAt` |
+| `sort` | `newest` (default), `oldest`, `highest_total` |
+| `page`, `limit` | See Pagination |
 
 `POST /admin/orders/:id/advance` takes `{ "from": "pending" }`, the status shown on the screen, and moves the order one step. If the order is no longer in that status, because someone else moved it or the button was pressed twice → 409 `INVALID_STATUS_CHANGE`, and nothing changes. An admin may also advance `delivered` to `completed` when a customer never confirms.
 
 `POST /admin/orders/:id/cancel` takes `{ "reason" }`, 10 to 500 characters. Allowed in every status except `completed` and `cancelled`.
+
+## Admin customers
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /admin/customers` | admin | 200 page of Customer |
+| `GET /admin/customers/:id` | admin | 200 Customer |
+
+**Customer**
+
+```json
+{
+  "id": "6b0c...",
+  "email": "customer@example.com",
+  "firstName": "An",
+  "lastName": "Nguyen",
+  "phone": "0912345678",
+  "createdAt": "2026-12-29T16:45:00.000Z",
+  "orderCount": 4,
+  "totalSpent": 12020000
+}
+```
+
+`orderCount` counts every order, cancelled ones too. `totalSpent` adds up the `total` of `completed` orders only. Admin accounts are not customers and never appear.
+
+`GET /admin/customers` takes `q` (part of the name, email or phone; the name in either order, with or without accents), `sort` (`newest` by default, or `top_spending`), `page` and `limit`. The orders of one customer are `GET /admin/orders?customer=<id>`.
