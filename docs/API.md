@@ -276,6 +276,17 @@ How the names map to the old Firestore fields: `stock` is `Quantity`, `brand` is
 
 Only a customer with a `completed` order that contains the product may write one; `canReview` says so in advance, to show or hide the button. Otherwise → 403 `NOT_PURCHASED`. `PUT` takes `{ "rating", "comment" }`: `rating` is a whole number from 1 to 5, `comment` is optional and at most 500 characters. Each customer has one review per product, so sending it again replaces it and keeps its place in the list. `authorName` is the first name and the first letter of the family name; reviews never carry an account id or email.
 
+## Favourites
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /me/favourites` | user | 200 page of ProductSummary, last added first |
+| `GET /me/favourites/ids` | user | 200 `{ "productIds": ["c1d2..."] }` |
+| `PUT /me/favourites/:productId` | user | 204 |
+| `DELETE /me/favourites/:productId` | user | 204 |
+
+`PUT` and `DELETE` may be repeated without an error. `/ids` returns all of them at once, so a product list can fill in the hearts with a single request. A product that the shop has deleted drops out of both lists.
+
 ## Cart
 
 | Method and path | Access | Success |
