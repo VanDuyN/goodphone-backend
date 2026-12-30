@@ -98,6 +98,13 @@ call 200 DELETE "$API/cart/items/$PRODUCT"
 call 200 DELETE "$API/cart"
 json 200 POST "$API/cart/items" "{\"productId\":\"$PRODUCT\",\"quantity\":1}"
 
+# Support chat
+json 201 POST "$API/me/chat/messages" '{"text":"Is it in stock?","clientId":"smoke-question"}'
+call 200 GET "$API/me/chat/messages?limit=10"
+# The stream does not end by itself, so curl gives up after a second, which is an error to it.
+curl -sN --max-time 1 -H "Authorization: Bearer $TOKEN" "$API/me/chat/events" >"$WORK/stream" || true
+grep -q connected "$WORK/stream" || { echo 'the chat stream did not open' >&2; exit 1; }
+
 # Orders
 DELIVERY='"recipientName":"Smoke Test","phone":"0900000009","shippingAddress":{"street":"1 Smoke Street","ward":"Ward 1","district":"District 1"}'
 json 200 POST "$API/orders/quote" "{\"cartProductIds\":[\"$PRODUCT\"]}"
@@ -147,7 +154,12 @@ call 200 GET "$API/admin/stats/sales?from=2026-12-01&to=2026-12-31"
 call 200 GET "$API/products?maxStock=5&sort=stock_asc"
 call 200 GET "$API/products?onSale=true"
 call 200 GET "$API/admin/customers?q=$EMAIL"
-call 200 GET "$API/admin/customers/$(field items.0.id)"
+CUSTOMER=$(field items.0.id)
+call 200 GET "$API/admin/customers/$CUSTOMER"
+call 200 GET "$API/admin/chats?unread=true"
+call 200 GET "$API/admin/chats/$CUSTOMER/messages"
+json 204 POST "$API/admin/chats/$CUSTOMER/read" "{\"upTo\":$(field items.0.id)}"
+json 201 POST "$API/admin/chats/$CUSTOMER/messages" '{"text":"Yes, it is.","clientId":"smoke-answer"}'
 call 200 GET "$API/admin/orders/export?customer=registered"
 call 200 GET "$API/admin/orders/$ORDER"
 json 200 PATCH "$API/admin/orders/$GUEST_ORDER/delivery" '{"note":"Call first"}'
@@ -172,8 +184,6 @@ TOKEN=$CUSTOMER_TOKEN
 call 204 DELETE "$API/products/$PRODUCT/reviews/me"
 json 204 POST "$API/auth/logout" "{\"refreshToken\":\"$REFRESH\"}"
 TOKEN=$ADMIN_TOKEN
-call 200 GET "$API/admin/customers?q=$EMAIL"
-CUSTOMER=$(field items.0.id)
 call 200 POST "$API/admin/customers/$CUSTOMER/block"
 json 403 POST "$API/auth/login" "{\"email\":\"$EMAIL\",\"password\":\"smoke-test-2\"}"
 call 200 POST "$API/admin/customers/$CUSTOMER/unblock"

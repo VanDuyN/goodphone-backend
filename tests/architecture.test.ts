@@ -19,6 +19,8 @@ const importsOf = (module: string) =>
 const owners: Record<string, string> = {
   addresses: 'addresses',
   cartItems: 'cart',
+  chatMessages: 'chat',
+  chats: 'chat',
   discounts: 'discounts',
   favourites: 'favourites',
   productEvents: 'products',

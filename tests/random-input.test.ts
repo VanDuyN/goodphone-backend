@@ -128,8 +128,11 @@ it.each([1, 2])(
       return `${API}${filled}?${search.join('&')}`;
     };
 
-    // Closing the account or changing its password would leave the rest without a customer.
-    const routes = documentedRoutes.filter(({ path }) => !/^\/me\/(delete|password)$/.test(path));
+    // Closing the account or changing its password would leave the rest without a customer, and an
+    // event stream has no end to wait for.
+    const routes = documentedRoutes.filter(
+      ({ path, stream }) => !stream && !/^\/me\/(delete|password)$/.test(path),
+    );
     const statuses = new Set<number>();
     for (let round = 0; round < ROUNDS; round++) {
       for (const route of routes) {

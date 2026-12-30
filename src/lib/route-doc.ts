@@ -18,6 +18,8 @@ export interface RouteDoc {
   answer?: z.ZodType;
   /** The route answers with a CSV file in place of JSON. */
   csv?: true;
+  /** The route stays open and sends server-sent events, each with this as its data. */
+  stream?: z.ZodType;
   /** The status that goes with `answer`, 200 unless said otherwise. */
   status?: 200 | 201;
   /** The error codes of its own. The ones that follow from the fields above are added. */

@@ -7,6 +7,7 @@ import { addressDocs } from './modules/addresses/openapi.js';
 import { authDocs } from './modules/auth/openapi.js';
 import { passwordResetDocs } from './modules/password-reset/openapi.js';
 import { cartDocs } from './modules/cart/openapi.js';
+import { chatDocs } from './modules/chat/openapi.js';
 import { customerDocs } from './modules/customers/openapi.js';
 import { discountDocs } from './modules/discounts/openapi.js';
 import { favouriteDocs } from './modules/favourites/openapi.js';
@@ -28,6 +29,7 @@ const GROUPS: Record<string, ModuleDocs> = {
   Orders: orderDocs,
   Discounts: discountDocs,
   Customers: customerDocs,
+  Chat: chatDocs,
   Stats: statsDocs,
 };
 
@@ -40,8 +42,8 @@ export const documentedRoutes: DocumentedRoute[] = Object.entries(GROUPS).flatMa
   Object.entries(docs).map(([id, route]) => ({ ...route, id, tag })),
 );
 
-export const successStatus = ({ answer, csv, status = 200 }: RouteDoc) =>
-  (answer ?? csv) ? status : 204;
+export const successStatus = ({ answer, csv, status = 200, stream }: RouteDoc) =>
+  (answer ?? csv ?? stream) ? status : 204;
 
 const errorStatuses = Object.entries(ERROR_CODES) as [string, readonly ErrorCode[]][];
 
@@ -105,8 +107,14 @@ function requestBody({ body, image }: RouteDoc) {
   };
 }
 
-function success({ answer, csv }: RouteDoc) {
+function success({ answer, csv, stream }: RouteDoc) {
   if (csv) return { description: 'A file', content: { 'text/csv': { schema: z.string() } } };
+  if (stream) {
+    return {
+      description: 'Events named `message`, with this as JSON in `data`, until either side closes',
+      content: { 'text/event-stream': { schema: stream } },
+    };
+  }
   if (!answer) return { description: 'Done, with nothing to say' };
   return { description: 'Done', content: { 'application/json': { schema: answer } } };
 }

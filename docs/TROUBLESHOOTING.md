@@ -30,6 +30,7 @@ Open `/health` in the browser of the phone or emulator first. When that answers 
   ```
 
 - **503 `MAIL_UNAVAILABLE`**: a production server needs `SMTP_URL` and `MAIL_FROM`. When it answers 204 but no mail arrives, look for `password reset mail not sent` in the log, then in the spam folder. Mails about orders wait in the table `mails` and are tried again for a day: look for `mail not sent, will be tried again` and `mail given up`.
+- **Chat messages arrive late or all at once** behind a reverse proxy: it collects the answer of the `events` routes before passing it on. The server asks nginx not to with `X-Accel-Buffering: no`; other proxies have a setting for it. The proxy also has to allow 30 seconds without data.
 - For everything else, `error.code` is explained in [API.md](API.md).
 
 ## Start again with demo data

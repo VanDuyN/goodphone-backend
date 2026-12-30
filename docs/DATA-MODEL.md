@@ -24,13 +24,17 @@ erDiagram
   products ||--o{ product_events : records
   discounts |o--o{ orders : lowers
   users |o--o{ mails : "is sent"
+  users ||--o{ chat_messages : "talks in"
+  users |o--o{ chat_messages : "answers with"
+  users ||--o| chats : has
+  chat_messages ||--o| chats : "is the last of"
   products ||--o{ reviews : ""
   products ||--o{ order_items : "was sold as"
 ```
 
 ## Conventions
 
-- Ids are random UUIDs, except where two foreign keys already name the row.
+- Ids are random UUIDs, except where foreign keys already name the row, and except chat messages: those are numbered, because their order matters.
 - Money is a whole number of VND. There are no decimals to round.
 - Times are ISO 8601 text in UTC, so they sort as text. Days in the statistics are days in Vietnam.
 - Columns that end in `_search` hold the text without accents and in lower case, so that `nguyen` finds `Nguyễn`.
@@ -132,6 +136,18 @@ One per customer and product, only for a product that the customer received. `re
 
 Columns: `id`, `product_id`, `user_id`, `rating`, `comment`, `created_at`, `updated_at`, `reply`, `replied_at`.
 
+### `chat_messages`
+
+What customers and the staff wrote to each other. `customer_id` names the conversation. `sender` says which side wrote; `staff_id` is the colleague, and becomes empty when that account is deleted. A number is never given twice, so a phone can ask for everything after the last one it has. `client_id` is made up by the app and recognises a message that is sent twice.
+
+Columns: `id`, `customer_id`, `sender`, `staff_id`, `text`, `client_id`, `created_at`.
+
+### `chats`
+
+One row per conversation, written with its first message. `last_message_id` lets the list be sorted without looking through all messages. The staff has read everything up to `staff_read_id`, which is 0 at first.
+
+Columns: `customer_id`, `last_message_id`, `staff_read_id`.
+
 ### `schema_migrations`
 
 Which migrations this file already had. The server applies the missing ones when it starts.
@@ -140,4 +156,4 @@ Columns: `id`, `name`, `applied_at`.
 
 ## When an account is deleted
 
-Its tokens, addresses, cart, favourites, stock alerts and reviews go. Its orders stay, because the shop needs them for its books, but without the account, the name, the phone number, the street and the note. An account with an order on its way cannot be deleted.
+Its tokens, addresses, cart, favourites, stock alerts, reviews and support chat go. Its orders stay, because the shop needs them for its books, but without the account, the name, the phone number, the street and the note. An account with an order on its way cannot be deleted.

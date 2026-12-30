@@ -37,6 +37,7 @@ function shutdown(signal: string) {
   setTimeout(() => {
     server.closeAllConnections();
   }, 8000).unref();
+  services.chat.close();
   const mailsAtRest = services.mailQueue.stop();
   server.close(() => {
     void mailsAtRest.then(() => {

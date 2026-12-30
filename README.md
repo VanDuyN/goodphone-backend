@@ -17,6 +17,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Follow an order, correct its address or cancel it while it is still pending, confirm that it arrived, ask to send it back within seven days; guests look up and cancel theirs with the order code and phone number
 - Rate and review a phone they received
 - Get a mail when a sold-out phone is back
+- Write to the shop in a support chat, where answers appear at once
 
 **Admins**
 
@@ -29,6 +30,7 @@ Node.js 22 or newer, TypeScript, Express 5, Drizzle and SQLite. No other service
 - Get a mail about new orders, orders cancelled by the customer and returns, once `SHOP_EMAIL` is set in `.env`
 - See orders per status, revenue, the best sellers of any period, and products that are running out
 - See the reviews that wait for an answer, answer or remove them
+- Answer customers in the support chat, with the unread conversations marked
 
 **Not included:** there is no payment gateway (`mock_card` only simulates one), and nothing sends push notifications. Mail for a forgotten password and about orders goes through any SMTP server you name in `.env`; until then the development server writes it to its log.
 

@@ -44,6 +44,7 @@ not in the code yet is marked in [ROADMAP.md](ROADMAP.md).
 | API description    | zod-to-openapi, Swagger UI at `/docs`         | Generated from the schemas that validate. Scalar loads its page from a CDN, Swagger UI is served locally                                                                                            |
 | Logging            | pino and pino-http                            | JSON lines with a request id, recommended by the Express production guide. A list says what is written, so private data does not have to be hidden afterwards                                                                                                       |
 | Mail | nodemailer, over SMTP | Any mail service speaks SMTP, so choosing or changing one is a line in `.env`. The rest of the source only knows a function `sendMail`. Mails about orders go through a table first (`mail-queue`, the transactional outbox pattern): they are saved with the change they tell about and sent afterwards |
+| Live chat | Server-sent events, written by `middleware/event-stream.ts` | Only the way to the phone has to be live: a message is sent with a normal `POST`, so the guards, schemas, rate limits and errors of every other route apply. WebSocket would need another library here, a second way to sign in and a protocol of our own on top. OkHttp reads both. Asking every few seconds is simpler still, but late, and costs a request each time |
 | Compression | compression | The middleware of the Express team. A server in front could do it too, but the project has none |
 | Photos | sharp | One size for lists and pages keeps the API simple. It is compiled code, like better-sqlite3, and comes ready for macOS, Linux and Windows. Several sizes would only pay off with much larger pages |
 | HTTP protection    | helmet, cors, express-rate-limit              | The usual answer to each; CORS stays closed until an origin is named                                                                                                                                |
@@ -80,6 +81,7 @@ src/
 | `index.ts`                    | What other modules may use. Everything else is private             | own files                                                                       |
 | `orders/checkout.ts` | `CheckoutService`: from chosen phones to a saved order. `OrderService` has the rest of its life | as `service.ts` |
 | `orders/returns.ts` | `ReturnService`: sending a delivered order back, from the request to the refund | as `service.ts` |
+| `chat/hub.ts` | `ChatHub`: the open connections, and who may hear which message. In memory, which is enough for one process; with several, they would have to tell each other | own `schemas` |
 | others, such as `status.ts`   | Pure rules of the subject, without input or output                 | `lib`                                                                           |
 
 A file that would be empty is left out. `lib` imports only packages and `lib`. No module imports
@@ -100,6 +102,8 @@ flowchart LR
   account --> orders
   account --> reviews
   cart --> products
+  chat --> auth
+  chat --> customers
   customers --> auth
   favourites --> products
   orders --> addresses
@@ -161,6 +165,25 @@ seed and the commands all use this container, so they run the same code.
    description differ, or when an answer does not match its description.
 5. Add tests under `tests/modules/<name>/`, calling the API the way the app does.
 6. Run `npm run typecheck`, `npm run lint` and `npm test`.
+
+## A chat message from tap to screen
+
+The database is the truth, the stream only saves waiting. A message that finds nobody connected is
+not lost: a client that connects asks for everything after the last message it has.
+
+```mermaid
+sequenceDiagram
+  participant Customer
+  participant Chat
+  participant Staff
+  Staff->>Chat: GET /admin/chats/events (stays open)
+  Customer->>Chat: POST /me/chat/messages with a clientId
+  Chat->>Chat: clientId seen before? Then answer with that message
+  Chat->>Chat: Save it, and note it as the last of the conversation
+  Chat--)Staff: event with the message
+  Chat-->>Customer: 201 with the message
+  Note over Chat,Staff: Before each event the token is checked again
+```
 
 ## An order from tap to mail
 

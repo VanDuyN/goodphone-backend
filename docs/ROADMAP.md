@@ -89,6 +89,7 @@ does the work. **xong** = done, **đang làm** = in progress, **chưa làm** = n
 | Orders whose customer never confirms the delivery | They stayed open for ever, were missing in the revenue and kept the account from being deleted | xong `feat/complete-delivered` |
 | Taking a phone off sale for a while | The only way was to delete it, which throws away its photos and cannot be undone. Now an admin hides it, or prepares a new one before anybody sees it | xong `feat/hidden-products` |
 | Answering reviews | Admins could only delete a bad review, and had to open every phone to find new ones. Now one list with what waits for an answer, and a reply below the review | xong `feat/review-replies` |
+| Support chat | A customer with a question had to call. Now each has one conversation with the shop, which arrives while the screen is open. Without push notifications nobody is told while the app is closed | xong `feature/support-chat` |
 | Blocking a customer | The shop could not stop an account that keeps placing orders it never accepts | xong `feat/block-customers` |
 | Alert when a sold-out phone is back | Whoever finds a phone sold out leaves, and the shop never learns that they wanted it | xong `feat/stock-alerts` |
 | Sales of any period and what sold best | The home screen only knows today, this month and the last seven days | xong `feat/sales-report` |
