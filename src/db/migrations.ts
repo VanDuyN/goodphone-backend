@@ -452,4 +452,30 @@ export const migrations: Migration[] = [
         CHECK (once_per_customer IN (0, 1));
     `,
   },
+  {
+    id: 28,
+    name: 'support chat',
+    // AUTOINCREMENT never uses a number twice, so "everything after 41" stays a safe question.
+    sql: `
+      CREATE TABLE chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        sender TEXT NOT NULL CHECK (sender IN ('customer', 'staff')),
+        staff_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        text TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (customer_id, sender, client_id)
+      ) STRICT;
+      CREATE INDEX chat_messages_customer ON chat_messages(customer_id, id);
+      CREATE INDEX chat_messages_staff ON chat_messages(staff_id);
+
+      CREATE TABLE chats (
+        customer_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        last_message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+        staff_read_id INTEGER NOT NULL DEFAULT 0
+      ) STRICT;
+      CREATE INDEX chats_last_message ON chats(last_message_id);
+    `,
+  },
 ];

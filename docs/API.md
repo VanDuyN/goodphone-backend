@@ -13,7 +13,7 @@ This file is the agreement between the backend and the Android app. When the two
 | Body format | JSON in UTF-8, `Content-Type: application/json`, camelCase names. Image upload uses `multipart/form-data`. |
 | Money | Integer number of Vietnamese dong, no decimals. Use `long` in Java. |
 | Time | ISO 8601 in UTC, for example `2026-12-29T16:45:00.000Z`. A time that has not happened yet is `null`. |
-| Ids | Opaque strings. |
+| Ids | Opaque strings, except chat messages, whose ids are numbers that grow. |
 | Auth | `Authorization: Bearer <accessToken>` |
 | Images | `imageUrl` is a path such as `/uploads/ab12.webp`, or `null`. Put the base URL (without `/api/v1`) in front of it. |
 | Unknown fields | Ignored in request bodies. |
@@ -63,6 +63,10 @@ These routes answer 429 `TOO_MANY_REQUESTS` when one client asks too often. The 
 | `/me/email/confirm` | 20 failures in 15 minutes |
 | `/orders/lookup` and `/orders/lookup/cancel` together | 30 failures in 15 minutes |
 | `/orders`, placing one without an account | 20 requests an hour |
+| `/me/chat/messages`, sending | 20 requests a minute per account |
+| `/admin/chats/:customerId/messages`, sending | 60 requests a minute per account |
+| `/me/chat/events` | 30 requests a minute per account |
+| `/admin/chats/events` | 30 requests a minute per account |
 
 Limits without a "per" count per network address. Failures are answers with status 400 or higher; a success does not count.
 
@@ -770,6 +774,80 @@ A request too late, a second one, or a step that does not fit → 409 `RETURN_NO
 `GET /admin/customers` takes `q` (part of the name, email or phone; the name in either order, with or without accents), `sort` (`newest` by default, or `top_spending`), `isBlocked` (`true` or `false`; both without it), `page` and `limit`. The orders of one customer are `GET /admin/orders?customer=<id>`.
 
 Blocking signs the customer out everywhere: the next request with an old token gives 401, and so does the refresh. Signing in then gives 403 `ACCOUNT_BLOCKED`. Orders already placed go on, and the shop can cancel them. Blocking closes the account only; the same person can still order as a guest. Both calls may be repeated.
+
+## Support chat
+
+Each customer has one conversation with the shop. All of the staff share it.
+
+| Method and path | Access | Success |
+|---|---|---|
+| `GET /me/chat/messages` | user | 200 ChatMessages |
+| `POST /me/chat/messages` | user | 201 ChatMessage |
+| `GET /me/chat/events` | user | 200 stream of ChatMessage |
+| `GET /admin/chats` | admin | 200 page of Chat |
+| `GET /admin/chats/events` | admin | 200 stream of ChatMessage |
+| `GET /admin/chats/:customerId/messages` | admin | 200 ChatMessages |
+| `POST /admin/chats/:customerId/messages` | admin | 201 ChatMessage |
+| `POST /admin/chats/:customerId/read` | admin | 204 |
+
+**ChatMessage**
+
+```json
+{
+  "id": 41,
+  "customerId": "6b0c...",
+  "sender": "customer",
+  "text": "Is the 256 GB version in stock?",
+  "createdAt": "2026-12-29T16:45:00.000Z"
+}
+```
+
+`id` is a whole number here. A later message always has a higher one, across all conversations, so sort by it and not by the time. `sender` is `customer` or `staff`; which colleague answered is not told.
+
+**ChatMessages** is `{ "items": [ChatMessage], "hasMore": false }`, oldest first.
+
+- Without a place: the latest `limit` messages (1 to 100, default 30)
+- `before=<id>`: the ones just before it, for scrolling back
+- `after=<id>`: the ones just after it, for what was missed
+
+`hasMore` says whether there are more in the direction that was asked for.
+
+**Sending** takes `{ "text", "clientId" }`. `text` has 1 to 1000 characters after trimming. `clientId` has 8 to 100 characters, made up once per message, such as a UUID. Sent again with the same `clientId`, for example because the answer got lost, the message is not saved twice: the first one comes back. Another text under a used `clientId` gives 409 `IDEMPOTENCY_KEY_REUSED`.
+
+The routes under `/me/chat` are for customers; an admin gets 403 `FORBIDDEN`. Under `/admin/chats` an unknown customer gives 404, and staff can write to a customer who never wrote.
+
+**Chat**
+
+```json
+{
+  "customer": { "id": "6b0c...", "firstName": "An", "lastName": "Nguyen", "email": "customer@example.com" },
+  "lastMessage": { "id": 41, "customerId": "6b0c...", "sender": "customer", "text": "...", "createdAt": "..." },
+  "unreadCount": 2
+}
+```
+
+`GET /admin/chats` has the conversation with the latest message first and takes `unread` (`true` or `false`; both without it), `page` and `limit`. `unreadCount` counts what the customer wrote after the last message that the staff marked as read. `POST /admin/chats/:customerId/read` with `{ "upTo": 41 }` marks everything up to that message; it never goes back.
+
+### New messages as they come
+
+The two `events` routes answer with [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) and stay open:
+
+```text
+: connected
+
+event: message
+id: 41
+data: {"id":41,"customerId":"6b0c...","sender":"customer","text":"...","createdAt":"..."}
+
+: ping
+```
+
+A customer hears both sides of their own conversation, on every device, their own messages included. An admin hears all conversations. What a client has to do:
+
+1. Open the stream, and when it is open ask for `after=<last known id>` until `hasMore` is false. The stream does not repeat what was missed, and `Last-Event-ID` is ignored.
+2. Drop a message whose `id` it already has: one that arrives in between comes both ways.
+3. A line comes at least every 25 seconds. After 60 seconds of silence take the connection for dead.
+4. When it ends, for whatever reason, connect again, waiting longer after each failure. The server ends a stream when the access token expires, the account is blocked, the server stops, or the account opens more than 5 at once (the oldest one goes). A 401 on the way back is handled like any other.
 
 ## Admin statistics
 

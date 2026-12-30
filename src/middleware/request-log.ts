@@ -10,6 +10,10 @@ const summary = (req: Request, res: Response) => ({
   userId: req.user?.id,
 });
 
+/** Event streams end when the client leaves. For them that is the normal end. */
+const isStream = (res: Response) =>
+  String(res.getHeader('Content-Type')).startsWith('text/event-stream');
+
 /**
  * Gives every request an id, returned as `X-Request-Id`, and writes one line when it is done.
  * Only what is named here is written. The query string, the headers and the body stay out, because
@@ -32,9 +36,12 @@ export function requestLog(logger: Logger): RequestHandler {
     }),
     customLogLevel: (_req, res, error) => {
       if (error || res.statusCode >= 500) return 'error';
-      return res.writableFinished ? 'info' : 'warn';
+      return res.writableFinished || isStream(res) ? 'info' : 'warn';
     },
-    customSuccessMessage: (_req, res) => (res.writableFinished ? 'answered' : 'aborted by client'),
+    customSuccessMessage: (_req, res) => {
+      if (isStream(res)) return 'stream closed';
+      return res.writableFinished ? 'answered' : 'aborted by client';
+    },
     customErrorMessage: () => 'failed',
     serializers: { req: () => undefined, res: () => undefined },
   });

@@ -16,6 +16,7 @@ import { addressRoutes } from './modules/addresses/routes.js';
 import { passwordResetRoutes } from './modules/password-reset/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { cartRoutes } from './modules/cart/routes.js';
+import { adminChatRoutes, chatRoutes } from './modules/chat/routes.js';
 import { adminCustomerRoutes } from './modules/customers/routes.js';
 import { adminDiscountRoutes } from './modules/discounts/routes.js';
 import { favouriteRoutes } from './modules/favourites/routes.js';
@@ -88,6 +89,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   v1.use('/auth', authRoutes(services.auth));
   v1.use('/me/favourites', favouriteRoutes(services.favourites, guards));
   v1.use('/me/stock-alerts', stockAlertRoutes(services.stockAlerts, guards));
+  v1.use('/me/chat', chatRoutes(services.chat, guards));
   v1.use('/me', accountRoutes(services.account, services.emailChange, services.auth, guards));
   v1.use(productRoutes(services.products));
   v1.use(reviewRoutes(services.reviews, guards));
@@ -100,6 +102,7 @@ export function createApp({ config, db, services, logger }: AppDeps): Express {
   v1.use('/admin/customers', adminCustomerRoutes(services.customers, guards));
   v1.use('/admin/stats', adminStatsRoutes(services.stats, guards));
   v1.use('/admin/reviews', adminReviewRoutes(services.reviews, guards));
+  v1.use('/admin/chats', adminChatRoutes(services.chat, guards));
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);

@@ -30,6 +30,7 @@ What changed for someone who uses or runs this server, newest first. There is no
 - Guests can cancel their order with its code and phone number
 - Sales report for a span of days, with the best sellers
 - A mail to customers who wait for a sold-out phone when it is back
+- Support chat between customers and the staff, with new messages as server-sent events
 - Customer list for admins, who can block an account, and shop statistics
 - OpenAPI description at `/docs/openapi.json` and a page to try it at `/docs`
 - `/health` and `/ready`, JSON logs with request ids, rate limits, an orderly stop

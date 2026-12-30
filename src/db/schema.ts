@@ -240,3 +240,19 @@ export const productEvents = sqliteTable('product_events', {
   changes: text().notNull(),
   created_at: text().notNull(),
 });
+
+export const chatMessages = sqliteTable('chat_messages', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  customer_id: text().notNull(),
+  sender: text({ enum: ['customer', 'staff'] }).notNull(),
+  staff_id: text(),
+  text: text().notNull(),
+  client_id: text().notNull(),
+  created_at: text().notNull(),
+});
+
+export const chats = sqliteTable('chats', {
+  customer_id: text().primaryKey(),
+  last_message_id: integer().notNull(),
+  staff_read_id: integer().notNull().default(0),
+});

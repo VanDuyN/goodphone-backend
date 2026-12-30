@@ -15,6 +15,8 @@ interface Rule {
 }
 
 const addressOf = (req: Request) => ipKeyGenerator(req.ip ?? '');
+/** Needs a guard in front of it. */
+const accountOf = (req: Request) => req.user?.id ?? addressOf(req);
 
 /** Counts in memory: enough for the single process this server runs as. */
 const limiter = ({ minutes, limit, failuresOnly = false, key = addressOf, skip }: Rule) =>
@@ -61,7 +63,7 @@ export const limitPasswordChecks = () =>
     minutes: 15,
     limit: 10,
     failuresOnly: true,
-    key: (req) => req.user?.id ?? addressOf(req),
+    key: accountOf,
   });
 
 export const limitLookups = () => limiter({ minutes: 15, limit: 30, failuresOnly: true });
@@ -69,3 +71,12 @@ export const limitLookups = () => limiter({ minutes: 15, limit: 30, failuresOnly
 /** Every order takes stock, so a visitor without an account cannot empty the shop with a script. */
 export const limitGuestOrders = () =>
   limiter({ minutes: 60, limit: 20, skip: (req) => req.user !== undefined });
+
+/** Faster than anyone types, slower than a script that wants to bury the staff. */
+export const limitChatMessages = () => limiter({ minutes: 1, limit: 20, key: accountOf });
+
+/** One person answers several customers. */
+export const limitStaffChatMessages = () => limiter({ minutes: 1, limit: 60, key: accountOf });
+
+/** An app that connects again after every drop waits longer each time and stays far below this. */
+export const limitEventStreams = () => limiter({ minutes: 1, limit: 30, key: accountOf });

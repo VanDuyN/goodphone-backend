@@ -11,6 +11,9 @@ import { UserRepository } from './modules/auth/repository.js';
 import { AuthService } from './modules/auth/service.js';
 import { CartRepository } from './modules/cart/repository.js';
 import { CartService } from './modules/cart/service.js';
+import { ChatHub } from './modules/chat/hub.js';
+import { ChatRepository } from './modules/chat/repository.js';
+import { ChatService } from './modules/chat/service.js';
 import { CustomerRepository } from './modules/customers/repository.js';
 import { CustomerService } from './modules/customers/service.js';
 import { DiscountRepository } from './modules/discounts/repository.js';
@@ -84,6 +87,7 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
       orderMailer.send(order);
     },
   );
+  const customers = new CustomerService(new CustomerRepository(queries), auth);
   const reviews = new ReviewService(new ReviewRepository(queries), products, transact);
 
   return {
@@ -91,6 +95,7 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
     addresses,
     auth,
     cart,
+    chat: new ChatService(new ChatRepository(queries), customers, new ChatHub(), transact),
     checkout: new CheckoutService(
       orders,
       orderRepository,
@@ -101,7 +106,7 @@ export function createContainer({ config, db, logger, sendMail }: Parts) {
       transact,
       config.shippingFee,
     ),
-    customers: new CustomerService(new CustomerRepository(queries), auth),
+    customers,
     discounts,
     emailChange: new EmailChangeService(codes, auth, mailQueue, sendMail, transact, logger),
     favourites: new FavouriteService(new FavouriteRepository(queries), products),

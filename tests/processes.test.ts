@@ -94,10 +94,22 @@ describe('the server as a process', () => {
       body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
     });
     expect(login.status).toBe(200);
-    expect(await login.json()).toMatchObject({ user: { role: 'admin' } });
+    const { user, accessToken } = (await login.json()) as {
+      user: { role: string };
+      accessToken: string;
+    };
+    expect(user).toMatchObject({ role: 'admin' });
 
+    // An open chat must not hold it up: after eight seconds it would be cut off.
+    const chat = await fetch(`${url}/admin/chats/events`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(chat.status).toBe(200);
+    const told = Date.now();
     server.child.kill('SIGTERM');
+    expect(await chat.text()).toContain('connected');
     const stopped = await server.finish();
+    expect(Date.now() - told).toBeLessThan(5000);
     expect(stopped.code).toBe(0);
     expect(stopped.output).toContain('stopped');
     expect(stopped.output).not.toContain(PASSWORD);
